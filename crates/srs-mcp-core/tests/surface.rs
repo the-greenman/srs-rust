@@ -1945,3 +1945,114 @@ fn initialize_instructions_carry_the_repositorys_ai_guidance() {
         "{instructions}"
     );
 }
+
+// srs-rust#1685: three reads that answered a common mistake with nothing now name the next step.
+
+#[test]
+fn find_all_words_sentence_with_no_hits_suggests_match_any() {
+    let (_dir, mut d) = setup();
+    tool(
+        &mut d,
+        "note_create",
+        json!({ "title": "Alpha", "sections": [{ "name": "body", "content": "hello" }] }),
+    );
+    let codes = |r: &Value| -> Vec<String> {
+        r["result"]["structuredContent"]["diagnosticsStructured"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .map(|d| d["code"].as_str().unwrap().to_string())
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let sentence = "where does the zebra quartz keep its marmalade";
+    let all = tool(&mut d, "find", json!({ "contentMatch": sentence }));
+    assert_eq!(all["result"]["isError"], false, "{all}");
+    assert_eq!(all["result"]["structuredContent"]["total"], 0);
+    assert_eq!(codes(&all), vec!["find-try-match-any"], "{all}");
+    let info = &all["result"]["structuredContent"]["diagnosticsStructured"][0];
+    assert_eq!(info["severity"], "info");
+    assert!(info["message"].as_str().unwrap().contains("match: \"any\""));
+
+    // Short queries and an explicit mode stay silent.
+    let short = tool(&mut d, "find", json!({ "contentMatch": "zebra quartz" }));
+    assert!(codes(&short).is_empty(), "{short}");
+    let any = tool(
+        &mut d,
+        "find",
+        json!({ "contentMatch": sentence, "match": "any" }),
+    );
+    assert!(codes(&any).is_empty(), "{any}");
+}
+
+#[test]
+fn container_outline_on_an_instance_id_names_the_containers_it_belongs_to() {
+    let (_dir, mut d) = setup();
+    let note = tool(
+        &mut d,
+        "note_create",
+        json!({ "title": "Member", "sections": [{ "name": "body", "content": "x" }] }),
+    );
+    let note_id = note["result"]["structuredContent"]["instanceId"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let c = tool(&mut d, "container_create", json!({ "title": "Holder" }));
+    let container_id = c["result"]["structuredContent"]["containerId"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let added = tool(
+        &mut d,
+        "container_member_add",
+        json!({ "containerId": container_id, "instanceId": note_id }),
+    );
+    assert_eq!(added["result"]["isError"], false, "{added}");
+
+    let r = tool(
+        &mut d,
+        "container_outline",
+        json!({ "containerId": note_id }),
+    );
+    assert_eq!(r["result"]["isError"], true, "{r}");
+    let e = &r["result"]["structuredContent"];
+    assert_eq!(e["code"], "container-not-found");
+    assert_eq!(e["details"]["instanceId"], note_id.as_str());
+    assert_eq!(e["details"]["memberOfContainerIds"], json!([container_id]));
+    assert_eq!(e["details"]["anchorsContainerIds"], json!([]));
+
+    // A id that is nothing at all keeps the plain error.
+    let none = tool(
+        &mut d,
+        "container_outline",
+        json!({ "containerId": "00000000-0000-4000-8000-0000000000ff" }),
+    );
+    assert_eq!(
+        none["result"]["structuredContent"]["code"],
+        "container-not-found"
+    );
+    assert!(
+        none["result"]["structuredContent"]["details"].is_null()
+            || none["result"]["structuredContent"]["details"]
+                .get("instanceId")
+                .is_none()
+    );
+}
+
+#[test]
+fn unknown_repository_in_a_resource_uri_lists_the_served_id() {
+    let (_dir, mut d) = setup();
+    let r = rpc(
+        &mut d,
+        "resources/read",
+        json!({ "uri": "srs://default/map" }),
+    );
+    assert_eq!(r["error"]["data"]["code"], "not-in-boundary");
+    let msg = r["error"]["message"]
+        .as_str()
+        .unwrap_or_default()
+        .to_string()
+        + &r["error"]["data"].to_string();
+    assert!(msg.contains(REPO_ID), "{r}");
+}

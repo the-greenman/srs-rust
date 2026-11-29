@@ -191,6 +191,7 @@ impl Boundary {
                 } else {
                     RepositoryError::NotInBoundary {
                         repository_id: id.to_string(),
+                        served: self.members.iter().map(|m| m.id.clone()).collect(),
                     }
                 }
             })?;

@@ -1531,6 +1531,48 @@ pub fn get_outline(
     })
 }
 
+/// The error report for a container id that names no container (srs-rust#1685). When the id
+/// names an instance (a record or note), the report keeps the stable `container-not-found` code
+/// and adds `details` naming the instance and the containers it anchors (`anchorsContainerIds`)
+/// or belongs to (`memberOfContainerIds`), so the caller's next call needs no guessing.
+/// Any other failure is carried unchanged.
+pub fn not_found_report(
+    store: &dyn RepositoryStore,
+    container_id: &str,
+    error: &RepositoryError,
+) -> crate::error::ErrorReport {
+    let mut report = error.report();
+    if !matches!(error, RepositoryError::ContainerNotFound { .. }) {
+        return report;
+    }
+    if !matches!(store.find_instance(container_id), Ok(Some(_))) {
+        return report;
+    }
+    let ids = |f: ContainerListFilter| -> Vec<String> {
+        list_containers(store, &f)
+            .map(|v| v.into_iter().map(|s| s.container_id).collect())
+            .unwrap_or_default()
+    };
+    let anchors = ids(ContainerListFilter {
+        anchor_instance_id: Some(container_id.to_string()),
+        ..Default::default()
+    });
+    let member_of = ids(ContainerListFilter {
+        member_instance_id: Some(container_id.to_string()),
+        ..Default::default()
+    });
+    report.message = format!(
+        "container not found: {container_id} is an instance id, not a container id; \
+         pass one of anchorsContainerIds (containers it anchors) or memberOfContainerIds"
+    );
+    report.details = Some(serde_json::json!({
+        "instanceId": container_id,
+        "anchorsContainerIds": anchors,
+        "memberOfContainerIds": member_of,
+    }));
+    report
+}
+
 /// **repair** (Change D, [R20]) — remove every entry whose `instanceId` does not resolve,
 /// each by the promoting removal; report each. Exempt from the pointer guard; never touches
 /// `identityInstanceId` or `anchorInstanceId` (a dangling pointer stays a reported
