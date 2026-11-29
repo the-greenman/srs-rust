@@ -1565,11 +1565,14 @@ pub fn not_found_report(
         "container not found: {container_id} is an instance id, not a container id; \
          pass one of anchorsContainerIds (containers it anchors) or memberOfContainerIds"
     );
-    report.details = Some(serde_json::json!({
-        "instanceId": container_id,
-        "anchorsContainerIds": anchors,
-        "memberOfContainerIds": member_of,
-    }));
+    let mut details = match report.details.take() {
+        Some(serde_json::Value::Object(o)) => o,
+        _ => serde_json::Map::new(),
+    };
+    details.insert("instanceId".into(), container_id.into());
+    details.insert("anchorsContainerIds".into(), anchors.into());
+    details.insert("memberOfContainerIds".into(), member_of.into());
+    report.details = Some(serde_json::Value::Object(details));
     report
 }
 

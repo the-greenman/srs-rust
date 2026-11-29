@@ -2021,6 +2021,7 @@ fn container_outline_on_an_instance_id_names_the_containers_it_belongs_to() {
     assert_eq!(e["details"]["instanceId"], note_id.as_str());
     assert_eq!(e["details"]["memberOfContainerIds"], json!([container_id]));
     assert_eq!(e["details"]["anchorsContainerIds"], json!([]));
+    assert_eq!(e["details"]["containerId"], note_id.as_str());
 
     // A id that is nothing at all keeps the plain error.
     let none = tool(
