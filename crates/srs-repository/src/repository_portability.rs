@@ -1385,9 +1385,18 @@ pub fn upgrade_repository_paths(
     // `store.catalog()` to succeed, which any `.revisions.json` left in the
     // tree already fails ([R24], whole-repository fatal), so this could
     // never have found one to move.
-    for rename in &planned {
-        ensure_instance_parent(store, &rename.to_path)?;
-        store.save_instance_json(&rename.to_path, &rename.value)?;
+    // All-or-nothing (srs-rust#1739): a failed write removes the new files already
+    // written, so no instance is left present twice. The old files are untouched
+    // until every new one is in place.
+    for (i, rename) in planned.iter().enumerate() {
+        let written = ensure_instance_parent(store, &rename.to_path)
+            .and_then(|_| store.save_instance_json(&rename.to_path, &rename.value));
+        if let Err(e) = written {
+            for done in &planned[..i] {
+                let _ = store.delete_instance_file(&done.to_path);
+            }
+            return Err(e);
+        }
     }
 
     // Phase 3: cleanup — delete old files (best-effort; orphans are harmless per ADR-007)

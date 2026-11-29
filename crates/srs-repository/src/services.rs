@@ -1084,6 +1084,22 @@ mod tests {
     }
 
     #[test]
+    fn slugify_caps_length_so_file_names_fit_the_file_system() {
+        use crate::writer::slugify_instance_name;
+        // srs-rust#1739: a 276-byte derived name failed with "File name too long".
+        let long = "nearby ai needs communities ".repeat(20);
+        let slug = slugify_instance_name(&long);
+        assert!(slug.len() <= 200, "slug is {} bytes", slug.len());
+        assert!(!slug.ends_with('-'));
+        // Multi-byte characters are cut on a character boundary.
+        let wide = "é".repeat(300);
+        assert!(slugify_instance_name(&wide).len() <= 200);
+        // A full-UUID name still fits in 255 bytes.
+        let name = format!("{slug}-{}.json", "0".repeat(36));
+        assert!(name.len() <= 255);
+    }
+
+    #[test]
     fn list_notes_returns_all_notes() {
         let note = make_note("11111111-1111-1111-8111-111111111111", "Test Note");
         let store = store_with_note(&note, "records/notes/test-note.json");
