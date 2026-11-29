@@ -185,6 +185,11 @@ pub fn doctor(
     store: &dyn RepositoryStore,
     input: DoctorInput,
 ) -> Result<DoctorReport, RepositoryError> {
+    // A corpus newer than this build is refused whole, `--fix` included: the fix loop would
+    // otherwise fold the refusal into a finding (srs-rust#1736).
+    if let Err(e @ RepositoryError::DataModelRevisionTooNew { .. }) = store.load_manifest() {
+        return Err(e);
+    }
     let mut report = DoctorReport {
         fix_applied: input.fix,
         ..Default::default()

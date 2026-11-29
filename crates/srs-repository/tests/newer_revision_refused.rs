@@ -116,14 +116,32 @@ fn a_newer_repository_is_refused_at_load_and_nothing_is_written() {
 /// reach a newer one: there is no registry entry that could bring it anywhere.
 #[test]
 fn the_migration_exemption_does_not_admit_a_newer_repository() {
+    use srs_repository::migration_registry_service::{apply_migration, list_migrations};
     let (tmp, _) = repo();
-    stamp(&tmp, CURRENT_DATA_MODEL_REVISION + 1);
     let exempt = FileStore::new(tmp.path()).with_rfc038_exemption();
+    let ids: Vec<String> = list_migrations(&exempt)
+        .unwrap()
+        .into_iter()
+        .map(|m| m.id)
+        .collect();
+    assert!(ids.len() > 10, "the registry lists its entries: {ids:?}");
+
+    stamp(&tmp, CURRENT_DATA_MODEL_REVISION + 1);
+    let before = files(&tmp);
     assert_too_new(exempt.load_manifest().unwrap_err());
-    assert_too_new(
-        srs_repository::migration_registry_service::list_migrations(&exempt)
-            .err()
-            .unwrap(),
+    assert_too_new(list_migrations(&exempt).err().unwrap());
+    // Every entry, the ones that read the manifest as raw text included: none may restamp
+    // or rewrite a corpus it does not know.
+    for id in &ids {
+        match apply_migration(&exempt, id) {
+            Err(e) => assert_too_new(e),
+            Ok(_) => panic!("migration '{id}' ran on a newer repository"),
+        }
+    }
+    assert_eq!(
+        files(&tmp),
+        before,
+        "no migration may write to a newer corpus"
     );
 }
 

@@ -61,6 +61,28 @@ fn every_command_refuses_a_repository_newer_than_the_build() {
         code(&srs(temp.path(), &["repo", "migrations"], "")),
         EXPECTED
     );
+    assert_eq!(code(&srs(temp.path(), &["repo", "doctor"], "")), EXPECTED);
+    assert_eq!(
+        code(&srs(temp.path(), &["repo", "doctor", "--fix"], "")),
+        EXPECTED
+    );
+    for id in [
+        "tier1-removal",
+        "rfc043-container-entries",
+        "rfc038-storage",
+    ] {
+        assert_eq!(
+            code(&srs(
+                temp.path(),
+                &["repo", "apply-migration", "--id", id],
+                ""
+            )),
+            EXPECTED,
+            "{id}"
+        );
+    }
+    let after: Value = serde_json::from_slice(&std::fs::read(&manifest_path).unwrap()).unwrap();
+    assert_eq!(after, m, "no command may restamp a newer manifest");
     assert!(
         !temp.path().join("notes").exists()
             || std::fs::read_dir(temp.path().join("notes"))

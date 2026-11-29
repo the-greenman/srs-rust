@@ -870,6 +870,7 @@ pub fn list_migrations(
 pub(crate) fn apply_revision_ladder(
     store: &dyn RepositoryStore,
 ) -> Result<Vec<&'static str>, RepositoryError> {
+    refuse_newer_corpus(store)?;
     let mut applied = Vec::new();
     for m in MIGRATIONS.iter().filter(|m| m.revision_step.is_some()) {
         let needed = match (m.status_fn)(store) {
@@ -889,6 +890,16 @@ pub(crate) fn apply_revision_ladder(
     Ok(applied)
 }
 
+/// No entry may run on a corpus newer than this build (srs-rust#1736). Several entries read
+/// the manifest as raw text, which the load gate does not see, and restamp it; the refusal
+/// is therefore made here, once, before any of them.
+fn refuse_newer_corpus(store: &dyn RepositoryStore) -> Result<(), RepositoryError> {
+    match store.load_manifest() {
+        Err(e @ RepositoryError::DataModelRevisionTooNew { .. }) => Err(e),
+        _ => Ok(()),
+    }
+}
+
 pub fn apply_migration(
     store: &dyn RepositoryStore,
     id: &str,
@@ -900,6 +911,7 @@ pub fn apply_migration(
             .ok_or_else(|| RepositoryError::InvalidInput {
                 message: format!("unknown migration id: '{id}'"),
             })?;
+    refuse_newer_corpus(store)?;
     let payload = (m.apply_fn)(store)?;
     Ok(MigrationApplyResult {
         id: id.to_string(),
