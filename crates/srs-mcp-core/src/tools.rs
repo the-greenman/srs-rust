@@ -2305,7 +2305,11 @@ pub fn call_tool(
             let input: ContainerIdToolInput = parse_args(arguments)?;
             match container_service::get_outline(store, &input.container_id) {
                 Ok(result) => tool_ok(&result),
-                Err(e) => Ok(tool_err(e.report())),
+                Err(e) => Ok(tool_err(container_service::not_found_report(
+                    store,
+                    &input.container_id,
+                    &e,
+                ))),
             }
         }
         TOOL_CONTAINER_COPY => {
