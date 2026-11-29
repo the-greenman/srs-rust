@@ -15,8 +15,9 @@ use serde_json::{json, Value};
 pub mod srs_metadata {
     use serde_json::{json, Value};
 
+    use srs_repository::field_type_migration_service::CURRENT_DATA_MODEL_REVISION;
+
     const BUILD_NUMBER: Option<&str> = option_env!("SRS_BUILD_NUMBER");
-    const MIN_SUPPORTED_DATA_MODEL_REVISION: u32 = 2;
 
     const INSTRUCTIONS: &str = "This server exposes one SRS (Semantic Record System) repository. \
 Clients that cannot read resources: call the read tool with any srs:// uri below (same result; output capped, with a pointer to bounded reads). Orient before writing: read srs://<repositoryId>/map for counts and package info, and \
@@ -54,9 +55,13 @@ full brief as rendered markdown — AI guidance, required types, structure, and 
         }
     }
 
+    /// What `serverInfo.description` says about the data model. The number is the constant
+    /// the load gate compares against (`manifest::rfc052::check_root_container`), so the
+    /// sentence cannot drift from what a load does (srs-rust#1736, C-010).
     pub fn release_generation_description() -> String {
         format!(
-            "supports data-model generation >= {MIN_SUPPORTED_DATA_MODEL_REVISION} (RFC-038 [R21])"
+            "reads and writes data-model revision {CURRENT_DATA_MODEL_REVISION}; a repository \
+             below it is refused until it is migrated (RFC-052 [R7])"
         )
     }
 

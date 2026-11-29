@@ -243,7 +243,7 @@ impl ServerHandler for SrsMcpServer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use srs_repository::manifest::MIN_SUPPORTED_DATA_MODEL_REVISION;
+    use srs_repository::field_type_migration_service::CURRENT_DATA_MODEL_REVISION;
 
     fn test_server() -> SrsMcpServer {
         let dir = tempfile::tempdir().unwrap();
@@ -282,8 +282,14 @@ mod tests {
             .description
             .expect("serverInfo.description must name the supported data-model generation");
         assert!(
-            description.contains(&MIN_SUPPORTED_DATA_MODEL_REVISION.to_string()),
-            "description does not name the supported generation: {description}"
+            description.contains(&format!(
+                "data-model revision {CURRENT_DATA_MODEL_REVISION};"
+            )),
+            "description does not name the revision the load gate requires: {description}"
+        );
+        assert!(
+            !description.contains(">="),
+            "the build reads one revision, not a range: {description}"
         );
     }
 
