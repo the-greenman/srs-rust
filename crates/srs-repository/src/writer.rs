@@ -56,8 +56,22 @@ pub(crate) fn slugify_instance_name(name: &str) -> String {
         .split(|c: char| !c.is_alphanumeric())
         .filter(|s| !s.is_empty())
         .collect();
-    parts.join("-").to_lowercase()
+    let mut slug = parts.join("-").to_lowercase();
+    if slug.len() > MAX_SLUG_BYTES {
+        let mut end = MAX_SLUG_BYTES;
+        while !slug.is_char_boundary(end) {
+            end -= 1;
+        }
+        slug.truncate(end);
+        slug.truncate(slug.trim_end_matches('-').len());
+    }
+    slug
 }
+
+/// Longest slug a derived file name may carry (srs-rust#1739). A name is
+/// `{slug}-{id}.json` with the id a short fragment or a full UUID (36), and file
+/// systems cap a name at 255 bytes, so 200 leaves room for the id and `.json`.
+const MAX_SLUG_BYTES: usize = 200;
 
 /// Write a Note to the store at the given relative path.
 pub fn write_note(
