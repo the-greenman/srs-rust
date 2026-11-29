@@ -72,6 +72,25 @@ impl Manifest {
 /// `srs-mcp` can reuse it instead of hardcoding its own copy of the floor.
 pub const MIN_SUPPORTED_DATA_MODEL_REVISION: u64 = 2;
 
+/// The newer-corpus gate: a manifest declaring a `dataModelRevision` above
+/// `CURRENT_DATA_MODEL_REVISION` is refused with `data-model-revision-too-new`. The manifest
+/// schema's `dataModelRevision` description, RFC-046 [R10] and RFC-052 [R7] each say a reader
+/// that does not support a revision MUST refuse that corpus. Unlike the [R21] gate below,
+/// no reader is exempt: the migration tooling brings an older corpus forward and has nothing
+/// it can do to a newer one (srs-rust#1736, C-011).
+pub(crate) fn check_revision_not_newer(
+    raw: &serde_json::Value,
+) -> Result<(), crate::error::RepositoryError> {
+    let declared = raw
+        .get(crate::field_type_migration_service::DATA_MODEL_REVISION_KEY)
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0);
+    if declared > crate::field_type_migration_service::CURRENT_DATA_MODEL_REVISION {
+        return Err(crate::error::RepositoryError::DataModelRevisionTooNew { declared });
+    }
+    Ok(())
+}
+
 pub(crate) mod rfc038 {
     use super::MIN_SUPPORTED_DATA_MODEL_REVISION;
     use crate::error::RepositoryError;
@@ -219,6 +238,24 @@ pub(crate) fn migrate_upstream_package(raw: &mut serde_json::Value) {
 mod rfc038_tests {
     use super::rfc038::check_manifest;
     use crate::error::RepositoryError;
+
+    #[test]
+    fn a_revision_above_the_build_is_refused_with_its_own_code() {
+        use crate::field_type_migration_service::CURRENT_DATA_MODEL_REVISION as CURRENT;
+        assert!(super::check_revision_not_newer(&serde_json::json!({})).is_ok());
+        assert!(super::check_revision_not_newer(
+            &serde_json::json!({"dataModelRevision": CURRENT})
+        )
+        .is_ok());
+        let err =
+            super::check_revision_not_newer(&serde_json::json!({"dataModelRevision": CURRENT + 1}))
+                .unwrap_err();
+        assert_eq!(err.code(), "data-model-revision-too-new");
+        assert!(
+            err.to_string().contains(&format!("{}", CURRENT + 1)),
+            "{err}"
+        );
+    }
 
     #[test]
     fn r2_denies_a_rev2_manifest_still_carrying_instance_index() {

@@ -51,6 +51,7 @@ impl SrsMcpServer {
         let store = FileStore::new(&repo_path);
         store.load_manifest().map_err(|e| match &e {
             RepositoryError::StorageGenerationUnsupported { .. }
+            | RepositoryError::DataModelRevisionTooNew { .. }
             | RepositoryError::RetiredManifestProperty { .. } => anyhow::anyhow!(
                 "data-model generation mismatch at {}: {e} — if this srs-mcp binary predates \
                  the repository's generation, fetch the current release asset from \
@@ -295,6 +296,24 @@ mod tests {
             err.to_string().contains("not an SRS repository"),
             "unexpected error: {err}"
         );
+    }
+
+    /// A repository newer than the build is refused at startup, naming the mismatch
+    /// (srs-rust#1736): the stale-server case #858 describes, from the other side.
+    #[test]
+    fn open_store_on_a_newer_repository_names_the_mismatch() {
+        let dir = tempfile::tempdir().unwrap();
+        let newer = srs_repository::field_type_migration_service::CURRENT_DATA_MODEL_REVISION + 1;
+        std::fs::write(
+            dir.path().join("manifest.json"),
+            format!(r#"{{"repositoryId": "test", "dataModelRevision": {newer}}}"#),
+        )
+        .unwrap();
+        let err = SrsMcpServer::new(dir.path().to_path_buf())
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("data-model generation mismatch"), "{err}");
+        assert!(err.contains("newer than this build reads"), "{err}");
     }
 
     /// [R21]/[R9]-class refusal: a manifest that declares `dataModelRevision:

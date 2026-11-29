@@ -2341,6 +2341,8 @@ impl RepositoryStore for FileStore {
                 path: manifest_path.clone(),
                 source: e,
             })?;
+        // A corpus newer than this build is refused by every reader, the exempt ones too.
+        crate::manifest::check_revision_not_newer(&raw)?;
         // RFC-038 [R21] generation gate + [R2] retired-property deny. Skipped
         // only for the named exempt readers (`with_rfc038_exemption`).
         if !self.rfc038_exempt {

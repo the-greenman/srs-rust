@@ -402,7 +402,12 @@ fn build_plan(
             "the target was opened through a migration and refuses writes until that is saved",
         ));
     }
-    let source_revision = data_model_revision(source)?;
+    // A source newer than this build is refused at its own load (srs-rust#1736); the merge
+    // keeps its own code for it.
+    let source_revision = match data_model_revision(source) {
+        Err(RepositoryError::DataModelRevisionTooNew { declared }) => declared,
+        other => other?,
+    };
     if source_revision > CURRENT_DATA_MODEL_REVISION {
         return Err(refuse(
             "merge-revision-unsupported",

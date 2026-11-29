@@ -210,12 +210,20 @@ fn data_model_revision_diagnostics(manifest_value: &Value) -> Vec<ValidationDiag
             format!(
                 "this repository is at data-model revision {declared}, which is newer than this \
                  build supports (revision {CURRENT_DATA_MODEL_REVISION}). Upgrade the `srs` \
-                 binary — reading it with this build may silently drop newer definition content."
+                 binary — this build refuses to load it (data-model-revision-too-new), because \
+                 reading on could silently drop newer content."
             ),
         )
     };
+    // The newer case carries the load refusal's own code, so a store with no load gate (the
+    // in-memory test double) names the fault the way `FileStore` refuses it.
+    let code = (declared > CURRENT_DATA_MODEL_REVISION).then(|| {
+        RepositoryError::DataModelRevisionTooNew { declared }
+            .code()
+            .to_string()
+    });
     vec![ValidationDiagnostic {
-        code: None,
+        code,
         severity,
         relative_path: "manifest.json".to_string(),
         schema_id: None,
@@ -7478,6 +7486,7 @@ mod tests {
             .find(|d| d.message.contains("data-model revision"))
             .expect("a newer-revision repository must be reported");
         assert_eq!(d.severity, DiagnosticSeverity::Error);
+        assert_eq!(d.code.as_deref(), Some("data-model-revision-too-new"));
         assert!(
             d.message.contains("Upgrade the `srs` binary"),
             "{}",

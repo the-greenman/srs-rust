@@ -743,6 +743,14 @@ pub enum RepositoryError {
         message: String,
     },
 
+    /// A manifest that declares a `dataModelRevision` above the one this build reads. The
+    /// manifest schema's `dataModelRevision` description ("a reader that does not support
+    /// revision N MUST refuse it as a newer corpus"), RFC-046 [R10] and RFC-052 [R7] require
+    /// the refusal: a build that read on could drop content it does not know and write the
+    /// loss back. Fatal to every load, the migration surface included (srs-rust#1736).
+    #[error("manifest.json declares dataModelRevision {declared}, which is newer than this build reads (dataModelRevision {}); nothing is read or written — upgrade srs (manifest schema `dataModelRevision`; RFC-046 [R10], RFC-052 [R7])", crate::field_type_migration_service::CURRENT_DATA_MODEL_REVISION)]
+    DataModelRevisionTooNew { declared: u64 },
+
     /// RFC-038 [R21]: a repository below storage generation 2 is not
     /// supported. Feature-inactive until the Phase-6 flip; fired only under
     /// the crate-internal test activation until then.
@@ -1530,6 +1538,7 @@ impl RepositoryError {
             Self::PackageMoveRefused { code, .. } => code,
             Self::BoundaryRefused { code, .. } => code,
             Self::StorageGenerationUnsupported { .. } => "storage-generation-unsupported",
+            Self::DataModelRevisionTooNew { .. } => "data-model-revision-too-new",
             Self::GzipSrsj { .. } => "srsj-gzip-rejected",
             Self::SvgUnsafe { .. } => "svg-unsafe",
         }
@@ -1980,6 +1989,7 @@ mod tests {
                 message: "x".into(),
             },
             R::StorageGenerationUnsupported { declared: 1 },
+            R::DataModelRevisionTooNew { declared: 99 },
             R::GzipSrsj { path: "x".into() },
             R::SvgUnsafe {
                 rule: "x",
@@ -1993,7 +2003,7 @@ mod tests {
         let all = all_variants();
         assert_eq!(
             all.len(),
-            113,
+            114,
             "all_variants() is out of step with the enum"
         );
         let mut seen = std::collections::HashSet::new();

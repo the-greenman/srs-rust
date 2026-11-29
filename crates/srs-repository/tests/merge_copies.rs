@@ -448,12 +448,27 @@ fn a_different_repository_is_refused_and_nothing_is_written() {
 #[test]
 fn a_source_newer_than_this_build_is_refused() {
     let (_d, store) = origin(REPO);
-    let newer_dir = TempDir::new().unwrap();
-    let newer = FileStore::new(newer_dir.path());
-    srs_repository::archive_unpack(pack(&store), &newer).unwrap();
-    stamp_data_model_revision(&newer, 99).unwrap();
+    // A newer repository cannot be opened to pack it (srs-rust#1736), so the archive is
+    // restamped as bytes: the same zip with `manifest.json` declaring revision 99.
+    let mut archive = zip::ZipArchive::new(pack(&store)).unwrap();
+    let mut newer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    for i in 0..archive.len() {
+        let mut file = archive.by_index(i).unwrap();
+        let mut bytes = Vec::new();
+        std::io::Read::read_to_end(&mut file, &mut bytes).unwrap();
+        if file.name() == "manifest.json" {
+            let mut m: Value = serde_json::from_slice(&bytes).unwrap();
+            m["dataModelRevision"] = json!(99);
+            bytes = serde_json::to_vec(&m).unwrap();
+        }
+        newer
+            .start_file(file.name(), zip::write::SimpleFileOptions::default())
+            .unwrap();
+        std::io::Write::write_all(&mut newer, &bytes).unwrap();
+    }
+    let newer = Cursor::new(newer.finish().unwrap().into_inner());
     let before = tree(&store);
-    let code = code_of(merge_preview(&store, pack(&newer), None));
+    let code = code_of(merge_preview(&store, newer, None));
     assert_eq!(code, "merge-revision-unsupported");
     assert_eq!(tree(&store), before);
 }
