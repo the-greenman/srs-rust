@@ -83,9 +83,9 @@ fn lifecycle_srsj() -> String {
                 "lifecycle": {
                     "initialState": "draft",
                     "states": [
-                        { "key": "draft", "isInitial": true },
-                        { "key": "active" },
-                        { "key": "archived", "isFinal": true }
+                        { "id": "5f0c1a10-0000-4000-8000-000000000001", "version": 1, "namespace": "com.test.lc", "key": "draft", "isInitial": true },
+                        { "id": "5f0c1a10-0000-4000-8000-000000000002", "version": 1, "namespace": "com.test.lc", "key": "active" },
+                        { "id": "5f0c1a10-0000-4000-8000-000000000003", "version": 1, "namespace": "com.test.lc", "key": "archived", "isFinal": true }
                     ],
                     "transitions": [
                         { "name": "promote", "from": "draft", "to": "active" },
