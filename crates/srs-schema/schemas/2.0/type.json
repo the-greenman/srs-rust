@@ -231,6 +231,9 @@
     "com.semanticops.srs__lifecycle-state__v1": {
       "type": "object",
       "required": [
+        "id",
+        "version",
+        "namespace",
         "key"
       ],
       "additionalProperties": false,

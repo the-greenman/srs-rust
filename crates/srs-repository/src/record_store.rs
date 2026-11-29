@@ -3565,9 +3565,13 @@ pub(crate) mod tests {
             lifecycle: Some(TypeLifecycle {
                 states: vec![
                     LifecycleState {
-                        id: None,
-                        version: None,
-                        namespace: None,
+                        id: Some(
+                            uuid::Uuid::new_v5(&uuid::Uuid::NAMESPACE_OID, b"draft")
+                                .hyphenated()
+                                .to_string(),
+                        ),
+                        version: Some(1),
+                        namespace: Some("com.test".to_string()),
                         key: "draft".to_string(),
                         label: None,
                         description: None,
@@ -3579,9 +3583,13 @@ pub(crate) mod tests {
                         meta: None,
                     },
                     LifecycleState {
-                        id: None,
-                        version: None,
-                        namespace: None,
+                        id: Some(
+                            uuid::Uuid::new_v5(&uuid::Uuid::NAMESPACE_OID, b"active")
+                                .hyphenated()
+                                .to_string(),
+                        ),
+                        version: Some(1),
+                        namespace: Some("com.test".to_string()),
                         key: "active".to_string(),
                         label: None,
                         description: None,
@@ -3593,9 +3601,13 @@ pub(crate) mod tests {
                         meta: None,
                     },
                     LifecycleState {
-                        id: None,
-                        version: None,
-                        namespace: None,
+                        id: Some(
+                            uuid::Uuid::new_v5(&uuid::Uuid::NAMESPACE_OID, b"archived")
+                                .hyphenated()
+                                .to_string(),
+                        ),
+                        version: Some(1),
+                        namespace: Some("com.test".to_string()),
                         key: "archived".to_string(),
                         label: None,
                         description: None,
@@ -5388,9 +5400,13 @@ pub(crate) mod tests {
 
         fn state(key: &str) -> LifecycleState {
             LifecycleState {
-                id: None,
-                version: None,
-                namespace: None,
+                id: Some(
+                    uuid::Uuid::new_v5(&uuid::Uuid::NAMESPACE_OID, key.as_bytes())
+                        .hyphenated()
+                        .to_string(),
+                ),
+                version: Some(1),
+                namespace: Some("com.test".to_string()),
                 key: key.to_string(),
                 label: None,
                 description: None,
