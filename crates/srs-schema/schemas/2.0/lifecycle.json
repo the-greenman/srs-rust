@@ -48,9 +48,9 @@
   "$defs": {
     "LifecycleState": {
       "type": "object",
-      "required": ["key"],
+      "required": ["id", "version", "namespace", "key"],
       "additionalProperties": false,
-      "description": "A state in the lifecycle (VocabularyEntry specialization).",
+      "description": "A state in the lifecycle (VocabularyEntry specialization). RFC-006 Revision 9 [S1]: id, version and namespace are required, as for every substrate entry.",
       "properties": {
         "id": { "type": "string", "format": "uuid" },
         "version": { "type": "integer", "minimum": 1 },

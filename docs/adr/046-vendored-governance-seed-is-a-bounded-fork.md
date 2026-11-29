@@ -30,6 +30,13 @@ crates/srs-repository/tests/fixtures/governance-seed.srsj`. The 1.2.3 seed also 
 definitions for `derived-from`, `evidences`, `precedes` and `supersedes` in place of the package's
 own; that comes from `srs repo copy` (srs-rust#1447) and is vendored as published.
 
+## Addendum (2026-11-29, srs-rust#1735): re-vendored at 1.2.5, revision 12
+
+srs published `com.mudemocracy.governance` **1.2.5** with its seed built at `dataModelRevision` 12
+(srs#1059). The vendored seed is that file, byte-for-byte. It replaces the 1.2.3 copy that
+srs-rust#1728 had run forward to revision 12 in place, which named 1.2.3 but no longer matched the
+published 1.2.3 seed. 1.2.5 also brings 1.2.4's Field purposes (srs#960, row 2 above).
+
 ## Addendum (2026-09-02, srs-rust#910)
 
 The Composition rename and semanticObjectType collapse landed in the engine

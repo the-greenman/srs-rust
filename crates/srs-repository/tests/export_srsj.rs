@@ -142,8 +142,8 @@ fn copy_into_a_srsj_session_preserves_vocabularies_and_lifecycles() {
             "namespace": "com.semanticops.json",
             "name": "test-lifecycle",
             "states": [
-                {"id": "s1", "key": "draft", "isInitial": true},
-                {"id": "s2", "key": "active", "isFinal": true}
+                {"id": "s1", "version": 1, "namespace": "com.semanticops.json", "key": "draft", "isInitial": true},
+                {"id": "s2", "version": 1, "namespace": "com.semanticops.json", "key": "active", "isFinal": true}
             ],
             "transitions": [{"name": "publish", "from": "draft", "to": "active"}],
             "initialState": "draft",

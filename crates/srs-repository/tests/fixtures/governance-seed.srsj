@@ -1,32 +1,4 @@
 {
-  "srsj": "2",
-  "manifest": {
-    "$schema": "https://srs.semanticops.com/schema/2.0/manifest.json",
-    "createdAt": "2026-01-01T00:00:00Z",
-    "dataModelRevision": 12,
-    "description": "An empty governance document: the canonical MuDemocracy governance package installed with zero records, ready for a clerk to capture their first decision.",
-    "meta": {
-      "upstreamPackage": {
-        "installedAt": "2026-01-01T00:00:00Z",
-        "name": "governance",
-        "namespace": "com.mudemocracy.governance",
-        "packageId": "1cd9622e-3d05-4214-a683-4cb81d0c44d9",
-        "version": "1.2.3"
-      }
-    },
-    "namespace": "com.mudemocracy.governance",
-    "repositoryId": "54432eb2-7961-4538-ac16-9e25dcfa2f42",
-    "rootContainerId": "54432eb2-7961-4538-ac16-9e25dcfa2f42",
-    "srsVersion": "2.0-draft",
-    "title": "Empty Governance Document",
-    "upstreamPackage": {
-      "installedAt": "2026-01-01T00:00:00Z",
-      "name": "governance",
-      "namespace": "com.mudemocracy.governance",
-      "packageId": "1cd9622e-3d05-4214-a683-4cb81d0c44d9",
-      "version": "1.2.3"
-    }
-  },
   "data": {
     "containers/54432eb2-7961-4538-ac16-9e25dcfa2f42/container.json": {
       "containerId": "54432eb2-7961-4538-ac16-9e25dcfa2f42",
@@ -661,39 +633,6 @@
       "namespace": "governance",
       "version": 1
     },
-    "package/fields/statement-3b000001.json": {
-      "$schema": "https://srs.semanticops.com/schema/2.0/field.json",
-      "aiGuidance": {
-        "purpose": "Concisely state what this repository exists to do or achieve. This is the primary machine-readable identity text for the repository. Write one or two sentences in plain language; avoid jargon. The value must be non-empty."
-      },
-      "createdAt": "2026-07-08T00:00:00Z",
-      "description": "The purpose or mission statement of this repository. Must be non-empty.",
-      "editorHint": "textarea",
-      "fieldType": {
-        "datatype": "string",
-        "format": "plain"
-      },
-      "id": "3b000001-0000-4000-a000-000000000001",
-      "name": "statement",
-      "namespace": "com.semanticops.core",
-      "version": 1
-    },
-    "package/fields/title-3b000002.json": {
-      "$schema": "https://srs.semanticops.com/schema/2.0/field.json",
-      "aiGuidance": {
-        "purpose": "An optional short label for the purpose record, for use in constrained UI contexts such as sidebars. Prefer the repository manifest title for primary display; use this only when the identity record itself needs a narrow-context label."
-      },
-      "createdAt": "2026-07-08T00:00:00Z",
-      "description": "Short human-readable label for the identity record. Optional. Distinct from the repository manifest title.",
-      "editorHint": "singleline",
-      "fieldType": {
-        "datatype": "string"
-      },
-      "id": "3b000002-0000-4000-a000-000000000002",
-      "name": "title",
-      "namespace": "com.semanticops.core",
-      "version": 1
-    },
     "package/fields/title-d7e82557.json": {
       "$schema": "https://srs.semanticops.com/schema/2.0/field.json",
       "aiGuidance": {
@@ -856,7 +795,7 @@
       ],
       "createdAt": "2026-01-01T00:00:00Z",
       "dataModelRevision": 12,
-      "description": "Canonical MuDemocracy governance package. At v1.1.0 it refines field aiGuidance to align with the published deliberating-decisions and decision-recording guides — notably correcting the rationale sentence-count guidance from 'one to three' to 'two to four' sentences, and sharpening alternatives-considered negativeGuidance to discourage 'none' responses more explicitly. At v1.2.0, the srs rev-6 composition-cutover (srs#523/#524, rfc-decision-92d2da05 + rfc-decision-c8704763): DocumentView renamed to Composition (document-views/ -> compositions/ dir, $schema repointed) and the type-query SectionSource's semanticObjectType key renamed to typeKey (KEYED namespace/name, unchanged values) -- a mechanical rename only, no view's shape (type-query vs container-subset) changed. srs#525 (SectionSource -> DiscoveryQuery collapse, rfc-decision-cce3c00e + rfc-decision-9ee14517): type-query sections migrated to discovery-query (typeKey -> query.typeNamespace/query.typeName, unchanged values; containerScope/excludeLifecycleStates preserved) -- again a mechanical shape migration only, applied uniformly across 1.0.0/1.1.0/1.2.0, no new package version cut. At v1.2.1 (srs#548): the loose package/ tree here is unchanged from 1.2.0 (already current: protocol unprefixed per srs#379/rfc-decision-a270e98a, exportConfig/discovery-query per srs#540/srs#525) -- republished solely because the seed/empty-governance-document.srsj shipped alongside 1.2.0 was never regenerated after those PRs and still embedded the pre-#379 prefixed Protocol shape plus the retired type-query/top-level-format Composition shape. No field/type/protocol/lifecycle/view semantic content changed here; package/ is byte-for-byte identical to 1.2.0/package except this description and the version bump below. At v1.2.2 (srs#947): the loose package/ tree here is unchanged from 1.2.1 -- republished solely because scripts/build-governance-seed.mjs generated the seed's manifest.repositoryId/manifest.container.containerId from the wrong constant, shipping e2e8489a-5ada-4309-9b26-90ccc263146d where RFC-025 [R1] requires 54432eb2-7961-4538-ac16-9e25dcfa2f42. The generator is fixed and this version's seed carries the ruled id; 1.0.0/1.1.0/1.2.0/1.2.1 stay published as-is (immutable history) and are exempt from the new check-governance-seed-root-container.mjs gate, which only guards the CURRENT version going forward. No field/type/protocol/lifecycle/view semantic content changed here; package/ is byte-for-byte identical to 1.2.1/package except this description and the version bump below. At v1.2.3 (srs#948, owner ruling 2026-10-23): the loose package/ tree here is unchanged from 1.2.2 -- republished solely because the seed is rebuilt at dataModelRevision 10 (RFC-052: the manifest names its root container by rootContainerId and the root is stored in containers/). 1.0.0/1.1.0/1.2.0/1.2.1/1.2.2 stay published as-is (immutable history below revision 10, opened through the loader's in-memory migration, RFC-052 Change C). No field/type/protocol/lifecycle/view semantic content changed here; package/ is byte-for-byte identical to 1.2.2/package except this description and the version bump below.",
+      "description": "Canonical MuDemocracy governance package. At v1.1.0 it refines field aiGuidance to align with the published deliberating-decisions and decision-recording guides — notably correcting the rationale sentence-count guidance from 'one to three' to 'two to four' sentences, and sharpening alternatives-considered negativeGuidance to discourage 'none' responses more explicitly. At v1.2.0, the srs rev-6 composition-cutover (srs#523/#524, rfc-decision-92d2da05 + rfc-decision-c8704763): DocumentView renamed to Composition (document-views/ -> compositions/ dir, $schema repointed) and the type-query SectionSource's semanticObjectType key renamed to typeKey (KEYED namespace/name, unchanged values) -- a mechanical rename only, no view's shape (type-query vs container-subset) changed. srs#525 (SectionSource -> DiscoveryQuery collapse, rfc-decision-cce3c00e + rfc-decision-9ee14517): type-query sections migrated to discovery-query (typeKey -> query.typeNamespace/query.typeName, unchanged values; containerScope/excludeLifecycleStates preserved) -- again a mechanical shape migration only, applied uniformly across 1.0.0/1.1.0/1.2.0, no new package version cut. At v1.2.1 (srs#548): the loose package/ tree here is unchanged from 1.2.0 (already current: protocol unprefixed per srs#379/rfc-decision-a270e98a, exportConfig/discovery-query per srs#540/srs#525) -- republished solely because the seed/empty-governance-document.srsj shipped alongside 1.2.0 was never regenerated after those PRs and still embedded the pre-#379 prefixed Protocol shape plus the retired type-query/top-level-format Composition shape. No field/type/protocol/lifecycle/view semantic content changed here; package/ is byte-for-byte identical to 1.2.0/package except this description and the version bump below. At v1.2.2 (srs#947): the loose package/ tree here is unchanged from 1.2.1 -- republished solely because scripts/build-governance-seed.mjs generated the seed's manifest.repositoryId/manifest.container.containerId from the wrong constant, shipping e2e8489a-5ada-4309-9b26-90ccc263146d where RFC-025 [R1] requires 54432eb2-7961-4538-ac16-9e25dcfa2f42. The generator is fixed and this version's seed carries the ruled id; 1.0.0/1.1.0/1.2.0/1.2.1 stay published as-is (immutable history) and are exempt from the new check-governance-seed-root-container.mjs gate, which only guards the CURRENT version going forward. No field/type/protocol/lifecycle/view semantic content changed here; package/ is byte-for-byte identical to 1.2.1/package except this description and the version bump below. At v1.2.3 (srs#948, owner ruling 2026-10-23): the loose package/ tree here is unchanged from 1.2.2 -- republished solely because the seed is rebuilt at dataModelRevision 10 (RFC-052: the manifest names its root container by rootContainerId and the root is stored in containers/). 1.0.0/1.1.0/1.2.0/1.2.1/1.2.2 stay published as-is (immutable history below revision 10, opened through the loader's in-memory migration, RFC-052 Change C). No field/type/protocol/lifecycle/view semantic content changed here; package/ is byte-for-byte identical to 1.2.2/package except this description and the version bump below. At v1.2.4 (srs#949): the loose package/ tree here is unchanged from 1.2.3 -- republished solely because the seed is rebuilt at dataModelRevision 11 (RFC-051: each container is stored as a directory, a one-line head plus one one-line entry file per member; the seed's root container has no members, so it is a head only). 1.0.0 to 1.2.3 stay published as-is (immutable history below revision 11, opened through the loader's in-memory migration). No field/type/protocol/lifecycle/view semantic content changed here; package/ is byte-for-byte identical to 1.2.3/package except this description and the version bump below. At v1.2.5 (srs#1027): republished at dataModelRevision 12 (RFC-006 Revision 9, srs-programme decision 7324ac6f). Each of the six states of the governance lifecycle gains version 1 and namespace governance (the lifecycle's own namespace), filled by the registry migration rfc006-lifecycle-state-identity; every state already carried its id, which is unchanged. The seed is rebuilt at revision 12. 1.0.0 to 1.2.4 stay published as-is (immutable history below revision 12, opened through the loader's in-memory migration). No field/type/protocol/view content changed, and no state key, label, transition or obligation changed; package/ is byte-for-byte identical to 1.2.4/package except the lifecycle file, the dataModelRevision stamp, this description and the version bump below.",
       "fields": [
         "fields/alternativesconsidered-636ce948.json",
         "fields/amendmentrule-1f01bc6b.json",
@@ -877,8 +816,6 @@
         "fields/revisitwhen-c04b7f84.json",
         "fields/roleholder-a6c19b95.json",
         "fields/sourceofauthority-9a32dc01.json",
-        "fields/statement-3b000001.json",
-        "fields/title-3b000002.json",
         "fields/title-d7e82557.json"
       ],
       "id": "1cd9622e-3d05-4214-a683-4cb81d0c44d9",
@@ -891,14 +828,11 @@
         "protocols/decision-7a088176.json"
       ],
       "relationTypes": [
-        "relation-types/contains-3a1b2c4d.json",
         "relation-types/delegates-31c82363.json",
-        "relation-types/depends-on-7f8e9d0c.json",
-        "relation-types/derived-from-b1c2d3e4.json",
-        "relation-types/evidences-d4e5f6a7.json",
-        "relation-types/precedes-f7a8b9c0.json",
-        "relation-types/refines-e5f6a7b8.json",
-        "relation-types/supersedes-c2d3e4f5.json"
+        "relation-types/derived-from-36b78f14.json",
+        "relation-types/evidences-35c7aba2.json",
+        "relation-types/precedes-b24aaf29.json",
+        "relation-types/supersedes-6e86ebd3.json"
       ],
       "status": "active",
       "themes": [],
@@ -907,10 +841,9 @@
         "types/article-a1142ac3.json",
         "types/decision-1fcad6a2.json",
         "types/decisionlog-5a061505.json",
-        "types/purpose-3c000001.json",
         "types/role-e53dce11.json"
       ],
-      "version": "1.2.3",
+      "version": "1.2.5",
       "views": [
         "views/decision-log-faebd240.json"
       ],
@@ -1102,20 +1035,6 @@
       "targetType": "1fcad6a2-9f78-5e41-94ba-d82e88b822f3",
       "version": 1
     },
-    "package/relation-types/contains-3a1b2c4d.json": {
-      "$schema": "https://srs.semanticops.com/schema/2.0/relation-type.json",
-      "canonicalDirection": "source is the container; target is the contained member",
-      "category": "composition",
-      "createdAt": "2026-05-29T00:00:00Z",
-      "description": "Source instance contains or is composed of target instance. Defines structural membership or composition boundaries.",
-      "id": "3a1b2c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
-      "inverseType": "part-of",
-      "irreflexive": true,
-      "key": "contains",
-      "label": "Contains",
-      "namespace": "com.semanticops.srs",
-      "version": 1
-    },
     "package/relation-types/delegates-31c82363.json": {
       "$schema": "https://srs.semanticops.com/schema/2.0/relation-type.json",
       "category": "governance",
@@ -1127,85 +1046,51 @@
       "namespace": "governance",
       "version": 1
     },
-    "package/relation-types/depends-on-7f8e9d0c.json": {
+    "package/relation-types/derived-from-36b78f14.json": {
       "$schema": "https://srs.semanticops.com/schema/2.0/relation-type.json",
-      "canonicalDirection": "source depends on target",
-      "category": "dependency",
-      "createdAt": "2026-05-29T00:00:00Z",
-      "description": "Source instance requires target instance to be complete, valid, or usable. Target is a prerequisite.",
-      "id": "7f8e9d0c-1b2a-4f3e-9d8c-7b6a5f4e3d2c",
-      "irreflexive": true,
-      "key": "depends-on",
-      "label": "Depends on",
-      "namespace": "com.semanticops.srs",
-      "version": 1
-    },
-    "package/relation-types/derived-from-b1c2d3e4.json": {
-      "$schema": "https://srs.semanticops.com/schema/2.0/relation-type.json",
-      "canonicalDirection": "source is the derived work; target is the source material",
       "category": "derivation",
-      "createdAt": "2026-05-29T00:00:00Z",
-      "description": "Source instance was produced from or substantially informed by target instance. Provenance and derivation chain.",
-      "id": "b1c2d3e4-f5a6-4b7c-8d9e-0f1a2b3c4d5e",
-      "inverseType": "source-of",
-      "irreflexive": true,
+      "createdAt": "2026-05-31T00:00:00Z",
+      "description": "Target was derived or adapted from source.",
+      "id": "36b78f14-c6dc-46c4-845d-ed107528a88c",
       "key": "derived-from",
-      "label": "Derived from",
-      "namespace": "com.semanticops.srs",
+      "label": "Derived From",
+      "namespace": "governance",
       "version": 1
     },
-    "package/relation-types/evidences-d4e5f6a7.json": {
+    "package/relation-types/evidences-35c7aba2.json": {
       "$schema": "https://srs.semanticops.com/schema/2.0/relation-type.json",
-      "canonicalDirection": "source is the evidence; target is the claim or content being supported",
       "category": "evidence",
-      "createdAt": "2026-05-29T00:00:00Z",
-      "description": "Source instance is evidence for, supports, or substantiates the claim or content of target instance.",
-      "id": "d4e5f6a7-b8c9-4d0e-9f1a-2b3c4d5e6f7a",
-      "irreflexive": true,
+      "createdAt": "2026-05-31T00:00:00Z",
+      "description": "Source provides evidence for or supports the target.",
+      "id": "35c7aba2-72f3-42ef-8e44-e3ddd9db969e",
       "key": "evidences",
       "label": "Evidences",
-      "namespace": "com.semanticops.srs",
+      "namespace": "governance",
       "version": 1
     },
-    "package/relation-types/precedes-f7a8b9c0.json": {
+    "package/relation-types/precedes-b24aaf29.json": {
       "$schema": "https://srs.semanticops.com/schema/2.0/relation-type.json",
-      "canonicalDirection": "source comes before target",
       "category": "sequence",
-      "createdAt": "2026-05-29T00:00:00Z",
-      "description": "Source instance comes before target instance in a defined sequence or ordering.",
-      "id": "f7a8b9c0-d1e2-4f3a-8b4c-5d6e7f8a9b0c",
-      "inverseType": "follows",
+      "createdAt": "2026-05-31T00:00:00Z",
+      "description": "Source comes before target in a sequence.",
+      "id": "b24aaf29-73b2-4ac2-8dfb-3c848ccbd9ed",
       "irreflexive": true,
       "key": "precedes",
       "label": "Precedes",
-      "namespace": "com.semanticops.srs",
+      "namespace": "governance",
       "version": 1
     },
-    "package/relation-types/refines-e5f6a7b8.json": {
+    "package/relation-types/supersedes-6e86ebd3.json": {
       "$schema": "https://srs.semanticops.com/schema/2.0/relation-type.json",
-      "canonicalDirection": "source is the more specific instance; target is the general instance",
-      "category": "refinement",
-      "createdAt": "2026-05-29T00:00:00Z",
-      "description": "Source instance is a more specific, detailed, or precise version of target instance. Does not replace or invalidate target.",
-      "id": "e5f6a7b8-c9d0-4e1f-8a2b-3c4d5e6f7a8b",
-      "irreflexive": true,
-      "key": "refines",
-      "label": "Refines",
-      "namespace": "com.semanticops.srs",
-      "version": 1
-    },
-    "package/relation-types/supersedes-c2d3e4f5.json": {
-      "$schema": "https://srs.semanticops.com/schema/2.0/relation-type.json",
-      "canonicalDirection": "source is the newer instance; target is the older instance being superseded",
+      "canonicalDirection": "source is the newer record; target is the older record being superseded",
       "category": "governance",
-      "createdAt": "2026-05-29T00:00:00Z",
-      "description": "Source instance replaces or invalidates target instance. Source is newer; target is the older instance being superseded.",
-      "id": "c2d3e4f5-a6b7-4c8d-9e0f-1a2b3c4d5e6f",
-      "inverseType": "superseded-by",
+      "createdAt": "2026-05-31T00:00:00Z",
+      "description": "Source record replaces or invalidates target record. Source is newer; target is the older record being superseded.",
+      "id": "6e86ebd3-0f46-4d13-93e8-ecb195f4ecd4",
       "irreflexive": true,
       "key": "supersedes",
       "label": "Supersedes",
-      "namespace": "com.semanticops.srs",
+      "namespace": "governance",
       "version": 1
     },
     "package/types/article-a1142ac3.json": {
@@ -1364,32 +1249,6 @@
       "namespace": "governance",
       "version": 1
     },
-    "package/types/purpose-3c000001.json": {
-      "$schema": "https://srs.semanticops.com/schema/2.0/type.json",
-      "aiGuidance": {
-        "purpose": "Use to express what a repository exists to do or achieve. The statement field is the primary, required field. The title field is optional and intended for constrained UI contexts."
-      },
-      "createdAt": "2026-07-08T00:00:00Z",
-      "description": "A Tier-2 typed record capturing the purpose or mission of a repository. Always available in every conforming SRS repository via the implicit core base package (RFC-029). identityInstanceId on the root container MUST reference a record of this type.",
-      "fields": [
-        {
-          "displayLabel": "Statement",
-          "fieldId": "3b000001-0000-4000-a000-000000000001",
-          "order": 0,
-          "required": true
-        },
-        {
-          "displayLabel": "Title",
-          "fieldId": "3b000002-0000-4000-a000-000000000002",
-          "order": 1,
-          "required": false
-        }
-      ],
-      "id": "3c000001-0000-4000-a000-000000000001",
-      "name": "purpose",
-      "namespace": "com.semanticops.core",
-      "version": 1
-    },
     "package/types/role-e53dce11.json": {
       "$schema": "https://srs.semanticops.com/schema/2.0/type.json",
       "createdAt": "2026-05-26T00:00:00Z",
@@ -1477,5 +1336,33 @@
       "namespace": "governance",
       "version": 1
     }
-  }
+  },
+  "manifest": {
+    "$schema": "https://srs.semanticops.com/schema/2.0/manifest.json",
+    "createdAt": "2026-01-01T00:00:00Z",
+    "dataModelRevision": 12,
+    "description": "An empty governance document: the canonical MuDemocracy governance package installed with zero records, ready for a clerk to capture their first decision.",
+    "meta": {
+      "upstreamPackage": {
+        "installedAt": "2026-01-01T00:00:00Z",
+        "name": "governance",
+        "namespace": "com.mudemocracy.governance",
+        "packageId": "1cd9622e-3d05-4214-a683-4cb81d0c44d9",
+        "version": "1.2.5"
+      }
+    },
+    "namespace": "com.mudemocracy.governance",
+    "repositoryId": "54432eb2-7961-4538-ac16-9e25dcfa2f42",
+    "rootContainerId": "54432eb2-7961-4538-ac16-9e25dcfa2f42",
+    "srsVersion": "2.0-draft",
+    "title": "Empty Governance Document",
+    "upstreamPackage": {
+      "installedAt": "2026-01-01T00:00:00Z",
+      "name": "governance",
+      "namespace": "com.mudemocracy.governance",
+      "packageId": "1cd9622e-3d05-4214-a683-4cb81d0c44d9",
+      "version": "1.2.5"
+    }
+  },
+  "srsj": "2"
 }

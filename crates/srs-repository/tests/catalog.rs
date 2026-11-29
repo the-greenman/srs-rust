@@ -596,7 +596,7 @@ fn declared_lifecycle_with_schema_pointer_validates() {
             "version": 1,
             "namespace": "com.test",
             "name": "test-lifecycle",
-            "states": [{"key": "draft", "isInitial": true}],
+            "states": [{"id": "00000000-0000-4000-8000-0000000000s1", "version": 1, "namespace": "com.test", "key": "draft", "isInitial": true}],
             "transitions": [],
             "initialState": "draft",
             "createdAt": "2026-01-01T00:00:00Z"
