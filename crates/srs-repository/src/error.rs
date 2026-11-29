@@ -574,8 +574,13 @@ pub enum RepositoryError {
     RegistryRevisionUnsupported { found: String, supported: u64 },
 
     /// RFC-049 [R5]/[R8]: the repository id is not in this implementation's boundary.
-    #[error("repository '{repository_id}' is not in this server's boundary")]
-    NotInBoundary { repository_id: String },
+    /// `served` lists the repository ids the server does serve (srs-rust#1685), so the
+    /// caller's next call needs no guessing.
+    #[error("repository '{repository_id}' is not in this server's boundary; served repository ids: {}", served.join(", "))]
+    NotInBoundary {
+        repository_id: String,
+        served: Vec<String>,
+    },
 
     #[error("registry entry not found: {package_name}")]
     RegistryEntryNotFound { package_name: String },
@@ -1332,9 +1337,15 @@ impl PartialEq for RepositoryError {
                 },
             ) => a == b && sa == sb,
             (
-                RepositoryError::NotInBoundary { repository_id: a },
-                RepositoryError::NotInBoundary { repository_id: b },
-            ) => a == b,
+                RepositoryError::NotInBoundary {
+                    repository_id: a,
+                    served: sa,
+                },
+                RepositoryError::NotInBoundary {
+                    repository_id: b,
+                    served: sb,
+                },
+            ) => a == b && sa == sb,
             (
                 RepositoryError::RegistryEntryNotFound { package_name: a },
                 RepositoryError::RegistryEntryNotFound { package_name: b },
@@ -1898,6 +1909,7 @@ mod tests {
             },
             R::NotInBoundary {
                 repository_id: "x".into(),
+                served: vec!["y".into()],
             },
             R::RegistryEntryNotFound {
                 package_name: "x".into(),

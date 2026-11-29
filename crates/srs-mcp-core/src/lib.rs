@@ -269,6 +269,7 @@ pub mod srs_resources {
         if let Some(repo) = uri::foreign_repository(raw_uri, repository_id) {
             return Err(service_err(RepositoryError::NotInBoundary {
                 repository_id: repo.to_string(),
+                served: vec![repository_id.to_string()],
             }));
         }
         let parsed = uri::parse(raw_uri, repository_id)

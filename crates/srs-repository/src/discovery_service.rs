@@ -31,6 +31,7 @@ use crate::record_store::{self, RecordListFilter};
 use crate::resource_uri;
 use crate::store::RepositoryStore;
 use crate::text_projection::{self, FieldTextIndex, TextSegment};
+use crate::validation::DiagnosticSeverity;
 use serde::{Deserialize, Serialize};
 use srs_core::types::record::Record;
 use std::collections::{BTreeMap, HashSet};
@@ -297,6 +298,12 @@ pub struct FindPage {
 /// Stable code of the warning for a requested field name that no Field defines.
 pub const FIND_FIELD_UNKNOWN: &str = "find-field-unknown";
 
+/// Stable code of the info diagnostic for an all-words `contentMatch` of
+/// [`FIND_TRY_MATCH_ANY_MIN_WORDS`] or more words that matched nothing (srs-rust#1685).
+pub const FIND_TRY_MATCH_ANY: &str = "find-try-match-any";
+/// Words from which a zero-hit all-words query reads as a sentence, so `match: "any"` is suggested.
+pub const FIND_TRY_MATCH_ANY_MIN_WORDS: usize = 4;
+
 impl FindPage {
     /// Whether the result carries facets: as asked, or by default only when no hits are asked
     /// for (`limit: 0`, the cheap repository map). Facets count the whole match set, so on a
@@ -472,6 +479,24 @@ pub fn find(
 
     let mut candidates =
         collect_candidates(store, &query, &field_filters, &field_text_index, needle)?;
+
+    // A sentence in all-words mode that matched nothing: name the next step (srs-rust#1685).
+    if candidates.is_empty()
+        && page.match_mode == MatchMode::All
+        && content
+            .as_ref()
+            .is_some_and(|c| c.words.len() >= FIND_TRY_MATCH_ANY_MIN_WORDS)
+    {
+        diagnostics.push(
+            DiagnosticSeverity::Info,
+            FIND_TRY_MATCH_ANY,
+            format!(
+                "info: {FIND_TRY_MATCH_ANY}: no instance matching the filters contains all {} words; \
+                 for a question typed as a sentence retry with match: \"any\" (any significant word, ranked)",
+                content.as_ref().map_or(0, |c| c.words.len())
+            ),
+        );
+    }
 
     // Deterministic order independent of index/store iteration order.
     candidates.sort_by(|a, b| a.hit.instance_id.cmp(&b.hit.instance_id));
