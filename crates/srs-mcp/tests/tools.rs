@@ -48,6 +48,15 @@ fn make_fixture() -> Fixture {
         },
     )
     .unwrap();
+    // A clean fixture carries repository guidance (srs-rust#1686 advises when it is unset).
+    srs_repository::agent_index_service::set_ai_guidance(
+        &store,
+        srs_repository::agent_index_service::AiGuidance {
+            summary: Some("Fixture repository for srs-mcp tool tests.".into()),
+            ..Default::default()
+        },
+    )
+    .unwrap();
 
     let title_field_id = uuid::Uuid::new_v4().to_string();
     let body_field_id = uuid::Uuid::new_v4().to_string();
