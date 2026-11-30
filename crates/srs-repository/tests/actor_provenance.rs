@@ -689,13 +689,16 @@ fn copy_archive_and_srsj_preserve_created_by_exactly() {
 // ── Loads revision 8 and 9; migration ladder 8 -> 9 stays idempotent ────────
 
 #[test]
-fn migration_is_idempotent_and_refuses_below_revision_8() {
+fn migration_applies_once_and_refuses_below_revision_8() {
     let (d, store) = new_repo(None);
     stamp_data_model_revision(&store, 8).unwrap();
     // The registry runs on the migration-tooling reading (RFC-052 [R7] refuses the rest).
     let store = exempt(&d);
     migration_registry_service::apply_migration(&store, "rfc046-actor-provenance").unwrap();
-    migration_registry_service::apply_migration(&store, "rfc046-actor-provenance").unwrap();
+    // srs-rust#1744: a second apply is refused rather than re-run.
+    assert!(
+        migration_registry_service::apply_migration(&store, "rfc046-actor-provenance").is_err()
+    );
     assert_eq!(
         srs_repository::field_type_migration_service::data_model_revision(&store).unwrap(),
         9
