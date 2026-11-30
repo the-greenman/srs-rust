@@ -263,15 +263,14 @@ pub(crate) fn relation_type_to_property_key(s: &str) -> String {
 
 /// Parse a cardinality string into (minItems, maxItems) optional values.
 ///
-/// Formats supported:
-/// - Canonical word forms (RFC-009 blueprint `cardinality` enum) — mapped by the
-///   *target* side, since the projected array holds the relation's targets:
-///   - `"one-to-one"` / `"many-to-one"` → exactly one target → minItems 1, maxItems 1
-///   - `"one-to-many"` / `"many-to-many"` → unbounded targets → both omitted
-/// - `"N..*"` → minItems N (omit when N=0)
-/// - `"N..M"` → minItems N (omit when N=0), maxItems M
-/// - `"N"` → minItems N, maxItems N (omit minItems when N=0)
-/// - `None` or unparseable → both None; pushes diagnostic for unparseable strings
+/// The grammar is the four word forms of `blueprint.json` (`RelationSpec.cardinality`,
+/// a closed enum) and nothing else (decision 3a43fd0f). Mapped by the *target* side,
+/// since the projected array holds the relation's targets:
+/// - `"one-to-one"` / `"many-to-one"` → exactly one target → minItems 1, maxItems 1
+/// - `"one-to-many"` / `"many-to-many"` → unbounded targets → both omitted
+/// - `None` → both None, no diagnostic
+/// - anything else (including the retired numeric ranges `N..*`, `N..M`, `N`) →
+///   both None, plus a `cardinality-unparseable` warning
 fn parse_cardinality(
     s: Option<&str>,
     relation_type: &str,
@@ -281,53 +280,14 @@ fn parse_cardinality(
         return (None, None);
     };
 
-    // Canonical word-form cardinalities are the spec's normative values
-    // (blueprint.json enum: one-to-one | one-to-many | many-to-one | many-to-many).
-    // Match these first so they never fall through to the numeric parser's diagnostic.
     match s.to_ascii_lowercase().as_str() {
-        "one-to-one" | "many-to-one" => return (Some(1), Some(1)),
-        "one-to-many" | "many-to-many" => return (None, None),
-        _ => {}
-    }
-
-    if let Some(dot_pos) = s.find("..") {
-        let n_str = &s[..dot_pos];
-        let m_str = &s[dot_pos + 2..];
-
-        let Ok(n) = n_str.parse::<u64>() else {
+        "one-to-one" | "many-to-one" => (Some(1), Some(1)),
+        "one-to-many" | "many-to-many" => (None, None),
+        _ => {
             diagnostics.warning("cardinality-unparseable", format!(
-                "cardinality '{s}' on relation '{relation_type}' could not be parsed; minItems/maxItems omitted"
+                "cardinality '{s}' on relation '{relation_type}' is not one of one-to-one, one-to-many, many-to-one, many-to-many; minItems/maxItems omitted"
             ));
-            return (None, None);
-        };
-
-        let min = if n == 0 { None } else { Some(n) };
-
-        if m_str == "*" {
-            return (min, None);
-        }
-
-        match m_str.parse::<u64>() {
-            Ok(m) => (min, Some(m)),
-            Err(_) => {
-                diagnostics.warning("cardinality-unparseable", format!(
-                    "cardinality '{s}' on relation '{relation_type}' could not be parsed; minItems/maxItems omitted"
-                ));
-                (None, None)
-            }
-        }
-    } else {
-        match s.parse::<u64>() {
-            Ok(n) => {
-                let min = if n == 0 { None } else { Some(n) };
-                (min, Some(n))
-            }
-            Err(_) => {
-                diagnostics.warning("cardinality-unparseable", format!(
-                    "cardinality '{s}' on relation '{relation_type}' could not be parsed; minItems/maxItems omitted"
-                ));
-                (None, None)
-            }
+            (None, None)
         }
     }
 }
@@ -393,7 +353,7 @@ mod tests {
             description: "test type".to_string(),
             fields: vec![assignment(field_id, 0)],
             extends_type_id: None,
-            extends_type_version: None,
+            extends_type_version: Some(1),
             field_order: None,
             field_assignment_overrides: None,
 
@@ -410,7 +370,7 @@ mod tests {
     fn type_ref(type_id: &str) -> TypeRef {
         TypeRef {
             type_id: type_id.to_string(),
-            type_version: None,
+            type_version: Some(1),
         }
     }
 
@@ -527,7 +487,7 @@ mod tests {
                     "section-sequence",
                     ROOT_ID,
                     SECTION_ID,
-                    Some("1..*"),
+                    Some("many-to-one"),
                     Some(true),
                 ),
                 relation_spec("contains", ROOT_ID, ATTACH_ID, None, None),
@@ -571,9 +531,10 @@ mod tests {
             schema["properties"]["sectionSequence"]["minItems"],
             json!(1)
         );
-        assert!(schema["properties"]["sectionSequence"]
-            .get("maxItems")
-            .is_none());
+        assert_eq!(
+            schema["properties"]["sectionSequence"]["maxItems"],
+            json!(1)
+        );
         // contains is an array with no cardinality constraints
         assert_eq!(schema["properties"]["contains"]["type"], json!("array"));
         assert!(schema["properties"]["contains"].get("minItems").is_none());
@@ -641,30 +602,18 @@ mod tests {
     // ── Cardinality parsing ───────────────────────────────────────────────────
 
     #[test]
-    fn blueprint_schema_cardinality_min_max() {
-        let mut diag = Diagnostics::new();
-        // "1..*" → minItems: 1, no maxItems
-        let (min, max) = parse_cardinality(Some("1..*"), "test", &mut diag);
-        assert_eq!(min, Some(1));
-        assert_eq!(max, None);
-        // "0..3" → no minItems (N=0 omitted), maxItems: 3
-        let (min, max) = parse_cardinality(Some("0..3"), "test", &mut diag);
-        assert_eq!(min, None);
-        assert_eq!(max, Some(3));
-        // "1" → minItems: 1, maxItems: 1
-        let (min, max) = parse_cardinality(Some("1"), "test", &mut diag);
-        assert_eq!(min, Some(1));
-        assert_eq!(max, Some(1));
+    fn blueprint_schema_cardinality_numeric_ranges_are_retired() {
+        // Decision 3a43fd0f: the numeric-range grammar is gone; each form warns, no bounds.
+        for bad in ["1..*", "0..3", "1", "bad"] {
+            let mut diag = Diagnostics::new();
+            let (min, max) = parse_cardinality(Some(bad), "test", &mut diag);
+            assert_eq!((min, max), (None, None), "{bad}");
+            assert!(!diag.is_empty(), "{bad} must warn");
+        }
         // None → both None, no diagnostic
-        let (min, max) = parse_cardinality(None, "test", &mut diag);
-        assert_eq!(min, None);
-        assert_eq!(max, None);
+        let mut diag = Diagnostics::new();
+        assert_eq!(parse_cardinality(None, "test", &mut diag), (None, None));
         assert!(diag.is_empty(), "unexpected diagnostics: {:?}", diag);
-        // unparseable → both None + diagnostic
-        let (min, max) = parse_cardinality(Some("bad"), "test", &mut diag);
-        assert_eq!(min, None);
-        assert_eq!(max, None);
-        assert!(!diag.is_empty());
     }
 
     #[test]
@@ -1128,7 +1077,7 @@ mod tests {
                 "section-sequence",
                 ROOT_ID,
                 SECTION_ID,
-                Some("1..*"),
+                Some("many-to-one"),
                 None,
             )],
         );

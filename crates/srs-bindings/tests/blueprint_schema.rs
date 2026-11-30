@@ -85,7 +85,7 @@ fn blueprint_srsj() -> String {
                         "relationType": "contains",
                         "sourceType": {"typeId": "type-guide-001"},
                         "targetType": {"typeId": "type-section-001"},
-                        "cardinality": "1..*",
+                        "cardinality": "one-to-many",
                         "required": true
                     }
                 ],
