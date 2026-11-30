@@ -725,8 +725,11 @@ impl CatalogState {
         let manifest = match store.load_manifest() {
             Ok(m) => m,
             // RFC-052 [R7]: an older corpus refuses every operation with its own stable code,
-            // not folded into a catalog diagnostic.
-            Err(e @ RepositoryError::ContainerMigrationNeeded { .. }) => return Err(e),
+            // not folded into a catalog diagnostic. A newer corpus likewise (srs-rust#1736).
+            Err(
+                e @ (RepositoryError::ContainerMigrationNeeded { .. }
+                | RepositoryError::DataModelRevisionTooNew { .. }),
+            ) => return Err(e),
             Err(e) => {
                 b.error(
                     codes::MANIFEST_INVALID,

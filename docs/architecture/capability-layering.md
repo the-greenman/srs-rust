@@ -138,6 +138,8 @@ The corrected shape: a deterministic text-projection primitive and `find` servic
 srs-web calling the binding and rendering the hits. One definition of "what matches,"
 shared by all.
 
+> **For reviews:** the lens for the periodic architecture review is [alignment-review.md](alignment-review.md). It lists twelve kinds of misalignment to look for in a change.
+
 ## Checklist — adding a new capability
 
 Before opening a PR for a feature that does anything semantic (query, filter, traverse,
