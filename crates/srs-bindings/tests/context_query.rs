@@ -241,6 +241,31 @@ fn neighbours_service_pages_with_total() {
     assert_eq!(none.unwrap().total, 0);
 }
 
+/// srs-rust#1413: the `reach` binding parses a `ReachQuery` JSON and returns the core service's
+/// result; the fixture's single edge OTHER -> RECORD is one `in` hop from RECORD.
+#[test]
+fn reach_query_json_matches_the_service() {
+    use srs_repository::context_query_service::{reach, EdgeDirection, ReachQuery};
+    let store = fixture_store();
+    let query: ReachQuery = serde_json::from_str(&format!(
+        r#"{{"startIds":["{RECORD_ID}"],"maxHops":2,"direction":"in","limit":5}}"#
+    ))
+    .unwrap();
+    let r = reach(&store, query).unwrap();
+    assert_eq!((r.total_reached, r.truncated), (1, false));
+    assert_eq!(r.reached[0].neighbour.instance_id, OTHER_ID);
+    assert_eq!(r.reached[0].via.dir, EdgeDirection::In);
+    assert_eq!(r.reached[0].hops, 1);
+    // Unknown keys and categories are rejected at the boundary, not ignored.
+    assert!(serde_json::from_str::<ReachQuery>(
+        r#"{"startIds":["x"],"includeRelationCategories":["nope"]}"#
+    )
+    .is_err());
+    // An empty start list is the service's invalid-input error.
+    let empty = reach(&store, serde_json::from_str(r#"{"startIds":[]}"#).unwrap());
+    assert!(empty.is_err());
+}
+
 /// Fixtures authored below revision 10 are brought to it through the registry ladder
 /// (RFC-052 [R7]) before they are opened.
 fn ladder_open(

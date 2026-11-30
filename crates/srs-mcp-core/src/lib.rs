@@ -28,7 +28,7 @@ srs://<repositoryId>/tree/{instanceId} the subtree under one instance (both take
 navigation section or container member by its instanceId; container members also carry \
 sectionContainerId when they root a sub-container. Read individual records via the \
 srs://<repositoryId>/record/{instanceId} resource template (or everything about one record, relations and \
-arrangement subtree included, via srs://<repositoryId>/context/{containerId}/{instanceId}, optionally with ?excludeRelationCategories=composition,sequence to drop structural edges; for a hub record with many edges use the bounded `neighbours` tool instead), containers via \
+arrangement subtree included, via srs://<repositoryId>/context/{containerId}/{instanceId}, optionally with ?excludeRelationCategories=composition,sequence to drop structural edges; for a hub record with many edges use the bounded `neighbours` tool instead, and the `reach` tool for an n-hop walk grouped by relation type), containers via \
 srs://<repositoryId>/container/<containerId>, and rendered document views via \
 srs://<repositoryId>/composition/<compositionId> (markdown; append ?containerId=<id> to render the composition for that container, required when its container-subset section names none, and, repeatable, ?excludeInstanceId=<id> to drop that member from the rendering, its arranged descendants moving up one level; containerId at most once). Type schemas live at \
 srs://<repositoryId>/type/{typeId} (also via the type_schema tool): read one before \

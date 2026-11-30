@@ -28,7 +28,7 @@ use srs_repository::attachment_service::{
 };
 use srs_repository::container_service::{self, ContainerCreateInput, ContainerPatch};
 use srs_repository::context_query_service::{
-    list_neighbours, EdgeDirection, NeighboursPage, NeighboursQuery,
+    list_neighbours, reach, EdgeDirection, NeighboursPage, NeighboursQuery, ReachQuery,
 };
 use srs_repository::discovery_service::{self, DiscoveryQuery, FindPage, MatchMode};
 use srs_repository::doctor_service::{self, DoctorInput};
@@ -98,11 +98,22 @@ pub const TOOL_PROTOCOL_RUN_ABANDON: &str = "protocol_run_abandon";
 pub const TOOL_PACKAGE_DEPENDENCY_LIST: &str = "package_dependency_list";
 pub const TOOL_PACKAGE_DEPENDENCY_SET: &str = "package_dependency_set";
 pub const TOOL_PACKAGE_DEPENDENCY_REMOVE: &str = "package_dependency_remove";
+pub const DESC_REACH: &str = "Bounded n-hop walk of the relation graph from one or more \
+instances (Record or Note). Returns every instance reached (not the start ids) once, each with \
+hops and via (the last step of its shortest path: from, relationType, relationId, dir), sorted by \
+hops, relationType, label, id, plus byType (the reached ids grouped by arriving relationType). \
+Optional maxHops (default 1, max 6), relationTypes (exact keys), includeRelationCategories / \
+excludeRelationCategories (composition, sequence, dependency, ...), direction (out|in; default \
+both), typeFilter (namespace/name; prunes the output, the walk still goes through other types) and \
+limit (default 50, max 200; truncated says more matched, totalReached counts them). Use this for \
+\"what does this stand on\"; use neighbours for one hop with paging.";
+
 // Package upgrade (srs-rust#1152) — one core service, `package_install_service`
 pub const TOOL_PACKAGE_UPGRADE: &str = "package_upgrade";
 // Package move (srs-rust#1639) — one core service, `package_move_service`
 pub const TOOL_PACKAGE_MOVE: &str = "package_move";
 pub const TOOL_NEIGHBOURS: &str = "neighbours";
+pub const TOOL_REACH: &str = "reach";
 pub const TOOL_SIMILAR: &str = "similar";
 pub const TOOL_ATTENTION_LIST: &str = "attention_list";
 pub const TOOL_CHANGES: &str = "changes";
@@ -116,6 +127,9 @@ pub const TOOL_REPO_GUIDANCE_SET: &str = "repo_guidance_set";
 /// Agent-facing replies are size-capped: omitted `limit` on `neighbours`, and its ceiling.
 const NEIGHBOURS_DEFAULT_LIMIT: usize = 25;
 const NEIGHBOURS_MAX_LIMIT: usize = 100;
+/// `reach` replies: omitted `limit`, and its ceiling (the service allows 1000).
+const REACH_TOOL_DEFAULT_LIMIT: usize = 50;
+const REACH_TOOL_MAX_LIMIT: usize = 200;
 
 // ── Tool profiles (srs-rust#1287) ─────────────────────────────────────────────
 
@@ -155,6 +169,7 @@ const READ_TOOLS: &[&str] = &[
     TOOL_READ,
     TOOL_SIMILAR,
     TOOL_NEIGHBOURS,
+    TOOL_REACH,
     TOOL_TYPE_SCHEMA,
     TOOL_CONTAINER_OUTLINE,
     TOOL_RECORD_ALLOWED_TRANSITIONS,
@@ -1334,6 +1349,56 @@ impl NeighboursToolInput {
     }
 }
 
+/// `reach`: `ReachQuery` with the agent-facing `limit` cap (srs-rust#1413).
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ReachToolInput {
+    /// The Records or Notes to walk from (at least one).
+    pub start_ids: Vec<String>,
+    /// Hops to walk. Defaults to 1, clamped to 6.
+    pub max_hops: Option<usize>,
+    /// Walk only edges of these relation types (exact keys).
+    #[serde(default)]
+    pub relation_types: Vec<String>,
+    /// Walk only edges whose relation type has one of these categories.
+    #[serde(default)]
+    #[schemars(with = "Vec<String>")]
+    pub include_relation_categories:
+        Vec<srs_core::types::relation_type_definition::RelationTypeCategory>,
+    /// Do not walk edges whose relation type has one of these categories.
+    #[serde(default)]
+    #[schemars(with = "Vec<String>")]
+    pub exclude_relation_categories:
+        Vec<srs_core::types::relation_type_definition::RelationTypeCategory>,
+    /// `out`, `in`, or omit for both.
+    #[schemars(with = "Option<String>")]
+    pub direction: Option<EdgeDirection>,
+    /// Return only these record types (`namespace/name`); other instances are still walked through.
+    #[serde(default)]
+    pub type_filter: Vec<String>,
+    /// Maximum instances to return. Defaults to 50, capped at 200.
+    pub limit: Option<usize>,
+}
+
+impl From<ReachToolInput> for ReachQuery {
+    fn from(i: ReachToolInput) -> Self {
+        ReachQuery {
+            start_ids: i.start_ids,
+            max_hops: i.max_hops,
+            relation_types: i.relation_types,
+            include_relation_categories: i.include_relation_categories,
+            exclude_relation_categories: i.exclude_relation_categories,
+            direction: i.direction,
+            type_filter: i.type_filter,
+            limit: Some(
+                i.limit
+                    .unwrap_or(REACH_TOOL_DEFAULT_LIMIT)
+                    .min(REACH_TOOL_MAX_LIMIT),
+            ),
+        }
+    }
+}
+
 /// `container_member_repair` / `container_outline`: the container alone.
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -1673,6 +1738,7 @@ fn all_tools() -> Vec<Value> {
             DESC_NEIGHBOURS,
             input_schema::<NeighboursToolInput>(),
         ),
+        tool(TOOL_REACH, DESC_REACH, input_schema::<ReachToolInput>()),
         tool(
             TOOL_SIMILAR,
             DESC_SIMILAR,
@@ -2305,6 +2371,13 @@ pub fn call_tool(
                 Err(e) => Ok(tool_err(e.report())),
             }
         }
+        TOOL_REACH => {
+            let query: ReachQuery = parse_args::<ReachToolInput>(arguments)?.into();
+            match reach(store, query) {
+                Ok(result) => tool_ok(&result),
+                Err(e) => Ok(tool_err(e.report())),
+            }
+        }
         TOOL_CONTAINER_MEMBER_REMOVE => {
             let input: ContainerMemberToolInput = parse_args(arguments)?;
             match container_service::remove_member(store, &input.container_id, &input.instance_id) {
@@ -2506,6 +2579,41 @@ mod tests {
         assert_eq!(
             input(Some(100_000)).into_parts().1.limit,
             Some(NEIGHBOURS_MAX_LIMIT)
+        );
+    }
+
+    #[test]
+    fn reach_input_conversion_exercises_every_field_and_bounds_limit() {
+        let input = |limit| ReachToolInput {
+            start_ids: vec!["a".into()],
+            max_hops: Some(3),
+            relation_types: vec!["depends-on".into()],
+            include_relation_categories: vec![
+                srs_core::types::relation_type_definition::RelationTypeCategory::Dependency,
+            ],
+            exclude_relation_categories: vec![
+                srs_core::types::relation_type_definition::RelationTypeCategory::Sequence,
+            ],
+            direction: Some(EdgeDirection::Out),
+            type_filter: vec!["ns/t".into()],
+            limit,
+        };
+        let q: ReachQuery = input(Some(10)).into();
+        assert_eq!(q.start_ids, vec!["a".to_string()]);
+        assert_eq!(q.max_hops, Some(3));
+        assert_eq!(q.relation_types, vec!["depends-on".to_string()]);
+        assert_eq!(q.include_relation_categories.len(), 1);
+        assert_eq!(q.exclude_relation_categories.len(), 1);
+        assert_eq!(q.direction, Some(EdgeDirection::Out));
+        assert_eq!(q.type_filter, vec!["ns/t".to_string()]);
+        assert_eq!(q.limit, Some(10));
+        assert_eq!(
+            ReachQuery::from(input(None)).limit,
+            Some(REACH_TOOL_DEFAULT_LIMIT)
+        );
+        assert_eq!(
+            ReachQuery::from(input(Some(100_000))).limit,
+            Some(REACH_TOOL_MAX_LIMIT)
         );
     }
 
@@ -2833,6 +2941,7 @@ mod tests {
                 TOOL_PACKAGE_UPGRADE,
                 TOOL_PACKAGE_MOVE,
                 TOOL_NEIGHBOURS,
+                TOOL_REACH,
                 TOOL_SIMILAR,
                 TOOL_ATTENTION_LIST,
                 TOOL_CHANGES,

@@ -185,6 +185,11 @@ fn relation_neighbours() {
 }
 
 #[test]
+fn relation_reach() {
+    check::<ReachPayload>("relation-reach");
+}
+
+#[test]
 fn relation_get() {
     check::<RelationPayload>("relation-get");
 }
