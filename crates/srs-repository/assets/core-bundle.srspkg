@@ -79,7 +79,7 @@
       "key": "contains",
       "namespace": "com.semanticops.srs",
       "label": "Contains",
-      "description": "Source instance contains or is composed of target instance. Defines structural membership or composition boundaries.",
+      "description": "Source instance contains or is composed of target instance (a claim about the records). It does not add the target to any Container's membership (RFC-034 [R4]).",
       "category": "composition",
       "canonicalDirection": "source is the container; target is the contained member",
       "inverseType": "part-of",
