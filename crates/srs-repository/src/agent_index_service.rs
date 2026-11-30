@@ -939,6 +939,48 @@ mod tests {
     }
 
     #[test]
+    fn validate_advises_guidance_unset_only_when_there_is_no_summary() {
+        let advisories =
+            |store: &dyn RepositoryStore| -> Vec<crate::validation::ValidationDiagnostic> {
+                crate::validation::validate_repository(store)
+                    .unwrap()
+                    .diagnostics
+                    .into_iter()
+                    .filter(|d| d.code.as_deref() == Some("guidance-unset"))
+                    .collect()
+            };
+        let dir = tempfile::tempdir().unwrap();
+        let (store, _) = guided_repo(dir.path());
+        set_ai_guidance(&store, AiGuidance::default()).unwrap();
+        let unset = advisories(&store);
+        assert_eq!(unset.len(), 1, "{unset:?}");
+        assert!(unset[0].is_advisory());
+        assert_ne!(
+            unset[0].severity,
+            crate::validation::DiagnosticSeverity::Error
+        );
+        // Guidance without a summary still advises; with one it does not.
+        set_ai_guidance(
+            &store,
+            AiGuidance {
+                navigation_hints: Some("Hints only.".into()),
+                ..AiGuidance::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(advisories(&store).len(), 1);
+        set_ai_guidance(
+            &store,
+            AiGuidance {
+                summary: Some("A summary.".into()),
+                ..AiGuidance::default()
+            },
+        )
+        .unwrap();
+        assert!(advisories(&store).is_empty());
+    }
+
+    #[test]
     fn a_schema_invalid_ai_guidance_reads_as_absent_and_validate_reports_it() {
         let dir = tempfile::tempdir().unwrap();
         let (store, _) = guided_repo(dir.path());

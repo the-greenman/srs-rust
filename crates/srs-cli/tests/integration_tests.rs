@@ -231,6 +231,18 @@ fn create_navigation_repo() -> TempDir {
     temp
 }
 
+/// `repo validate` diagnostics other than the `guidance-unset` advisory (srs-rust#1686), which
+/// every fixture without `manifest.aiGuidance` carries by design.
+fn diagnostics_but_guidance_unset(validate: &serde_json::Value) -> Vec<serde_json::Value> {
+    validate["payload"]["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|d| d["code"] != "guidance-unset")
+        .cloned()
+        .collect()
+}
+
 fn run_srs_in_dir(dir: &std::path::Path, args: &[&str]) -> Value {
     ladder_pending(dir, args);
     let exe = env!("CARGO_BIN_EXE_srs");
@@ -4344,7 +4356,7 @@ fn protocol_and_repo_validate_both_pass() {
 
     let rv = run_srs_in_dir(temp.path(), &["repo", "validate"]);
     assert_eq!(rv["ok"], true, "repo validate failed: {:?}", rv);
-    let diags = rv["payload"]["diagnostics"].as_array().unwrap();
+    let diags = diagnostics_but_guidance_unset(&rv);
     assert!(
         diags.is_empty(),
         "repo validate should have 0 diagnostics, got: {:?}",
@@ -4620,7 +4632,7 @@ fn protocol_update_persists_and_repo_stays_valid() {
     // Repo remains valid after the update.
     let rv = run_srs_in_dir(temp.path(), &["repo", "validate"]);
     assert_eq!(rv["ok"], true, "repo validate failed: {:?}", rv);
-    assert!(rv["payload"]["diagnostics"].as_array().unwrap().is_empty());
+    assert!(diagnostics_but_guidance_unset(&rv).is_empty());
 }
 
 #[test]
@@ -9223,7 +9235,7 @@ fn repo_apply_migration_field_type_rewrites_a_legacy_field_end_to_end() {
     assert_eq!(storage["ok"], true, "expected ok: {storage:?}");
     let after = run_srs_in_dir(repo, &["repo", "validate"]);
     assert_eq!(
-        after["payload"]["diagnostics"].as_array().unwrap().len(),
+        diagnostics_but_guidance_unset(&after).len(),
         0,
         "migrated repo must validate clean: {after:?}"
     );

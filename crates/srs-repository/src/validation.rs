@@ -39,7 +39,7 @@ pub struct ValidationDiagnostic {
 /// at least four weeks in use across the repos that run `repo validate` in CI,
 /// the owner reviews whether to make it a standard (an RFC for a real advisory
 /// severity) or withdraw it.
-pub const ADVISORY_DIAGNOSTIC_PREFIXES: &[&str] = &["RFC-013 I-82:"];
+pub const ADVISORY_DIAGNOSTIC_PREFIXES: &[&str] = &["RFC-013 I-82:", "guidance-unset:"];
 
 impl ValidationDiagnostic {
     /// True when this diagnostic is advice only (listed in
@@ -182,6 +182,25 @@ fn created_by_revision_diagnostic(
     })
 }
 
+/// `guidance-unset` (srs-rust#1686): `manifest.aiGuidance` is absent or has no non-blank `summary`.
+fn guidance_unset_diagnostic(manifest_value: &Value) -> Option<ValidationDiagnostic> {
+    let summary_set = manifest_value
+        .get("aiGuidance")
+        .and_then(|g| g.get("summary"))
+        .and_then(Value::as_str)
+        .is_some_and(|s| !s.trim().is_empty());
+    if summary_set {
+        return None;
+    }
+    Some(ValidationDiagnostic {
+        code: Some("guidance-unset".to_string()),
+        severity: DiagnosticSeverity::Info,
+        relative_path: "manifest.json".to_string(),
+        schema_id: None,
+        message: "guidance-unset: manifest.aiGuidance has no summary; agents served this repository receive no orientation. Set it with `srs repo guidance set` or the MCP tool `repo_guidance_set`".to_string(),
+    })
+}
+
 fn data_model_revision_diagnostics(manifest_value: &Value) -> Vec<ValidationDiagnostic> {
     use crate::field_type_migration_service::{
         CURRENT_DATA_MODEL_REVISION, DATA_MODEL_REVISION_KEY,
@@ -321,6 +340,13 @@ pub fn validate_repository(
     // case where "failed to load" would otherwise be the only signal — RFC-033's
     // stated motivation for the stamp.
     diagnostics.extend(data_model_revision_diagnostics(&manifest_value));
+
+    // srs-rust#1686: the repository's own `aiGuidance` is the one piece of orientation every MCP
+    // agent receives (#1668); say so once when it is missing. Advice only (Info, so no gate
+    // turns red). A present-but-schema-invalid value is reported by the schema check above.
+    if let Some(d) = guidance_unset_diagnostic(&manifest_value) {
+        diagnostics.push(d);
+    }
 
     // srs-rust#1444: a document the pre-load transformer migrated says so, once.
     if let Some(n) = store.migration_notice() {
@@ -7493,6 +7519,7 @@ mod tests {
             .diagnostics
             .iter()
             .filter(|d| d.relative_path == "manifest.json")
+            .filter(|d| d.code.as_deref() != Some("guidance-unset"))
             .collect();
         assert!(
             manifest_diags.is_empty(),
@@ -7712,6 +7739,7 @@ mod tests {
             .diagnostics
             .iter()
             .filter(|d| d.relative_path == "manifest.json")
+            .filter(|d| d.code.as_deref() != Some("guidance-unset"))
             .collect();
         assert_eq!(
             manifest_diags.len(),
@@ -7754,6 +7782,7 @@ mod tests {
             .diagnostics
             .iter()
             .filter(|d| d.relative_path == "manifest.json")
+            .filter(|d| d.code.as_deref() != Some("guidance-unset"))
             .collect();
         assert!(
             manifest_diags.is_empty(),
@@ -8383,8 +8412,9 @@ mod tests {
         assert!(i82_warnings
             .iter()
             .all(|d| d.severity == DiagnosticSeverity::Warning));
-        assert_eq!(report.summary.advisories, i82_warnings.len());
-        assert!(report.summary.warnings >= report.summary.advisories);
+        // (the `guidance-unset` advisory, srs-rust#1686, is Info and counted separately)
+        assert_eq!(report.summary.advisories, i82_warnings.len() + 1);
+        assert!(report.summary.warnings >= i82_warnings.len());
         let json = serde_json::to_value(i82_warnings[0]).unwrap();
         assert_eq!(json["advisory"], serde_json::json!(true));
         assert_eq!(json["severity"], "warning");

@@ -152,6 +152,20 @@ async fn e2e_full_session_read_write_validate() {
         .unwrap();
     assert_eq!(record.contents.len(), 1);
 
+    // ── Orient: set the repository guidance (srs-rust#1686), which silences the advisory ──
+    let guided = client
+        .call_tool(
+            CallToolRequestParams::new("repo_guidance_set").with_arguments(
+                serde_json::json!({ "summary": "Decision records." })
+                    .as_object()
+                    .cloned()
+                    .unwrap(),
+            ),
+        )
+        .await
+        .unwrap();
+    assert_eq!(guided.is_error, Some(false));
+
     // ── Validate: zero diagnostics ───────────────────────────────────────────
     let validate = client
         .call_tool(CallToolRequestParams::new("repo_validate"))
