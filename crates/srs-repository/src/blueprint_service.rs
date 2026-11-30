@@ -22,8 +22,8 @@
 
 use crate::error::RepositoryError;
 use crate::package_types::{validate_package_selector, PackageSelector};
-use crate::store::RepositoryStore;
-use crate::validation::DiagnosticSeverity;
+use crate::store::{inject_definition_schema, RepositoryStore};
+use crate::validation::{validate_definition_write_schema, DiagnosticSeverity};
 use crate::writer::new_instance_id;
 use srs_core::types::blueprint::Blueprint;
 use srs_core::validation::blueprint::validate_blueprint;
@@ -274,6 +274,24 @@ pub fn create_blueprint_normalized(
     create_blueprint(store, blueprint, selector)
 }
 
+/// Refuse a blueprint the published `blueprint.json` would reject (decision 3a43fd0f), as every
+/// other definition kind does at write time (srs-rust#1098).
+fn validate_blueprint_write_schema(
+    blueprint: &Blueprint,
+    context: &str,
+) -> Result<(), RepositoryError> {
+    let mut raw = serde_json::to_value(blueprint).map_err(|e| RepositoryError::Serialize {
+        path: std::path::PathBuf::from(context),
+        source: e,
+    })?;
+    inject_definition_schema(&mut raw, srs_schema::BLUEPRINT_SCHEMA_ID);
+    validate_definition_write_schema(
+        srs_schema::BLUEPRINT_SCHEMA_ID,
+        &raw,
+        std::path::Path::new(context),
+    )
+}
+
 /// Create a new Blueprint definition.
 ///
 /// Validates the selector, validates the blueprint, assigns an ID if empty,
@@ -304,6 +322,7 @@ pub fn create_blueprint(
     }
 
     let boundary_path = selector.as_deref().unwrap_or("package");
+    validate_blueprint_write_schema(&blueprint, &format!("{boundary_path}/blueprints"))?;
     crate::package_service::refuse_cross_boundary_duplicate_id(
         store,
         crate::catalog::CatalogKind::Blueprint,
@@ -346,6 +365,7 @@ pub fn update_blueprint(
         });
     }
 
+    validate_blueprint_write_schema(&blueprint, "package/blueprints")?;
     store.update_blueprint(&blueprint)?;
     Ok(UpdateBlueprintResult { blueprint })
 }
@@ -417,7 +437,7 @@ mod tests {
             description: "test blueprint".to_string(),
             root_types: vec![TypeRef {
                 type_id: "core/decision".to_string(),
-                type_version: None,
+                type_version: Some(1),
             }],
             structure: vec![],
             required_types: vec![],
@@ -427,6 +447,61 @@ mod tests {
             lineage: None,
             provenance: None,
         }
+    }
+
+    fn blueprint_with_cardinality(card: &str) -> Blueprint {
+        let mut bp = minimal_blueprint("cardinality");
+        bp.structure = vec![RelationSpec {
+            relation_type: "contains".to_string(),
+            source_type: TypeRef {
+                type_id: "core/decision".to_string(),
+                type_version: Some(1),
+            },
+            target_type: TypeRef {
+                type_id: "core/decision".to_string(),
+                type_version: Some(1),
+            },
+            cardinality: Some(card.to_string()),
+            required: None,
+        }];
+        bp
+    }
+
+    #[test]
+    fn create_blueprint_refuses_numeric_range_cardinality() {
+        // decision 3a43fd0f: only the four word forms are written.
+        for bad in ["1..*", "0..3", "1"] {
+            let store = MemoryStore::default();
+            store.register_package_boundary(&None).unwrap();
+            let err = create_blueprint(&store, blueprint_with_cardinality(bad), None)
+                .err()
+                .expect("refused");
+            assert!(
+                matches!(err, RepositoryError::SchemaValidation { .. }),
+                "{bad}: {err:?}"
+            );
+        }
+        let store = MemoryStore::default();
+        store.register_package_boundary(&None).unwrap();
+        create_blueprint(&store, blueprint_with_cardinality("many-to-many"), None).unwrap();
+    }
+
+    #[test]
+    fn update_blueprint_refuses_numeric_range_cardinality() {
+        let store = MemoryStore::default();
+        store.register_package_boundary(&None).unwrap();
+        let created = create_blueprint(&store, blueprint_with_cardinality("one-to-one"), None)
+            .unwrap()
+            .blueprint;
+        let mut changed = created.clone();
+        changed.structure[0].cardinality = Some("1..*".to_string());
+        let err = update_blueprint(&store, &created.id, changed)
+            .err()
+            .expect("refused");
+        assert!(
+            matches!(err, RepositoryError::SchemaValidation { .. }),
+            "{err:?}"
+        );
     }
 
     #[test]
@@ -625,7 +700,7 @@ mod tests {
         let mut bp = minimal_blueprint("bad-required");
         bp.required_types = vec![TypeRef {
             type_id: "nonexistent/type".to_string(),
-            type_version: None,
+            type_version: Some(1),
         }];
         let store = MemoryStore::default();
         store.register_package_boundary(&None).unwrap();
@@ -672,11 +747,11 @@ mod tests {
                 relation_type: "depends-on".to_string(),
                 source_type: TypeRef {
                     type_id: "b/type".to_string(),
-                    type_version: None,
+                    type_version: Some(1),
                 },
                 target_type: TypeRef {
                     type_id: "a/type".to_string(),
-                    type_version: None,
+                    type_version: Some(1),
                 },
                 cardinality: None,
                 required: None,
@@ -685,11 +760,11 @@ mod tests {
                 relation_type: "contains".to_string(),
                 source_type: TypeRef {
                     type_id: "a/type".to_string(),
-                    type_version: None,
+                    type_version: Some(1),
                 },
                 target_type: TypeRef {
                     type_id: "a/type".to_string(),
-                    type_version: None,
+                    type_version: Some(1),
                 },
                 cardinality: None,
                 required: None,
@@ -697,11 +772,11 @@ mod tests {
         ];
         bp.root_types.push(TypeRef {
             type_id: "b/type".to_string(),
-            type_version: None,
+            type_version: Some(1),
         });
         bp.root_types.push(TypeRef {
             type_id: "a/type".to_string(),
-            type_version: None,
+            type_version: Some(1),
         });
 
         let bp = create_blueprint(&store, bp, None).unwrap().blueprint;
@@ -739,7 +814,7 @@ mod tests {
             description: "test".to_string(),
             fields: vec![],
             extends_type_id: None,
-            extends_type_version: None,
+            extends_type_version: Some(1),
             field_order: None,
             field_assignment_overrides: None,
             identity_field_id: None,
@@ -776,11 +851,11 @@ mod tests {
             relation_type: "depends-on".to_string(),
             source_type: TypeRef {
                 type_id: "type-src".to_string(),
-                type_version: None,
+                type_version: Some(1),
             },
             target_type: TypeRef {
                 type_id: "type-does-not-exist".to_string(),
-                type_version: None,
+                type_version: Some(1),
             },
             cardinality: None,
             required: None,

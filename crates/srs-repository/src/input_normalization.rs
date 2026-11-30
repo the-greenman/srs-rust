@@ -208,7 +208,7 @@ mod create_normalization_tests {
             "namespace": "com.test",
             "name": "test-blueprint",
             "version": 1,
-            "rootTypes": [ { "typeId": "11111111-1111-4111-8111-111111111111" } ]
+            "rootTypes": [ { "typeId": "11111111-1111-4111-8111-111111111111", "typeVersion": 1 } ]
         });
         let result = crate::blueprint_service::create_blueprint_normalized(&store, raw, None)
             .expect("blueprint create without createdAt should succeed");

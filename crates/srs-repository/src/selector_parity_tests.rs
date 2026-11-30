@@ -195,7 +195,7 @@ fn make_blueprint(name: &str) -> Blueprint {
         description: "test blueprint".to_string(),
         root_types: vec![TypeRef {
             type_id: "core/decision".to_string(),
-            type_version: None,
+            type_version: Some(1),
         }],
         structure: vec![],
         required_types: vec![],

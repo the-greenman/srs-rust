@@ -7574,13 +7574,13 @@ fn blueprint_schema_emits_nested_draft07() {
         "name": "my-guide",
         "version": 1,
         "description": "A guide blueprint",
-        "rootTypes": [{ "typeId": root_type_id }],
+        "rootTypes": [{ "typeId": root_type_id, "typeVersion": 1 }],
         "structure": [
             {
                 "relationType": "section-sequence",
-                "sourceType": { "typeId": root_type_id },
-                "targetType": { "typeId": section_type_id },
-                "cardinality": "1..*",
+                "sourceType": { "typeId": root_type_id, "typeVersion": 1 },
+                "targetType": { "typeId": section_type_id, "typeVersion": 1 },
+                "cardinality": "many-to-one",
                 "required": true
             }
         ],
@@ -7622,14 +7622,11 @@ fn blueprint_schema_emits_nested_draft07() {
         schema["definitions"][section_type_id].is_object(),
         "expected section type in definitions"
     );
-    // cardinality "1..*" → minItems 1, no maxItems
+    // cardinality "many-to-one" → exactly one target: minItems 1, maxItems 1
     let section_seq = &schema["properties"]["sectionSequence"];
     assert_eq!(section_seq["type"], "array");
     assert_eq!(section_seq["minItems"], 1);
-    assert!(
-        section_seq["maxItems"].is_null(),
-        "maxItems should be absent for unbounded cardinality"
-    );
+    assert_eq!(section_seq["maxItems"], 1);
 }
 
 #[test]
