@@ -183,7 +183,7 @@ pub fn blueprint_brief(
             if let Some(out) = &stage.output_type {
                 extra_refs.push(TypeRef {
                     type_id: out.clone(),
-                    type_version: None,
+                    type_version: Some(1),
                 });
             }
         }
@@ -676,7 +676,7 @@ mod tests {
             schema: None,
             // Type-level guidance now travels as a named field rather than an
             // `extra` bag entry — this is what `type_brief` reads.
-            ai_guidance: Some(serde_json::json!("Extract a structured article.")),
+            ai_guidance: Some(serde_json::json!({"note": "Extract a structured article."})),
             tags: None,
             id: "type-111".to_string(),
             namespace: "test.ns".to_string(),
@@ -702,7 +702,7 @@ mod tests {
                 },
             ],
             extends_type_id: None,
-            extends_type_version: None,
+            extends_type_version: Some(1),
             field_order: None,
             field_assignment_overrides: None,
 
@@ -733,11 +733,11 @@ mod tests {
             description: "A test blueprint".to_string(),
             root_types: vec![TypeRef {
                 type_id: "type-111".to_string(),
-                type_version: None,
+                type_version: Some(1),
             }],
             structure: vec![],
             required_types: vec![],
-            ai_guidance: Some(serde_json::json!("Extract articles from the document.")),
+            ai_guidance: Some(serde_json::json!({"note": "Extract articles from the document."})),
             tags: None,
             created_at: "2026-01-01T00:00:00Z".to_string(),
             lineage: None,
@@ -785,7 +785,7 @@ mod tests {
         assert_eq!(t.fields[1].name, "title");
         assert_eq!(
             t.ai_guidance,
-            Some(serde_json::json!("Extract a structured article.")),
+            Some(serde_json::json!({"note": "Extract a structured article."})),
             "RecordType.aiGuidance must surface through blueprint brief post-RFC-040 typed field"
         );
     }
@@ -802,7 +802,7 @@ mod tests {
             description: String::new(),
             root_types: vec![TypeRef {
                 type_id: "no-such-type".to_string(),
-                type_version: None,
+                type_version: Some(1),
             }],
             structure: vec![],
             required_types: vec![],
@@ -825,7 +825,12 @@ mod tests {
         assert!(!result.diagnostics.is_empty());
         assert!(result.diagnostics[0].contains("no-such-type"));
         crate::diagnostic::assert_parallel(&result.diagnostics, &result.diagnostics_structured);
-        assert_eq!(result.diagnostics_structured[0].code, "root-type-not-found");
+        // typeVersion is now required on every ExactTypeRef (blueprint.json), so a missing type is
+        // reported against its pinned version.
+        assert_eq!(
+            result.diagnostics_structured[0].code,
+            "root-type-version-not-found"
+        );
         assert_eq!(result.types.len(), 0);
     }
 
@@ -1033,7 +1038,7 @@ mod tests {
             description: "Protocol definition type".to_string(),
             fields: assignments,
             extends_type_id: None,
-            extends_type_version: None,
+            extends_type_version: Some(1),
             field_order: None,
             field_assignment_overrides: None,
 
@@ -1064,19 +1069,19 @@ mod tests {
             description: String::new(),
             root_types: vec![TypeRef {
                 type_id: "type-111".to_string(),
-                type_version: None,
+                type_version: Some(1),
             }],
             structure: vec![RelationSpec {
                 relation_type: "contains".to_string(),
                 source_type: TypeRef {
                     type_id: "type-111".to_string(),
-                    type_version: None,
+                    type_version: Some(1),
                 },
                 target_type: TypeRef {
                     type_id: "type-222".to_string(),
-                    type_version: None,
+                    type_version: Some(1),
                 },
-                cardinality: Some("1..*".to_string()),
+                cardinality: Some("one-to-many".to_string()),
                 required: Some(true),
             }],
             required_types: vec![],
@@ -1099,7 +1104,10 @@ mod tests {
         assert_eq!(result.structure[0].relation_type, "contains");
         assert_eq!(result.structure[0].source_type_id, "type-111");
         assert_eq!(result.structure[0].target_type_id, "type-222");
-        assert_eq!(result.structure[0].cardinality.as_deref(), Some("1..*"));
+        assert_eq!(
+            result.structure[0].cardinality.as_deref(),
+            Some("one-to-many")
+        );
         assert_eq!(result.structure[0].required, Some(true));
         // srs-rust#1046: type-111 resolves in the package (test.ns/article);
         // type-222 is never defined, so its name stays None rather than a bare UUID
@@ -1132,7 +1140,7 @@ mod tests {
             description: String::new(),
             root_types: vec![TypeRef {
                 type_id: "type-111".to_string(),
-                type_version: None,
+                type_version: Some(1),
             }],
             structure: vec![],
             required_types: vec![],
@@ -1240,7 +1248,7 @@ mod tests {
             description: String::new(),
             root_types: vec![TypeRef {
                 type_id: "type-111".to_string(),
-                type_version: None,
+                type_version: Some(1),
             }],
             structure: vec![],
             required_types: vec![],
@@ -1329,7 +1337,7 @@ mod tests {
             description: String::new(),
             root_types: vec![TypeRef {
                 type_id: "type-111".to_string(),
-                type_version: None,
+                type_version: Some(1),
             }],
             structure: vec![],
             required_types: vec![],
@@ -1420,7 +1428,7 @@ mod tests {
             description: String::new(),
             root_types: vec![TypeRef {
                 type_id: "type-111".to_string(),
-                type_version: None,
+                type_version: Some(1),
             }],
             structure: vec![],
             required_types: vec![],
@@ -1533,7 +1541,7 @@ mod tests {
         );
         let tref = |id: &str| TypeRef {
             type_id: id.to_string(),
-            type_version: None,
+            type_version: Some(1),
         };
         let blueprint = Blueprint {
             schema: None,

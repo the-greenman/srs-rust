@@ -231,6 +231,18 @@ fn create_navigation_repo() -> TempDir {
     temp
 }
 
+/// `repo validate` diagnostics other than the `guidance-unset` advisory (srs-rust#1686), which
+/// every fixture without `manifest.aiGuidance` carries by design.
+fn diagnostics_but_guidance_unset(validate: &serde_json::Value) -> Vec<serde_json::Value> {
+    validate["payload"]["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|d| d["code"] != "guidance-unset")
+        .cloned()
+        .collect()
+}
+
 fn run_srs_in_dir(dir: &std::path::Path, args: &[&str]) -> Value {
     ladder_pending(dir, args);
     let exe = env!("CARGO_BIN_EXE_srs");
@@ -4299,7 +4311,7 @@ fn protocol_and_repo_validate_both_pass() {
 
     let rv = run_srs_in_dir(temp.path(), &["repo", "validate"]);
     assert_eq!(rv["ok"], true, "repo validate failed: {:?}", rv);
-    let diags = rv["payload"]["diagnostics"].as_array().unwrap();
+    let diags = diagnostics_but_guidance_unset(&rv);
     assert!(
         diags.is_empty(),
         "repo validate should have 0 diagnostics, got: {:?}",
@@ -4575,7 +4587,7 @@ fn protocol_update_persists_and_repo_stays_valid() {
     // Repo remains valid after the update.
     let rv = run_srs_in_dir(temp.path(), &["repo", "validate"]);
     assert_eq!(rv["ok"], true, "repo validate failed: {:?}", rv);
-    assert!(rv["payload"]["diagnostics"].as_array().unwrap().is_empty());
+    assert!(diagnostics_but_guidance_unset(&rv).is_empty());
 }
 
 #[test]
@@ -7574,13 +7586,13 @@ fn blueprint_schema_emits_nested_draft07() {
         "name": "my-guide",
         "version": 1,
         "description": "A guide blueprint",
-        "rootTypes": [{ "typeId": root_type_id }],
+        "rootTypes": [{ "typeId": root_type_id, "typeVersion": 1 }],
         "structure": [
             {
                 "relationType": "section-sequence",
-                "sourceType": { "typeId": root_type_id },
-                "targetType": { "typeId": section_type_id },
-                "cardinality": "1..*",
+                "sourceType": { "typeId": root_type_id, "typeVersion": 1 },
+                "targetType": { "typeId": section_type_id, "typeVersion": 1 },
+                "cardinality": "many-to-one",
                 "required": true
             }
         ],
@@ -7622,14 +7634,11 @@ fn blueprint_schema_emits_nested_draft07() {
         schema["definitions"][section_type_id].is_object(),
         "expected section type in definitions"
     );
-    // cardinality "1..*" → minItems 1, no maxItems
+    // cardinality "many-to-one" → exactly one target: minItems 1, maxItems 1
     let section_seq = &schema["properties"]["sectionSequence"];
     assert_eq!(section_seq["type"], "array");
     assert_eq!(section_seq["minItems"], 1);
-    assert!(
-        section_seq["maxItems"].is_null(),
-        "maxItems should be absent for unbounded cardinality"
-    );
+    assert_eq!(section_seq["maxItems"], 1);
 }
 
 #[test]
@@ -9181,14 +9190,18 @@ fn repo_apply_migration_field_type_rewrites_a_legacy_field_end_to_end() {
     assert_eq!(storage["ok"], true, "expected ok: {storage:?}");
     let after = run_srs_in_dir(repo, &["repo", "validate"]);
     assert_eq!(
-        after["payload"]["diagnostics"].as_array().unwrap().len(),
+        diagnostics_but_guidance_unset(&after).len(),
         0,
         "migrated repo must validate clean: {after:?}"
     );
 
     // Idempotent: a second run leaves the bytes untouched.
     let bytes = std::fs::read(repo.join("package/fields/legacy_status.json")).unwrap();
-    run_srs_in_dir(repo, &["repo", "apply-migration", "--id", "field-type"]);
+    // srs-rust#1744: the registry refuses an entry that is already applied.
+    let (_status, again) =
+        run_srs_any_status_in_dir(repo, &["repo", "apply-migration", "--id", "field-type"]);
+    assert_eq!(again["ok"], false, "re-apply must be refused: {again:?}");
+    assert_eq!(again["errors"][0]["code"], "invalid-input", "{again:?}");
     assert_eq!(
         bytes,
         std::fs::read(repo.join("package/fields/legacy_status.json")).unwrap(),
@@ -9198,9 +9211,11 @@ fn repo_apply_migration_field_type_rewrites_a_legacy_field_end_to_end() {
 
 #[test]
 fn repo_apply_migration_repo_upgrade_canonical_repo() {
+    // srs-rust#1744: a canonical repository has nothing to upgrade, so the entry is
+    // already applied and apply refuses it instead of writing anyway.
     let temp = create_temp_repo();
     let repo_str = temp.path().to_str().unwrap().to_string();
-    let result = run_srs_in_dir(
+    let (_status, result) = run_srs_any_status_in_dir(
         temp.path(),
         &[
             "--repo",
@@ -9212,14 +9227,8 @@ fn repo_apply_migration_repo_upgrade_canonical_repo() {
         ],
     );
 
-    assert_eq!(result["ok"], true, "expected ok: {result:?}");
-    assert_eq!(result["command"], "repo apply-migration");
-    assert_eq!(result["payload"]["id"], "repo-upgrade");
-    let inner = &result["payload"]["payload"];
-    assert!(inner.is_object(), "payload.payload must be an object");
-    assert_eq!(inner["totalInstances"], 0);
-    assert_eq!(inner["alreadyCanonicalCount"], 0);
-    assert!(inner["renames"].as_array().unwrap().is_empty());
+    assert_eq!(result["ok"], false, "expected refusal: {result:?}");
+    assert_eq!(result["errors"][0]["code"], "invalid-input", "{result:?}");
 }
 
 #[test]

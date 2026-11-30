@@ -912,6 +912,30 @@ pub fn apply_migration(
                 message: format!("unknown migration id: '{id}'"),
             })?;
     refuse_newer_corpus(store)?;
+    // Consult the registry's own status first (srs-rust#1744): an entry that is not
+    // `needed` is refused, so apply never writes more than it names and never stamps a
+    // revision lower than the repository already has. A repository the status read
+    // cannot load is, as in `apply_revision_ladder`, one that still needs migrating.
+    match (m.status_fn)(store) {
+        Ok(MigrationStatus::Needed) => {}
+        Ok(status) => {
+            let state = match status {
+                MigrationStatus::AlreadyApplied => "already applied",
+                _ => "not applicable",
+            };
+            return Err(RepositoryError::InvalidInput {
+                message: format!(
+                    "migration '{id}' is {state} to this repository; refusing to apply it"
+                ),
+            });
+        }
+        Err(
+            RepositoryError::CatalogLoad { .. }
+            | RepositoryError::ManifestParse { .. }
+            | RepositoryError::ContainerMigrationNeeded { .. },
+        ) => {}
+        Err(e) => return Err(e),
+    }
     let payload = (m.apply_fn)(store)?;
     Ok(MigrationApplyResult {
         id: id.to_string(),
@@ -1181,7 +1205,8 @@ mod tests {
             },
         )
         .unwrap();
-        apply_migration(&store, "field-type").expect("field-type must succeed");
+        // A migration the repository still needs (at revision 2, the next step).
+        apply_migration(&store, "metamodel-v1-1-0").expect("metamodel-v1-1-0 must succeed");
 
         let manifest = store.load_instance_json("manifest.json").unwrap();
         assert!(
@@ -1195,7 +1220,7 @@ mod tests {
     }
 
     #[test]
-    fn field_type_migration_stamps_the_manifest_and_is_idempotent() {
+    fn field_type_migration_stamps_the_manifest_and_a_rerun_is_refused() {
         use crate::field_type_migration_service::{data_model_revision, FIELD_TYPE_REVISION};
         let store = make_store_with_container_no_identity();
         assert_eq!(data_model_revision(&store).unwrap(), 0);
@@ -1209,8 +1234,9 @@ mod tests {
             MigrationStatus::AlreadyApplied
         );
 
-        // Re-running changes nothing.
-        apply_migration(&store, "field-type").expect("second apply must succeed");
+        // Re-running is refused (srs-rust#1744) and changes nothing.
+        let err = apply_migration(&store, "field-type").unwrap_err();
+        assert_eq!(err.code(), "invalid-input");
         assert_eq!(data_model_revision(&store).unwrap(), FIELD_TYPE_REVISION);
     }
 
@@ -1540,5 +1566,28 @@ mod tests {
             status_of(&store, "tier1-removal"),
             MigrationStatus::AlreadyApplied
         );
+    }
+
+    /// srs-rust#1744: applying an entry that is not `needed` to a repository already at
+    /// the build's revision is refused, and the stamp is never lowered.
+    #[test]
+    fn apply_refuses_an_entry_that_is_not_needed_and_never_lowers_the_revision() {
+        use crate::field_type_migration_service::{
+            data_model_revision, CURRENT_DATA_MODEL_REVISION,
+        };
+        let store = MemoryStore::default();
+        assert_eq!(
+            data_model_revision(&store).unwrap(),
+            CURRENT_DATA_MODEL_REVISION
+        );
+        for id in ["rfc043-container-entries", "tier1-removal"] {
+            let err = apply_migration(&store, id).unwrap_err();
+            assert_eq!(err.code(), "invalid-input", "{id}: {err}");
+            assert_eq!(
+                data_model_revision(&store).unwrap(),
+                CURRENT_DATA_MODEL_REVISION,
+                "a refused apply must not touch the stamp ({id})"
+            );
+        }
     }
 }
