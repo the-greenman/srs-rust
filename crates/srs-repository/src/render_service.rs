@@ -4545,10 +4545,18 @@ fn value_to_text_owned(value: &serde_json::Value, format: &str) -> Option<String
         };
         return Some(text);
     }
+    // An integer, number or boolean value is present (srs-rust#1729): its
+    // canonical JSON text is the row text. Only an empty string is absent.
+    if value.is_number() || value.is_boolean() {
+        return Some(value.to_string());
+    }
     if let Some(array) = value.as_array() {
         let parts: Vec<String> = array
             .iter()
             .filter_map(|item| {
+                if item.is_number() || item.is_boolean() {
+                    return Some(item.to_string());
+                }
                 item.as_str().map(|s| {
                     if format == "html" {
                         html_escape(s)
@@ -16404,6 +16412,26 @@ mod tests {
         assert_eq!(
             render_field_value(&serde_json::json!(""), None, "markdown"),
             None
+        );
+    }
+
+    #[test]
+    fn integer_number_and_boolean_values_are_present_1729() {
+        assert_eq!(
+            render_field_value(&serde_json::json!(10), None, "markdown"),
+            Some(RowValue::Scalar("10".to_string()))
+        );
+        assert_eq!(
+            render_field_value(&serde_json::json!(2.5), None, "markdown"),
+            Some(RowValue::Scalar("2.5".to_string()))
+        );
+        assert_eq!(
+            render_field_value(&serde_json::json!(false), None, "html"),
+            Some(RowValue::Scalar("false".to_string()))
+        );
+        assert_eq!(
+            render_field_value(&serde_json::json!([1, 2]), None, "markdown"),
+            Some(RowValue::Entries(vec!["1".to_string(), "2".to_string()]))
         );
     }
 
