@@ -120,7 +120,7 @@ Every command prints one JSON envelope: `{"ok", "command", "version", "payload"}
 | `relation_create` | `srs relation create` |
 | `container_member_add`, `container_member_move` | `srs container members add`, `srs container members move` |
 | `repo_validate` | `srs repo validate` |
-| none | `srs repo guidance get`, `srs repo guidance set` |
+| `repo_guidance_set` | `srs repo guidance set` |
 
 `srs <command> --help` is the reference for flags and stdin shapes. A repository written for an older data model answers `ok: false` with `container-migration-needed`. Apply the migrations it lists with `srs repo apply-migration --id <id>`, in order.
 

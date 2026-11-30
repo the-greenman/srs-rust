@@ -21,6 +21,7 @@ use srs_core::arrangement::RelativeMove;
 use srs_core::types::note::{Note, NoteSection};
 use srs_core::types::record::{FieldMeta, FieldValues};
 use srs_core::types::relation::Relation;
+use srs_repository::agent_index_service::{self, AiGuidance};
 use srs_repository::attachment_service::{
     self, AddAttachmentInput, LinkAttachmentInput, RemoveAttachmentInput, UnlinkAttachmentInput,
     UpdateAttachmentInput,
@@ -121,6 +122,8 @@ pub const TOOL_ATTACHMENT_LINK: &str = "attachment_link";
 pub const TOOL_ATTACHMENT_UNLINK: &str = "attachment_unlink";
 pub const TOOL_ATTACHMENT_REMOVE: &str = "attachment_remove";
 pub const TOOL_ATTACHMENT_UPDATE: &str = "attachment_update";
+// Repository guidance (srs-rust#1686) — one core service, `agent_index_service::set_ai_guidance`
+pub const TOOL_REPO_GUIDANCE_SET: &str = "repo_guidance_set";
 /// Agent-facing replies are size-capped: omitted `limit` on `neighbours`, and its ceiling.
 const NEIGHBOURS_DEFAULT_LIMIT: usize = 25;
 const NEIGHBOURS_MAX_LIMIT: usize = 100;
@@ -312,6 +315,12 @@ pub const DESC_ATTACHMENT_UPDATE: &str = "Rewrite a stored source document's sid
     (contentPath, title, contentType) in place, keeping its documentId and every other key. A \
     contentPath must resolve under sourceDocumentsPath (I-109), stay in the sidecar's own \
     directory (I-110) and name an existing file; otherwise the call is refused and writes nothing.";
+pub const DESC_REPO_GUIDANCE_SET: &str = "Replace the repository's own orientation, \
+    `manifest.aiGuidance`, and touch nothing else: the one piece of guidance every agent served \
+    this repository receives at initialize. Give summary, navigationHints (text) and \
+    suggestedEntryPoints (instance paths or ids, stored as paths; one naming no instance is \
+    refused with instance-not-found). The whole value is replaced, so pass what you keep; an \
+    empty object removes the guidance. Returns the stored guidance. Refused on a read-only repository.";
 pub const DESC_NEIGHBOURS: &str = "Bounded read of one instance's relation neighbours (Record or \
 Note). Returns total (every matching edge, before paging) and a page of edges, each with direction \
 (out = the instance is the source, in = it is the target), relationId, relationType and the \
@@ -1770,6 +1779,11 @@ fn all_tools() -> Vec<Value> {
             DESC_ATTACHMENT_UPDATE,
             input_schema::<AttachmentUpdateToolInput>(),
         ),
+        tool(
+            TOOL_REPO_GUIDANCE_SET,
+            DESC_REPO_GUIDANCE_SET,
+            input_schema::<RepoGuidanceSetToolInput>(),
+        ),
     ]
 }
 
@@ -1876,6 +1890,31 @@ impl From<AttachmentUpdateToolInput> for UpdateAttachmentInput {
             content_path: input.content_path,
             title: input.title,
             content_type: input.content_type,
+        }
+    }
+}
+
+/// Mirrors `agent_index_service::AiGuidance` field-for-field.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RepoGuidanceSetToolInput {
+    /// What this repository is and how an agent should approach it.
+    #[serde(default)]
+    pub summary: Option<String>,
+    /// Instance file paths, or instance ids (stored as the instance's path).
+    #[serde(default)]
+    pub suggested_entry_points: Option<Vec<String>>,
+    /// Free-text navigation advice.
+    #[serde(default)]
+    pub navigation_hints: Option<String>,
+}
+
+impl From<RepoGuidanceSetToolInput> for AiGuidance {
+    fn from(input: RepoGuidanceSetToolInput) -> Self {
+        AiGuidance {
+            summary: input.summary,
+            suggested_entry_points: input.suggested_entry_points,
+            navigation_hints: input.navigation_hints,
         }
     }
 }
@@ -2111,6 +2150,13 @@ pub fn call_tool(
         TOOL_ATTACHMENT_UPDATE => {
             let input: AttachmentUpdateToolInput = parse_args(arguments)?;
             match attachment_service::update_attachment(store, input.into()) {
+                Ok(result) => tool_ok(&result),
+                Err(e) => Ok(tool_err(e.report())),
+            }
+        }
+        TOOL_REPO_GUIDANCE_SET => {
+            let input: RepoGuidanceSetToolInput = parse_args(arguments)?;
+            match agent_index_service::set_ai_guidance(store, input.into()) {
                 Ok(result) => tool_ok(&result),
                 Err(e) => Ok(tool_err(e.report())),
             }
@@ -2904,6 +2950,7 @@ mod tests {
                 TOOL_ATTACHMENT_UNLINK,
                 TOOL_ATTACHMENT_REMOVE,
                 TOOL_ATTACHMENT_UPDATE,
+                TOOL_REPO_GUIDANCE_SET,
             ]
         );
         for tool in &tools {

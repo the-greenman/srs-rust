@@ -33,4 +33,4 @@ Keep the whole under 1,500 characters. The server caps the note at about 2 KB an
 
 - Change the guidance in the same PR that changes what it describes: an area added or renamed, a type or relation key that matters, where new things go.
 - A cold agent given only the repository (task T1 of the cold-agent set) is the test: it should name the areas and open the right first record without searching blindly.
-- `repo validate` will warn when guidance is unset (srs-rust#1686). Until then, `srs repo guidance get` is the check.
+- `repo validate` advises `guidance-unset` (Info, advisory) when the guidance has no summary (srs-rust#1686). Over MCP, set it with `repo_guidance_set`.
