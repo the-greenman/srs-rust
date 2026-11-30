@@ -848,10 +848,15 @@ pub enum RepoCommand {
     },
     /// Resolve structural repository navigation from the root container
     Navigation {
-        /// Bound the `contains` descent below each section (0 = sections only,
-        /// omitted = the full part-of tree)
+        /// Bound the descent below each section (0 = sections only). JSON: omitted = the
+        /// full part-of tree. With the global `--format text` (an indented outline of display
+        /// label and member count per section, in container order): omitted = 2 (the areas and their sections)
         #[arg(long)]
         depth: Option<u32>,
+        /// Add a coverage report: containers with no path from the root container and
+        /// instances in no container, as counts with ids (informational)
+        #[arg(long)]
+        coverage: bool,
     },
     /// Render an llms.txt-style agent-readable index of the repository
     #[command(name = "agent-index")]
@@ -2013,14 +2018,17 @@ pub enum PackageDependencyCommand {
 
 #[derive(Args)]
 pub struct TreeArgs {
-    /// Start the tree from this instance ID (repeatable; omit to auto-detect top-level records)
+    /// Start the tree from this instance ID (repeatable; omit to start from the root
+    /// container's areas, bounded to them unless `--depth` is given)
     pub roots: Vec<String>,
-    /// Start the tree from this instance ID (repeatable; omit to auto-detect top-level records)
+    /// Start the tree from this instance ID (repeatable; omit to start from the root
+    /// container's areas, bounded to them unless `--depth` is given)
     #[arg(long = "from", action = clap::ArgAction::Append)]
     pub from: Vec<String>,
-    /// Edge type to follow for parent → child traversal (default: contains)
-    #[arg(long = "relation-type", default_value = "contains")]
-    pub relation_type: String,
+    /// Edge type to follow for parent → child traversal (default: contains). Naming one
+    /// starts the tree from every record no such edge targets, as before.
+    #[arg(long = "relation-type")]
+    pub relation_type: Option<String>,
     /// Maximum recursion depth (omit for unlimited)
     #[arg(long = "depth")]
     pub depth: Option<u32>,
