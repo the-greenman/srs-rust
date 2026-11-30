@@ -66,10 +66,10 @@ impl Manifest {
 /// conformance fixture loader — see `with_rfc038_exemption`).
 /// The data-model generation this build requires ([R21]). Below it, a
 /// repository is refused with [`crate::error::RepositoryError::StorageGenerationUnsupported`].
-/// Surfaced to MCP clients via `serverInfo` (srs-rust#858) so a stale binary
-/// and a stale repository are distinguishable at the protocol level — `pub`
-/// (not `pub(crate)`, unlike the `rfc038` module it governs) precisely so
-/// `srs-mcp` can reuse it instead of hardcoding its own copy of the floor.
+/// This is the storage-generation floor, not the revision a load requires: a
+/// repository at or above it but below `CURRENT_DATA_MODEL_REVISION` is still
+/// refused (`container-migration-needed`, RFC-052 [R7]). MCP `serverInfo`
+/// names the current revision, not this floor (srs-rust#1736).
 pub const MIN_SUPPORTED_DATA_MODEL_REVISION: u64 = 2;
 
 pub(crate) mod rfc038 {
