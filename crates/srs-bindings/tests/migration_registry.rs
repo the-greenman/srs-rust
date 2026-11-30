@@ -121,14 +121,10 @@ fn apply_migration_repo_upgrade_on_canonical_repo() {
     let store =
         srs_repository::srsj::open_srsj_for_migration(&minimal_srsj()).expect("fixture must load");
 
-    let result = migration_registry_service::apply_migration(&store, "repo-upgrade")
-        .expect("apply_migration must succeed on canonical repo");
-
-    assert_eq!(result.id, "repo-upgrade");
-    let payload = &result.payload;
-    assert_eq!(payload["totalInstances"], 0);
-    assert_eq!(payload["alreadyCanonicalCount"], 0);
-    assert!(payload["renames"].as_array().unwrap().is_empty());
+    // srs-rust#1744: nothing to upgrade, so the entry is not `needed` and apply refuses it.
+    let err = migration_registry_service::apply_migration(&store, "repo-upgrade")
+        .expect_err("apply_migration must refuse an entry that is not needed");
+    assert_eq!(err.code(), "invalid-input");
 }
 
 #[test]
