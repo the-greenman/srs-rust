@@ -130,6 +130,53 @@ fn neighbours_both_directions_match() {
     assert_eq!(direct, to_value(NeighboursResultPayload::from(r)).unwrap());
 }
 
+#[test]
+fn reach_result_matches() {
+    use srs::payload::ReachResultPayload;
+    use srs_repository::context_query_service::{
+        ReachGroup, ReachResult, ReachVia, ReachedInstance,
+    };
+    let hit = |id: &str, full: bool| ReachedInstance {
+        neighbour: NeighbourSummary {
+            instance_id: id.into(),
+            uri: format!("srs://r/record/{id}"),
+            label: full.then(|| "L".into()),
+            type_namespace: full.then(|| "ns".into()),
+            type_name: full.then(|| "t".into()),
+            lifecycle_state: None,
+            summary: None,
+        },
+        hops: 2,
+        via: ReachVia {
+            from: "a".into(),
+            relation_type: "depends-on".into(),
+            relation_id: "r1".into(),
+            dir: EdgeDirection::In,
+        },
+    };
+    let r = ReachResult {
+        start_ids: vec!["a".into()],
+        max_hops: 2,
+        total_reached: 3,
+        truncated: true,
+        reached: vec![hit("b", true), hit("c", false)],
+        by_type: vec![ReachGroup {
+            relation_type: "depends-on".into(),
+            count: 2,
+            instance_ids: vec!["b".into(), "c".into()],
+        }],
+        diagnostics: vec!["warning: reach-max-hops-clamped: x".into()],
+        diagnostics_structured: vec![srs_repository::diagnostic::Diagnostic {
+            severity: srs_repository::validation::DiagnosticSeverity::Warning,
+            code: "reach-max-hops-clamped".into(),
+            message: "warning: reach-max-hops-clamped: x".into(),
+            instance_id: None,
+        }],
+    };
+    let direct = to_value(&r).unwrap();
+    assert_eq!(direct, to_value(ReachResultPayload::from(r)).unwrap());
+}
+
 // ── render projection mirrors (#1261) ────────────────────────────────────────
 
 use srs::payload::{

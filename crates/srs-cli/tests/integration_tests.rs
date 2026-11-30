@@ -3486,6 +3486,82 @@ fn relation_neighbours_pages_with_total_and_filters() {
 }
 
 #[test]
+fn relation_reach_walks_hops_and_reports_the_path() {
+    let temp = create_temp_repo();
+    let note = |title: &str| {
+        run_srs_stdin_in_dir(
+            temp.path(),
+            &["note", "create"],
+            &format!(r#"{{"title":"{title}","sections":[{{"name":"intro","content":"t"}}]}}"#),
+        )["payload"]["note"]["instanceId"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+    let (n1, n2, n3) = (note("one"), note("two"), note("three"));
+    std::fs::create_dir_all(temp.path().join("relations")).unwrap();
+    for (i, (rtype, s, t)) in [("contains", &n1, &n2), ("depends-on", &n2, &n3)]
+        .into_iter()
+        .enumerate()
+    {
+        let rid = format!("eeeeeeee-0000-4000-8000-0000000000e{i}");
+        std::fs::write(
+            temp.path().join(format!("relations/{rid}.json")),
+            serde_json::to_string_pretty(&serde_json::json!({
+                "$schema": "https://srs.semanticops.com/schema/2.0/relation.json",
+                "relationId": rid,
+                "relationType": rtype,
+                "sourceInstanceId": s,
+                "targetInstanceId": t,
+                "createdAt": "2026-01-01T00:00:00Z"
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+    }
+    let one = run_srs_in_dir(temp.path(), &["relation", "reach", &n1]);
+    assert_eq!(one["ok"], true, "{one}");
+    assert_eq!(one["payload"]["result"]["totalReached"], 1, "{one}");
+    let two = run_srs_in_dir(
+        temp.path(),
+        &[
+            "relation",
+            "reach",
+            &n1,
+            "--max-hops",
+            "2",
+            "--direction",
+            "out",
+        ],
+    );
+    let reached = two["payload"]["result"]["reached"].as_array().unwrap();
+    assert_eq!(reached.len(), 2, "{two}");
+    assert_eq!(reached[1]["neighbour"]["instanceId"], n3.as_str());
+    assert_eq!(reached[1]["hops"], 2);
+    assert_eq!(reached[1]["via"]["from"], n2.as_str());
+    assert_eq!(reached[1]["via"]["relationType"], "depends-on");
+    assert_eq!(
+        two["payload"]["result"]["byType"].as_array().unwrap().len(),
+        2
+    );
+    let typed = run_srs_in_dir(
+        temp.path(),
+        &[
+            "relation",
+            "reach",
+            &n1,
+            "--max-hops",
+            "2",
+            "--type",
+            "contains",
+        ],
+    );
+    assert_eq!(typed["payload"]["result"]["totalReached"], 1, "{typed}");
+    let missing = run_srs_in_dir(temp.path(), &["relation", "reach", "nope"]);
+    assert_eq!(missing["ok"], false);
+}
+
+#[test]
 fn relation_list_filters_by_source_target_and_type() {
     let temp = create_temp_repo();
 

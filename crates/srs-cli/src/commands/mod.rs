@@ -1571,6 +1571,36 @@ pub enum RelationCommand {
         #[arg(long, default_value_t = 0)]
         offset: usize,
     },
+    /// Walk the relation graph n hops from one or more instances, grouped by the arriving
+    /// relation type, each hit with the shortest path's last step (`via`). Bounded: hops are
+    /// clamped to 6 and `--limit` to 1000 (default 200).
+    Reach {
+        /// Start instance IDs (Record or Note)
+        #[arg(required = true)]
+        ids: Vec<String>,
+        /// How many hops to walk (default 1, at most 6)
+        #[arg(long)]
+        max_hops: Option<usize>,
+        /// Only walk edges of this relation type key (repeatable; default: any)
+        #[arg(long = "type")]
+        relation_type: Vec<String>,
+        /// Only walk edges whose relation type is in this category (repeatable)
+        #[arg(long = "category", value_name = "CATEGORY", value_parser = clap::value_parser!(srs_core::types::relation_type_definition::RelationTypeCategory))]
+        category: Vec<srs_core::types::relation_type_definition::RelationTypeCategory>,
+        /// Do not walk edges whose relation type is in this category (repeatable)
+        #[arg(long = "exclude-category", value_name = "CATEGORY", value_parser = clap::value_parser!(srs_core::types::relation_type_definition::RelationTypeCategory))]
+        exclude_category: Vec<srs_core::types::relation_type_definition::RelationTypeCategory>,
+        /// Only walk edges in this direction: out | in (default: both)
+        #[arg(long)]
+        direction: Option<srs_repository::context_query_service::EdgeDirection>,
+        /// Return only instances of this record type, `namespace/name` (repeatable); the walk
+        /// still goes through other instances
+        #[arg(long = "record-type")]
+        record_type: Vec<String>,
+        /// Maximum instances to return (default 200, at most 1000)
+        #[arg(long)]
+        limit: Option<usize>,
+    },
     /// Create a relation (reads JSON from stdin)
     Create {
         /// Deprecated: JSON output is now the default (no-op)

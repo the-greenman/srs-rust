@@ -732,6 +732,308 @@ pub fn list_neighbours(
     })
 }
 
+/// Hop ceiling of [`reach`]; a larger `maxHops` is clamped and says so (srs-rust#1413).
+pub const REACH_MAX_HOPS: usize = 6;
+/// Default and ceiling of [`ReachQuery::limit`].
+pub const REACH_DEFAULT_LIMIT: usize = 200;
+pub const REACH_MAX_LIMIT: usize = 1000;
+pub const REACH_RELATION_TYPE_UNKNOWN: &str = "reach-relation-type-unknown";
+pub const REACH_MAX_HOPS_CLAMPED: &str = "reach-max-hops-clamped";
+pub const REACH_LIMIT_CLAMPED: &str = "reach-limit-clamped";
+pub const REACH_START_IDS_EMPTY: &str = "reach-start-ids-empty";
+
+/// An n-hop walk from `startIds` over chosen relation types (srs-rust#1413).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReachQuery {
+    pub start_ids: Vec<String>,
+    /// Default 1, clamped to [`REACH_MAX_HOPS`].
+    #[serde(default)]
+    pub max_hops: Option<usize>,
+    /// Exact relation type keys; empty = any.
+    #[serde(default)]
+    pub relation_types: Vec<String>,
+    /// Walk only edges whose `RelationTypeDefinition.category` is listed (an edge with no
+    /// installed definition is dropped). Empty = no restriction.
+    #[serde(default)]
+    pub include_relation_categories: Vec<RelationTypeCategory>,
+    /// Do not walk edges whose category is listed (an edge with no definition is kept).
+    #[serde(default)]
+    pub exclude_relation_categories: Vec<RelationTypeCategory>,
+    /// `None` = both directions.
+    #[serde(default)]
+    pub direction: Option<EdgeDirection>,
+    /// `namespace/name` of record types to return. Prunes the output only: other instances
+    /// are still walked through. Empty = every type.
+    #[serde(default)]
+    pub type_filter: Vec<String>,
+    /// Default [`REACH_DEFAULT_LIMIT`], clamped to [`REACH_MAX_LIMIT`].
+    #[serde(default)]
+    pub limit: Option<usize>,
+}
+
+/// The edge a reached instance was first found by (the shortest path's last step).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReachVia {
+    /// The instance one hop nearer the start.
+    pub from: String,
+    pub relation_type: String,
+    pub relation_id: String,
+    /// `out`: `from` is the relation's source.
+    pub dir: EdgeDirection,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReachedInstance {
+    pub neighbour: NeighbourSummary,
+    pub hops: usize,
+    pub via: ReachVia,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReachGroup {
+    /// The arriving edge's relation type.
+    pub relation_type: String,
+    pub count: usize,
+    pub instance_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReachResult {
+    pub start_ids: Vec<String>,
+    pub max_hops: usize,
+    /// Every instance reached and matching `typeFilter`, before `limit`.
+    pub total_reached: usize,
+    pub truncated: bool,
+    pub reached: Vec<ReachedInstance>,
+    /// Groups of the returned `reached`, by arriving relation type.
+    pub by_type: Vec<ReachGroup>,
+    #[serde(default)]
+    pub diagnostics: Vec<String>,
+    #[serde(default)]
+    pub diagnostics_structured: Vec<crate::diagnostic::Diagnostic>,
+}
+
+/// Level-synchronous walk of the relation graph from `startIds`, one relation load. The first
+/// (shortest, then deterministic) path to an instance wins; start ids are never returned.
+/// Output is sorted by `(hops, relationType, label, id)`.
+pub fn reach(
+    store: &dyn RepositoryStore,
+    query: ReachQuery,
+) -> Result<ReachResult, RepositoryError> {
+    use std::collections::{BTreeMap, HashSet};
+    if query.start_ids.is_empty() {
+        return Err(RepositoryError::InvalidInput {
+            message: format!("{REACH_START_IDS_EMPTY}: reach needs at least one start id"),
+        });
+    }
+    for id in &query.start_ids {
+        if record_store::get_instance_by_id(store, id)?.is_none() {
+            return Err(RepositoryError::NotFound {
+                path: std::path::PathBuf::from(id),
+            });
+        }
+    }
+    let mut diagnostics = crate::diagnostic::Diagnostics::new();
+    let requested_hops = query.max_hops.unwrap_or(1);
+    let max_hops = requested_hops.min(REACH_MAX_HOPS);
+    if requested_hops > REACH_MAX_HOPS {
+        diagnostics.warning(
+            REACH_MAX_HOPS_CLAMPED,
+            format!(
+                "warning: {REACH_MAX_HOPS_CLAMPED}: maxHops {requested_hops} exceeds {REACH_MAX_HOPS}; walked {REACH_MAX_HOPS}"
+            ),
+        );
+    }
+    let requested_limit = query.limit.unwrap_or(REACH_DEFAULT_LIMIT);
+    let limit = requested_limit.min(REACH_MAX_LIMIT);
+    if requested_limit > REACH_MAX_LIMIT {
+        diagnostics.warning(
+            REACH_LIMIT_CLAMPED,
+            format!(
+                "warning: {REACH_LIMIT_CLAMPED}: limit {requested_limit} exceeds {REACH_MAX_LIMIT}; returned at most {REACH_MAX_LIMIT}"
+            ),
+        );
+    }
+    // Categories need the package (an unreadable one is an error, as in the record context).
+    // A bare `relationTypes` filter only uses it for the unknown-key warning, so, like
+    // `list_neighbours`, it tolerates a package that will not load.
+    let package = if !query.include_relation_categories.is_empty()
+        || !query.exclude_relation_categories.is_empty()
+    {
+        Some(crate::store::package_snapshot(store)?)
+    } else if !query.relation_types.is_empty() {
+        crate::store::package_snapshot(store).ok()
+    } else {
+        None
+    };
+    if let Some(package) = package.as_ref() {
+        for wanted in &query.relation_types {
+            if !package
+                .relation_type_definitions
+                .iter()
+                .any(|d| d.key == *wanted)
+            {
+                diagnostics.warning(
+                    REACH_RELATION_TYPE_UNKNOWN,
+                    format!(
+                        "warning: {REACH_RELATION_TYPE_UNKNOWN}: no relation type with key \
+                         '{wanted}' is installed; the filter is an exact key, so no edge can match"
+                    ),
+                );
+            }
+        }
+    }
+    // One relation load; keep only the edges the walk may take, indexed by both endpoints.
+    let mut relations = relation_service::load_relations(store)?;
+    relations.sort_by(|a, b| a.relation_id.cmp(&b.relation_id));
+    let walkable = |r: &srs_core::types::relation::Relation| -> bool {
+        if !query.relation_types.is_empty() && !query.relation_types.contains(&r.relation_type) {
+            return false;
+        }
+        let def = package
+            .as_ref()
+            .and_then(|p| p.resolve_relation_type(&r.relation_type));
+        match def {
+            Some(d) => {
+                (query.include_relation_categories.is_empty()
+                    || query.include_relation_categories.contains(&d.category))
+                    && !query.exclude_relation_categories.contains(&d.category)
+            }
+            None => query.include_relation_categories.is_empty(),
+        }
+    };
+    let wants = |d| query.direction.is_none_or(|q| q == d);
+    // node -> (direction from node, other end, relation type, relation id)
+    let mut adjacency: BTreeMap<&str, Vec<(EdgeDirection, &str, &str, &str)>> = BTreeMap::new();
+    for r in relations.iter().filter(|r| walkable(r)) {
+        if wants(EdgeDirection::Out) {
+            adjacency
+                .entry(r.source_instance_id.as_str())
+                .or_default()
+                .push((
+                    EdgeDirection::Out,
+                    r.target_instance_id.as_str(),
+                    r.relation_type.as_str(),
+                    r.relation_id.as_str(),
+                ));
+        }
+        if wants(EdgeDirection::In) {
+            adjacency
+                .entry(r.target_instance_id.as_str())
+                .or_default()
+                .push((
+                    EdgeDirection::In,
+                    r.source_instance_id.as_str(),
+                    r.relation_type.as_str(),
+                    r.relation_id.as_str(),
+                ));
+        }
+    }
+    let mut visited: HashSet<String> = query.start_ids.iter().cloned().collect();
+    let mut frontier: Vec<String> = {
+        let mut f = query.start_ids.clone();
+        f.sort();
+        f.dedup();
+        f
+    };
+    // (id, hops, via)
+    let mut found: Vec<(String, usize, ReachVia)> = Vec::new();
+    for hops in 1..=max_hops {
+        let mut next = Vec::new();
+        for node in &frontier {
+            for (dir, other, rtype, rid) in adjacency.get(node.as_str()).into_iter().flatten() {
+                if visited.insert((*other).to_string()) {
+                    next.push((*other).to_string());
+                    found.push((
+                        (*other).to_string(),
+                        hops,
+                        ReachVia {
+                            from: node.clone(),
+                            relation_type: (*rtype).to_string(),
+                            relation_id: (*rid).to_string(),
+                            dir: *dir,
+                        },
+                    ));
+                }
+            }
+        }
+        if next.is_empty() {
+            break;
+        }
+        next.sort();
+        frontier = next;
+    }
+    let indexes = crate::record_label::build_label_indexes(store).ok();
+    let manifest = store.load_manifest()?;
+    let repo_id = crate::resource_uri::repository_id(&manifest).unwrap_or_default();
+    let mut reached: Vec<ReachedInstance> = found
+        .into_iter()
+        .map(|(id, hops, via)| {
+            let instance = record_store::get_instance_by_id(store, &id).ok().flatten();
+            ReachedInstance {
+                neighbour: neighbour_summary(&id, instance.as_ref(), indexes.as_ref(), repo_id),
+                hops,
+                via,
+            }
+        })
+        .filter(|r| {
+            query.type_filter.is_empty()
+                || matches!(
+                    (&r.neighbour.type_namespace, &r.neighbour.type_name),
+                    (Some(ns), Some(n)) if query.type_filter.contains(&format!("{ns}/{n}"))
+                )
+        })
+        .collect();
+    reached.sort_by(|a, b| {
+        (
+            a.hops,
+            &a.via.relation_type,
+            &a.neighbour.label,
+            &a.neighbour.instance_id,
+        )
+            .cmp(&(
+                b.hops,
+                &b.via.relation_type,
+                &b.neighbour.label,
+                &b.neighbour.instance_id,
+            ))
+    });
+    let total_reached = reached.len();
+    let truncated = total_reached > limit;
+    reached.truncate(limit);
+    let mut groups: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for r in &reached {
+        groups
+            .entry(r.via.relation_type.clone())
+            .or_default()
+            .push(r.neighbour.instance_id.clone());
+    }
+    let by_type = groups
+        .into_iter()
+        .map(|(relation_type, instance_ids)| ReachGroup {
+            relation_type,
+            count: instance_ids.len(),
+            instance_ids,
+        })
+        .collect();
+    let (diagnostics, diagnostics_structured) = diagnostics.into_parts();
+    Ok(ReachResult {
+        start_ids: query.start_ids,
+        max_hops,
+        total_reached,
+        truncated,
+        reached,
+        by_type,
+        diagnostics,
+        diagnostics_structured,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2009,5 +2311,338 @@ mod tests {
             .unwrap();
         assert_eq!(n.neighbour.label.as_deref(), Some("A note"));
         assert!(n.neighbour.type_name.is_none());
+    }
+
+    // ---- reach (srs-rust#1413) ----
+
+    fn rtd(
+        key: &str,
+        category: srs_core::types::relation_type_definition::RelationTypeCategory,
+    ) -> srs_core::types::relation_type_definition::RelationTypeDefinition {
+        srs_core::types::relation_type_definition::RelationTypeDefinition {
+            schema: None,
+            id: format!("rtd-{key}"),
+            version: 1,
+            key: key.to_string(),
+            namespace: "com.test".to_string(),
+            label: key.to_string(),
+            description: key.to_string(),
+            category,
+            created_at: "2026-01-01T00:00:00Z".to_string(),
+            canonical_direction: None,
+            inverse_type: None,
+            irreflexive: None,
+            require_same_type: None,
+            status: None,
+            updated_at: None,
+            meta: None,
+        }
+    }
+
+    fn rec(store: &MemoryStore, name: &str) -> String {
+        record_store::create_record(
+            store,
+            "type-test-001",
+            1,
+            make_field_values("test-name", json!(name)),
+            None,
+            None,
+        )
+        .unwrap()
+        .instance_id
+    }
+
+    fn rel(store: &MemoryStore, defs: &[RelationTypeDefinitionAlias], ty: &str, a: &str, b: &str) {
+        crate::relation_service::create_relation(
+            store,
+            srs_core::types::relation::Relation {
+                created_by: None,
+                relation_id: String::new(),
+                relation_type: ty.to_string(),
+                source_instance_id: a.to_string(),
+                target_instance_id: b.to_string(),
+                created_at: None,
+                notes: None,
+                source_refs: None,
+                meta: None,
+                extra: Default::default(),
+            },
+            defs,
+        )
+        .unwrap();
+    }
+
+    type RelationTypeDefinitionAlias =
+        srs_core::types::relation_type_definition::RelationTypeDefinition;
+
+    fn reach_fixture() -> (MemoryStore, Vec<RelationTypeDefinitionAlias>) {
+        use srs_core::types::relation_type_definition::RelationTypeCategory as C;
+        let defs = vec![
+            rtd("depends-on", C::Dependency),
+            rtd("contains", C::Composition),
+        ];
+        (make_store_with(defs.clone()), defs)
+    }
+
+    fn ids(r: &ReachResult) -> Vec<String> {
+        r.reached
+            .iter()
+            .map(|x| x.neighbour.instance_id.clone())
+            .collect()
+    }
+
+    #[test]
+    fn reach_walks_hops_with_shortest_via_and_terminates_on_cycles() {
+        let (store, defs) = reach_fixture();
+        let (a, b, c, d) = (
+            rec(&store, "A"),
+            rec(&store, "B"),
+            rec(&store, "C"),
+            rec(&store, "D"),
+        );
+        // a -> b -> c -> d, a shortcut a -> c, a cycle c -> a and a self-relation on b.
+        rel(&store, &defs, "depends-on", &a, &b);
+        rel(&store, &defs, "depends-on", &b, &c);
+        rel(&store, &defs, "depends-on", &c, &d);
+        rel(&store, &defs, "depends-on", &a, &c);
+        rel(&store, &defs, "depends-on", &c, &a);
+        rel(&store, &defs, "depends-on", &b, &b);
+        let q = |hops| ReachQuery {
+            start_ids: vec![a.clone()],
+            max_hops: Some(hops),
+            direction: Some(EdgeDirection::Out),
+            ..Default::default()
+        };
+        let one = reach(&store, q(1)).unwrap();
+        assert_eq!(one.total_reached, 2); // b and c; never the start
+        assert!(one.reached.iter().all(|r| r.hops == 1));
+        let three = reach(&store, q(3)).unwrap();
+        assert_eq!(three.total_reached, 3); // b, c, d, each once
+        let c_hit = three
+            .reached
+            .iter()
+            .find(|r| r.neighbour.instance_id == c)
+            .unwrap();
+        assert_eq!((c_hit.hops, c_hit.via.from.as_str()), (1, a.as_str()));
+        let d_hit = three
+            .reached
+            .iter()
+            .find(|r| r.neighbour.instance_id == d)
+            .unwrap();
+        assert_eq!((d_hit.hops, d_hit.via.from.as_str()), (2, c.as_str()));
+        assert_eq!(d_hit.via.dir, EdgeDirection::Out);
+        assert_eq!(three.by_type.len(), 1);
+        assert_eq!(three.by_type[0].count, 3);
+        assert!(!three.truncated);
+    }
+
+    #[test]
+    fn reach_directions() {
+        let (store, defs) = reach_fixture();
+        let (a, b, c) = (rec(&store, "A"), rec(&store, "B"), rec(&store, "C"));
+        rel(&store, &defs, "depends-on", &a, &b);
+        rel(&store, &defs, "depends-on", &c, &a);
+        let run = |direction| {
+            ids(&reach(
+                &store,
+                ReachQuery {
+                    start_ids: vec![a.clone()],
+                    direction,
+                    ..Default::default()
+                },
+            )
+            .unwrap())
+        };
+        assert_eq!(run(Some(EdgeDirection::Out)), vec![b.clone()]);
+        assert_eq!(run(Some(EdgeDirection::In)), vec![c.clone()]);
+        let mut both = run(None);
+        both.sort();
+        let mut want = vec![b, c];
+        want.sort();
+        assert_eq!(both, want);
+    }
+
+    #[test]
+    fn reach_filters_by_type_and_category() {
+        use srs_core::types::relation_type_definition::RelationTypeCategory as C;
+        let (store, defs) = reach_fixture();
+        let (a, b, c, e) = (
+            rec(&store, "A"),
+            rec(&store, "B"),
+            rec(&store, "C"),
+            rec(&store, "E"),
+        );
+        rel(&store, &defs, "depends-on", &a, &b);
+        rel(&store, &defs, "contains", &a, &c);
+        // An edge whose type has no installed definition.
+        crate::relation_service::create_relation(
+            &store,
+            srs_core::types::relation::Relation {
+                created_by: None,
+                relation_id: String::new(),
+                relation_type: "mystery".to_string(),
+                source_instance_id: a.clone(),
+                target_instance_id: e.clone(),
+                created_at: None,
+                notes: None,
+                source_refs: None,
+                meta: None,
+                extra: Default::default(),
+            },
+            &[rtd("mystery", C::Dependency)],
+        )
+        .unwrap();
+        let run = |q: ReachQuery| {
+            let mut v = ids(&reach(
+                &store,
+                ReachQuery {
+                    start_ids: vec![a.clone()],
+                    direction: Some(EdgeDirection::Out),
+                    ..q
+                },
+            )
+            .unwrap());
+            v.sort();
+            v
+        };
+        let sorted = |mut v: Vec<String>| {
+            v.sort();
+            v
+        };
+        assert_eq!(
+            run(ReachQuery {
+                relation_types: vec!["contains".into()],
+                ..Default::default()
+            }),
+            vec![c.clone()]
+        );
+        assert_eq!(
+            run(ReachQuery {
+                exclude_relation_categories: vec![C::Composition],
+                ..Default::default()
+            }),
+            sorted(vec![b.clone(), e.clone()]) // the undefined edge is kept by exclude
+        );
+        assert_eq!(
+            run(ReachQuery {
+                include_relation_categories: vec![C::Dependency],
+                ..Default::default()
+            }),
+            vec![b.clone()] // the undefined edge is dropped by include
+        );
+        let unknown = reach(
+            &store,
+            ReachQuery {
+                start_ids: vec![a.clone()],
+                relation_types: vec!["nope".into()],
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(unknown.total_reached, 0);
+        assert!(unknown
+            .diagnostics
+            .iter()
+            .any(|d| d.contains(REACH_RELATION_TYPE_UNKNOWN)));
+    }
+
+    #[test]
+    fn reach_type_filter_prunes_output_not_the_walk() {
+        let (store, defs) = reach_fixture();
+        let a = rec(&store, "A");
+        // a -> note -> c: the note has no record type, so a type filter drops it from the
+        // output, yet the walk still goes through it to reach c at 2 hops.
+        let note = crate::services::create_note(
+            &store,
+            serde_json::from_value(json!({ "title": "mid", "sections": [] })).unwrap(),
+        )
+        .unwrap()
+        .note
+        .instance_id;
+        let c = rec(&store, "C");
+        rel(&store, &defs, "depends-on", &a, &note);
+        rel(&store, &defs, "depends-on", &note, &c);
+        let run = |filter: Vec<String>| {
+            reach(
+                &store,
+                ReachQuery {
+                    start_ids: vec![a.clone()],
+                    max_hops: Some(2),
+                    type_filter: filter,
+                    ..Default::default()
+                },
+            )
+            .unwrap()
+        };
+        let unfiltered = run(vec![]);
+        assert_eq!(unfiltered.total_reached, 2);
+        let typed = run(vec!["com.test/test-type".into()]);
+        assert_eq!(ids(&typed), vec![c.clone()]);
+        assert_eq!(typed.reached[0].hops, 2);
+        assert_eq!(typed.reached[0].via.from, note);
+        let none = run(vec!["com.test/other".into()]);
+        assert_eq!(none.total_reached, 0);
+        assert!(none.reached.is_empty() && !none.truncated);
+    }
+
+    #[test]
+    fn reach_is_deterministic_bounded_and_clamped() {
+        let (store, defs) = reach_fixture();
+        let hub = rec(&store, "hub");
+        let mut spokes = Vec::new();
+        for i in 0..8 {
+            let s = rec(&store, &format!("spoke-{i}"));
+            rel(&store, &defs, "depends-on", &hub, &s);
+            spokes.push(s);
+        }
+        let q = || ReachQuery {
+            start_ids: vec![hub.clone()],
+            limit: Some(3),
+            max_hops: Some(99),
+            ..Default::default()
+        };
+        let first = reach(&store, q()).unwrap();
+        assert!(first.truncated);
+        assert_eq!(first.total_reached, 8);
+        assert_eq!(first.reached.len(), 3);
+        assert_eq!(first.max_hops, REACH_MAX_HOPS);
+        assert!(first
+            .diagnostics
+            .iter()
+            .any(|d| d.contains(REACH_MAX_HOPS_CLAMPED)));
+        assert_eq!(ids(&first), ids(&reach(&store, q()).unwrap()));
+        // The fixture type has no label field, so labels tie and the id decides.
+        let mut want = spokes.clone();
+        want.sort();
+        assert_eq!(ids(&first), want[..3].to_vec());
+        assert_eq!(first.by_type[0].count, 3);
+        let big = reach(
+            &store,
+            ReachQuery {
+                limit: Some(5000),
+                ..q()
+            },
+        )
+        .unwrap();
+        assert!(big
+            .diagnostics
+            .iter()
+            .any(|d| d.contains(REACH_LIMIT_CLAMPED)));
+    }
+
+    #[test]
+    fn reach_rejects_empty_and_unknown_starts() {
+        let (store, _defs) = reach_fixture();
+        let empty = reach(&store, ReachQuery::default()).unwrap_err();
+        assert!(empty.to_string().contains(REACH_START_IDS_EMPTY));
+        let missing = reach(
+            &store,
+            ReachQuery {
+                start_ids: vec!["00000000-0000-0000-0000-000000000000".into()],
+                ..Default::default()
+            },
+        )
+        .unwrap_err();
+        assert!(matches!(missing, RepositoryError::NotFound { .. }));
     }
 }

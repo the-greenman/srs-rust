@@ -1,0 +1,225 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ReachPayload",
+  "description": "Payload for `relation reach` — an n-hop walk grouped by arriving relation type, each hit with its shortest path's last step; `totalReached` counts every match before `--limit` (srs-rust#1413).",
+  "type": "object",
+  "required": [
+    "result"
+  ],
+  "properties": {
+    "result": {
+      "$ref": "#/definitions/ReachResultPayload"
+    }
+  },
+  "definitions": {
+    "DiagnosticPayload": {
+      "description": "One structured finding, beside the text `diagnostics` list on the render, find, container view, blueprint, navigation and type_schema surfaces (srs-rust#1491, ADR-057). Mirrors `diagnostic::Diagnostic`. `message` is the text-list entry verbatim.",
+      "type": "object",
+      "required": [
+        "code",
+        "message",
+        "severity"
+      ],
+      "properties": {
+        "code": {
+          "description": "The stable rule identifier, in today's spelling.",
+          "type": "string"
+        },
+        "instanceId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/definitions/DiagnosticSeverityPayload"
+        }
+      }
+    },
+    "DiagnosticSeverityPayload": {
+      "description": "Severity of a [`DiagnosticPayload`]. Mirrors `validation::DiagnosticSeverity`.",
+      "type": "string",
+      "enum": [
+        "error",
+        "warning",
+        "info"
+      ]
+    },
+    "EdgeDirectionPayload": {
+      "description": "Mirrors `context_query_service::EdgeDirection`.",
+      "type": "string",
+      "enum": [
+        "out",
+        "in"
+      ]
+    },
+    "NeighbourSummaryPayload": {
+      "description": "Mirrors `context_query_service::NeighbourSummary`.",
+      "type": "object",
+      "required": [
+        "instanceId",
+        "uri"
+      ],
+      "properties": {
+        "instanceId": {
+          "type": "string"
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "typeName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "typeNamespace": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "uri": {
+          "type": "string"
+        }
+      }
+    },
+    "ReachGroupPayload": {
+      "description": "Mirrors `context_query_service::ReachGroup`.",
+      "type": "object",
+      "required": [
+        "count",
+        "instanceIds",
+        "relationType"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0.0
+        },
+        "instanceIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "relationType": {
+          "type": "string"
+        }
+      }
+    },
+    "ReachResultPayload": {
+      "description": "Mirrors `context_query_service::ReachResult`.",
+      "type": "object",
+      "required": [
+        "byType",
+        "diagnostics",
+        "diagnosticsStructured",
+        "maxHops",
+        "reached",
+        "startIds",
+        "totalReached",
+        "truncated"
+      ],
+      "properties": {
+        "byType": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ReachGroupPayload"
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "diagnosticsStructured": {
+          "description": "The same findings as structured entries (ADR-057).",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DiagnosticPayload"
+          }
+        },
+        "maxHops": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0.0
+        },
+        "reached": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ReachedInstancePayload"
+          }
+        },
+        "startIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "totalReached": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0.0
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ReachViaPayload": {
+      "description": "Mirrors `context_query_service::ReachVia`.",
+      "type": "object",
+      "required": [
+        "dir",
+        "from",
+        "relationId",
+        "relationType"
+      ],
+      "properties": {
+        "dir": {
+          "$ref": "#/definitions/EdgeDirectionPayload"
+        },
+        "from": {
+          "type": "string"
+        },
+        "relationId": {
+          "type": "string"
+        },
+        "relationType": {
+          "type": "string"
+        }
+      }
+    },
+    "ReachedInstancePayload": {
+      "description": "Mirrors `context_query_service::ReachedInstance`.",
+      "type": "object",
+      "required": [
+        "hops",
+        "neighbour",
+        "via"
+      ],
+      "properties": {
+        "hops": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0.0
+        },
+        "neighbour": {
+          "$ref": "#/definitions/NeighbourSummaryPayload"
+        },
+        "via": {
+          "$ref": "#/definitions/ReachViaPayload"
+        }
+      }
+    }
+  }
+}

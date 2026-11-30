@@ -10,6 +10,7 @@ Usage: srs relation [OPTIONS] <COMMAND>
 Commands:
   list          List relations
   neighbours    List an instance's relation neighbours, paged (id, label, type — never the record)
+  reach         Walk the relation graph n hops from one or more instances, grouped by the arriving relation type, each hit with the shortest path's last step (`via`). Bounded: hops are clamped to 6 and `--limit` to 1000 (default 200)
   create        Create a relation (reads JSON from stdin)
   get           Get a relation by ID
   delete        Delete a relation by ID
@@ -150,6 +151,70 @@ Options:
 
       --actor <ACTOR>
           Session actor for everything this invocation creates (RFC-046 `createdBy`): JSON `{"kind":"human|ai","id":"<non-empty>","name":"<optional>"}`. Defaults to the `SRS_ACTOR` environment variable; with neither, creations are unattributed. Host configuration only — a request payload never carries it. An invalid value refuses every creating command (`actor-invalid`); a corpus below dataModelRevision 9 refuses an actor session (`revision-too-old`) until `repo apply-migration --id rfc046-actor-provenance`. A `.srsj` migrated in memory on open refuses every write first (`migration-required-before-write`) until its migrations are applied
+
+  -h, --help
+          Print help (see a summary with '-h')
+```
+
+## `srs relation reach`
+
+```text
+Walk the relation graph n hops from one or more instances, grouped by the arriving relation type, each hit with the shortest path's last step (`via`). Bounded: hops are clamped to 6 and `--limit` to 1000 (default 200)
+
+Usage: srs relation reach [OPTIONS] <IDS>...
+
+Arguments:
+  <IDS>...
+          Start instance IDs (Record or Note)
+
+Options:
+      --max-hops <MAX_HOPS>
+          How many hops to walk (default 1, at most 6)
+
+      --repo <REPO>
+          Repository path (defaults to auto-detect from current directory)
+
+      --format <FORMAT>
+          Output format
+
+          Possible values:
+          - json: JSON output (default)
+          - yaml: YAML output
+          - text: Human-readable text output (planned, currently returns diagnostic)
+          
+          [default: json]
+
+      --type <RELATION_TYPE>
+          Only walk edges of this relation type key (repeatable; default: any)
+
+      --category <CATEGORY>
+          Only walk edges whose relation type is in this category (repeatable)
+
+      --store <STORE>
+          Storage backend override. By default the backend is inferred from the repository location
+          
+          [possible values: file, json]
+
+      --exclude-category <CATEGORY>
+          Do not walk edges whose relation type is in this category (repeatable)
+
+      --pretty
+          Pretty-print JSON output (no effect on text format)
+
+      --container <CONTAINER_ID>
+          Container scope: constrains list/create/delete to this container's membership; on `context record` it adds the record's arrangement subtree in this container
+
+      --direction <DIRECTION>
+          Only walk edges in this direction: out | in (default: both)
+
+      --actor <ACTOR>
+          Session actor for everything this invocation creates (RFC-046 `createdBy`): JSON `{"kind":"human|ai","id":"<non-empty>","name":"<optional>"}`. Defaults to the `SRS_ACTOR` environment variable; with neither, creations are unattributed. Host configuration only — a request payload never carries it. An invalid value refuses every creating command (`actor-invalid`); a corpus below dataModelRevision 9 refuses an actor session (`revision-too-old`) until `repo apply-migration --id rfc046-actor-provenance`. A `.srsj` migrated in memory on open refuses every write first (`migration-required-before-write`) until its migrations are applied
+
+      --record-type <RECORD_TYPE>
+          Return only instances of this record type, `namespace/name` (repeatable); the walk still goes through other instances
+
+      --limit <LIMIT>
+          Maximum instances to return (default 200, at most 1000)
 
   -h, --help
           Print help (see a summary with '-h')
