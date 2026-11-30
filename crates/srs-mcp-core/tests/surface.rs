@@ -477,7 +477,7 @@ fn blueprint(name: &str) -> Blueprint {
         description: format!("{name} description"),
         root_types: vec![TypeRef {
             type_id: "placeholder-type-id".into(),
-            type_version: None,
+            type_version: Some(1),
         }],
         structure: vec![],
         required_types: vec![],
