@@ -2100,7 +2100,14 @@ fn render_section(
         diagnostics,
     )?;
 
-    if entries.is_empty() && section.required != Some(true) {
+    // An empty section is shown when `required: true` or when its section-level
+    // `emptyBehavior` is `show-placeholder` (composition.json); otherwise hidden.
+    let show_empty = section.required == Some(true)
+        || matches!(
+            section.empty_behavior,
+            Some(srs_core::types::view::EmptyBehavior::ShowPlaceholder)
+        );
+    if entries.is_empty() && !show_empty {
         return Ok(String::new());
     }
 
@@ -2114,7 +2121,7 @@ fn render_section(
         out.push_str("\n\n");
     }
 
-    if entries.is_empty() && section.required == Some(true) {
+    if entries.is_empty() {
         out.push_str("No records.\n\n");
         return Ok(out);
     }
@@ -12349,6 +12356,80 @@ mod tests {
         assert!(
             !result.rendered.contains("Hidden Section"),
             "emptyBehavior:hide must still hide the section title from rendered output; got:\n{}",
+            result.rendered
+        );
+    }
+
+    #[test]
+    fn type_query_zero_records_empty_behavior_show_placeholder_renders_section() {
+        // #1733: section-level show-placeholder shows an empty section.
+        use srs_core::types::view::{Composition, DocumentSection, EmptyBehavior, SectionSource};
+
+        let dv = Composition {
+            schema: None,
+            ai_guidance: None,
+            lineage: None,
+            provenance: None,
+            updated_at: None,
+            composite_renderers: None,
+            id: "dv-zero-show".to_string(),
+            namespace: "com.test".to_string(),
+            name: "dv-zero-show".to_string(),
+            version: 1,
+            description: "zero-records show-placeholder test".to_string(),
+            container_type: None,
+            root_type_refs: None,
+            sections: vec![DocumentSection {
+                composite_renderers: None,
+                section_id: "s-show".to_string(),
+                title: Some("Shown Section".to_string()),
+                description: None,
+                order: 0,
+                source: SectionSource::DiscoveryQuery {
+                    query: srs_core::types::discovery::DiscoveryQuery {
+                        type_namespace: Some("com.test".to_string()),
+                        type_name: Some("decision".to_string()),
+                        ..Default::default()
+                    },
+                    container_ids: None,
+                    container_scope: None,
+                },
+                render_view_id: None,
+                type_dispatch: None,
+                title_field_id: None,
+                ordering: None,
+                required: None,
+                empty_behavior: Some(EmptyBehavior::ShowPlaceholder),
+                relations_presentation: None,
+            }],
+            navigation_links: None,
+            export_config: Some(ExportConfig {
+                preamble: None,
+                format: Some("markdown".to_string()),
+                omit_empty_fields: None,
+            }),
+            depth_offset: None,
+            theme_ref: None,
+            theme_variants: None,
+            tags: None,
+            created_at: "2026-01-01T00:00:00Z".to_string(),
+        };
+        let store = make_rfc011_store(dv, &[]);
+        let result = render_composition(RenderCompositionOptions {
+            store: &store,
+            view_id: "dv-zero-show",
+            format: Some("markdown"),
+            theme_variant: None,
+            container_id: None,
+            instance_id_filter: None,
+            exclude_instance_ids: &[],
+            section: None,
+            emit_ids: false,
+        })
+        .unwrap();
+        assert!(
+            result.rendered.contains("Shown Section") && result.rendered.contains("No records."),
+            "emptyBehavior:show-placeholder must render the title and placeholder (#1733); got:\n{}",
             result.rendered
         );
     }
