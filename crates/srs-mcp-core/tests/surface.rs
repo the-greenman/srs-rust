@@ -63,11 +63,11 @@ fn application_reads_repository_id_from_manifest() {
 }
 
 #[test]
-fn tool_catalogue_has_all_forty_five_tools_and_core_owns_the_schemas() {
+fn tool_catalogue_has_all_forty_six_tools_and_core_owns_the_schemas() {
     let (_dir, mut d) = setup();
     let listed = rpc(&mut d, "tools/list", json!({}));
     let tools = listed["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 45);
+    assert_eq!(tools.len(), 46);
     assert!(tools
         .iter()
         .all(|t| t["description"].is_string() && t["inputSchema"]["type"] == "object"));
@@ -2056,4 +2056,69 @@ fn unknown_repository_in_a_resource_uri_lists_the_served_id() {
         .to_string()
         + &r["error"]["data"].to_string();
     assert!(msg.contains(REPO_ID), "{r}");
+}
+
+/// srs-rust#1686: `repo_guidance_set` writes only `manifest.aiGuidance` through the core
+/// service, round-trips through the next `initialize`, and an empty object removes it.
+#[test]
+fn repo_guidance_set_round_trips_through_initialize() {
+    let (dir, mut d) = setup();
+    // Unset: validate advises, without an error.
+    let before = tool(&mut d, "repo_validate", json!({}));
+    let diags = before["result"]["structuredContent"]["diagnostics"]
+        .as_array()
+        .unwrap();
+    assert!(
+        diags.iter().any(|x| x["code"] == "guidance-unset"),
+        "{before}"
+    );
+    let set = tool(
+        &mut d,
+        "repo_guidance_set",
+        json!({ "summary": "Start at the map.", "navigationHints": "Types first." }),
+    );
+    assert_eq!(set["result"]["isError"], false, "{set}");
+    assert_eq!(
+        set["result"]["structuredContent"]["summary"], "Start at the map.",
+        "{set}"
+    );
+    let manifest: Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.path().join("manifest.json")).unwrap())
+            .unwrap();
+    assert_eq!(manifest["aiGuidance"]["summary"], "Start at the map.");
+    let init = rpc(&mut d, "initialize", json!({}));
+    assert!(
+        init["result"]["instructions"]
+            .as_str()
+            .unwrap()
+            .contains("Start at the map."),
+        "{init}"
+    );
+    // An unknown key and an unresolvable entry point are refused, writing nothing.
+    let bad = tool(&mut d, "repo_guidance_set", json!({ "audience": "agents" }));
+    assert_eq!(bad["error"]["code"], -32602, "{bad}");
+    let missing = tool(
+        &mut d,
+        "repo_guidance_set",
+        json!({ "suggestedEntryPoints": ["no/such/instance"] }),
+    );
+    assert_eq!(missing["result"]["isError"], true, "{missing}");
+    let cleared = tool(&mut d, "repo_guidance_set", json!({}));
+    assert_eq!(cleared["result"]["isError"], false, "{cleared}");
+    let manifest: Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.path().join("manifest.json")).unwrap())
+            .unwrap();
+    assert!(manifest.get("aiGuidance").is_none());
+}
+
+/// srs-rust#1686: a read-only profile refuses `repo_guidance_set` and writes nothing.
+#[test]
+fn repo_guidance_set_is_refused_on_the_read_profile() {
+    use srs_mcp_core::tools::ToolProfile;
+    let (dir, mut d) = setup();
+    d.application_mut().set_tool_profile(ToolProfile::Read);
+    let refused = tool(&mut d, "repo_guidance_set", json!({ "summary": "S" }));
+    assert_eq!(refused["error"]["code"], -32602, "{refused}");
+    let manifest = std::fs::read_to_string(dir.path().join("manifest.json")).unwrap();
+    assert!(!manifest.contains("aiGuidance"));
 }
