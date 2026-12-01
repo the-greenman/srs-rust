@@ -751,10 +751,9 @@ pub enum RepositoryError {
     #[error("manifest.json declares dataModelRevision {declared}, which is newer than this build reads (dataModelRevision {}); nothing is read or written — upgrade srs (manifest schema `dataModelRevision`; RFC-046 [R10], RFC-052 [R7])", crate::field_type_migration_service::CURRENT_DATA_MODEL_REVISION)]
     DataModelRevisionTooNew { declared: u64 },
 
-    /// RFC-038 [R21]: a repository below storage generation 2 is not
-    /// supported. Feature-inactive until the Phase-6 flip; fired only under
-    /// the crate-internal test activation until then.
-    #[error("manifest.json declares dataModelRevision {declared}; this build requires storage generation >= 2 (RFC-038 [R21]) — run the rfc038-storage migration")]
+    /// RFC-038 [R21]: a repository below storage generation 2 that no registry entry can
+    /// bring forward (decision f0c64ba4; one the registry reaches is `container-migration-needed`).
+    #[error("manifest.json declares dataModelRevision {declared}; this build requires storage generation >= 2 (RFC-038 [R21]) and no migration registry entry reaches it")]
     StorageGenerationUnsupported { declared: u64 },
 
     /// I-108 (RFC-017): a gzip-compressed file presented as a `.srsj` JSON
