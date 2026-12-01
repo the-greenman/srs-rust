@@ -104,6 +104,18 @@ pub(crate) mod rfc038 {
         "relationsPath",
     ];
 
+    /// The refusal for a manifest below the storage-generation floor: the pending entries
+    /// when the registry has a path forward, else `storage-generation-unsupported`.
+    pub(super) fn below_floor_error(
+        declared: u64,
+        path: Option<Vec<&'static str>>,
+    ) -> RepositoryError {
+        match path {
+            Some(pending) => RepositoryError::ContainerMigrationNeeded { declared, pending },
+            None => RepositoryError::StorageGenerationUnsupported { declared },
+        }
+    }
+
     /// Apply the [R21] generation gate then the [R2] retired-property deny to
     /// a raw `manifest.json` value. Checked against the raw JSON (not the
     /// typed struct) so the `extra` catch-all can never silently absorb a
@@ -114,7 +126,13 @@ pub(crate) mod rfc038 {
             .and_then(|v| v.as_u64())
             .unwrap_or(0);
         if declared < MIN_SUPPORTED_DATA_MODEL_REVISION {
-            return Err(RepositoryError::StorageGenerationUnsupported { declared });
+            // Decision f0c64ba4: a corpus the registry can bring forward is reported as
+            // `container-migration-needed` naming its pending entries; the unsupported
+            // code is kept for a corpus no entry reaches.
+            return Err(below_floor_error(
+                declared,
+                crate::migration_registry_service::storage_generation_path(declared),
+            ));
         }
         for prop in RETIRED_PROPERTIES {
             if raw.get(*prop).is_some() {
@@ -291,18 +309,30 @@ mod rfc038_tests {
     }
 
     #[test]
-    fn r21_denies_generation_below_2() {
-        // Absent dataModelRevision ⇒ generation 0.
-        let err = check_manifest(&serde_json::json!({})).unwrap_err();
+    fn r21_reports_generation_below_2_as_migration_needed() {
+        // Decision f0c64ba4: absent dataModelRevision (generation 0) and 1 are reachable by
+        // the registry, so they name the pending entries, `rfc038-storage` first.
+        for (raw, want) in [
+            (serde_json::json!({}), 0),
+            (serde_json::json!({"dataModelRevision": 1}), 1),
+        ] {
+            match check_manifest(&raw).unwrap_err() {
+                RepositoryError::ContainerMigrationNeeded { declared, pending } => {
+                    assert_eq!(declared, want);
+                    assert_eq!(pending.first(), Some(&"rfc038-storage"));
+                    assert_eq!(pending.last(), Some(&"rfc006-lifecycle-state-identity"));
+                }
+                other => panic!("expected container-migration-needed, got {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn r21_keeps_unsupported_when_no_entry_reaches_the_corpus() {
+        let err = super::rfc038::below_floor_error(0, None);
         assert!(matches!(
             err,
             RepositoryError::StorageGenerationUnsupported { declared: 0 }
-        ));
-
-        let err = check_manifest(&serde_json::json!({"dataModelRevision": 1})).unwrap_err();
-        assert!(matches!(
-            err,
-            RepositoryError::StorageGenerationUnsupported { declared: 1 }
         ));
     }
 

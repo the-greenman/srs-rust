@@ -119,6 +119,20 @@ pub(crate) fn pending_revision_steps(declared: u64) -> Vec<&'static str> {
         .collect()
 }
 
+/// The registry path forward for a corpus below the storage-generation floor
+/// (decision f0c64ba4): the structural `rfc038-storage` entry, then every revision step.
+/// `None` when no entry carries it, so `storage-generation-unsupported` stays for that case.
+pub(crate) fn storage_generation_path(declared: u64) -> Option<Vec<&'static str>> {
+    MIGRATIONS
+        .iter()
+        .any(|m| m.id == "rfc038-storage")
+        .then(|| {
+            std::iter::once("rfc038-storage")
+                .chain(pending_revision_steps(declared))
+                .collect()
+        })
+}
+
 static MIGRATIONS: &[MigrationDefinition] = &[
     // First by necessity, not preference (srs-rust#896): every other entry in
     // this ladder — and almost every ordinary repository-store operation —
