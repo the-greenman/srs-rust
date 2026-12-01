@@ -41,7 +41,10 @@ use srs_repository::{
     analysis::{FoundationNoteSet, MigrationPacket, RepoMap, TagAudit},
     container_service::ContainerSummary,
     container_view_service::ContainerView,
-    context_query_service::{EdgeDirection, NeighbourEdge, NeighbourSummary, NeighboursResult},
+    context_query_service::{
+        EdgeDirection, NeighbourEdge, NeighbourSummary, NeighboursResult, ReachGroup, ReachResult,
+        ReachVia, ReachedInstance,
+    },
     discovery_service::{
         DiscoveryFacets, DiscoveryHit, DiscoveryResult, FacetCount, FacetCounts, FieldFacet,
     },
@@ -920,6 +923,14 @@ pub struct NeighboursPayload {
     pub result: NeighboursResultPayload,
 }
 
+/// Payload for `relation reach` — an n-hop walk grouped by arriving relation type, each hit with
+/// its shortest path's last step; `totalReached` counts every match before `--limit` (srs-rust#1413).
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ReachPayload {
+    pub result: ReachResultPayload,
+}
+
 // Declared twins of the service types (ADR-011: schemars stays out of srs-repository; ADR-048
 // rule 3). Field changes break the exhaustive `From` destructuring below; serde-attribute
 // drift is caught by `tests/payload_mirror_fidelity.rs`.
@@ -1245,6 +1256,121 @@ impl From<NeighbourSummary> for NeighbourSummaryPayload {
             label,
             type_namespace,
             type_name,
+        }
+    }
+}
+
+/// Mirrors `context_query_service::ReachResult`.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ReachResultPayload {
+    pub start_ids: Vec<String>,
+    pub max_hops: usize,
+    pub total_reached: usize,
+    pub truncated: bool,
+    pub reached: Vec<ReachedInstancePayload>,
+    pub by_type: Vec<ReachGroupPayload>,
+    pub diagnostics: Vec<String>,
+    /// The same findings as structured entries (ADR-057).
+    pub diagnostics_structured: Vec<DiagnosticPayload>,
+}
+
+impl From<ReachResult> for ReachResultPayload {
+    fn from(r: ReachResult) -> Self {
+        let ReachResult {
+            start_ids,
+            max_hops,
+            total_reached,
+            truncated,
+            reached,
+            by_type,
+            diagnostics,
+            diagnostics_structured,
+        } = r;
+        Self {
+            start_ids,
+            max_hops,
+            total_reached,
+            truncated,
+            reached: reached.into_iter().map(Into::into).collect(),
+            by_type: by_type.into_iter().map(Into::into).collect(),
+            diagnostics,
+            diagnostics_structured: diagnostics_structured.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+/// Mirrors `context_query_service::ReachedInstance`.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ReachedInstancePayload {
+    pub neighbour: NeighbourSummaryPayload,
+    pub hops: usize,
+    pub via: ReachViaPayload,
+}
+
+impl From<ReachedInstance> for ReachedInstancePayload {
+    fn from(r: ReachedInstance) -> Self {
+        let ReachedInstance {
+            neighbour,
+            hops,
+            via,
+        } = r;
+        Self {
+            neighbour: neighbour.into(),
+            hops,
+            via: via.into(),
+        }
+    }
+}
+
+/// Mirrors `context_query_service::ReachVia`.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ReachViaPayload {
+    pub from: String,
+    pub relation_type: String,
+    pub relation_id: String,
+    pub dir: EdgeDirectionPayload,
+}
+
+impl From<ReachVia> for ReachViaPayload {
+    fn from(v: ReachVia) -> Self {
+        let ReachVia {
+            from,
+            relation_type,
+            relation_id,
+            dir,
+        } = v;
+        Self {
+            from,
+            relation_type,
+            relation_id,
+            dir: dir.into(),
+        }
+    }
+}
+
+/// Mirrors `context_query_service::ReachGroup`.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ReachGroupPayload {
+    pub relation_type: String,
+    pub count: usize,
+    pub instance_ids: Vec<String>,
+}
+
+impl From<ReachGroup> for ReachGroupPayload {
+    fn from(g: ReachGroup) -> Self {
+        let ReachGroup {
+            relation_type,
+            count,
+            instance_ids,
+        } = g;
+        Self {
+            relation_type,
+            count,
+            instance_ids,
         }
     }
 }

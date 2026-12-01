@@ -1643,6 +1643,73 @@ async fn tool_protocol_run_list_filters_by_status_and_protocol() {
 }
 
 #[tokio::test]
+async fn tool_reach_walks_hops_and_matches_service() {
+    let fx = make_fixture();
+    let client = connect(&fx).await;
+    let tools = client.list_all_tools().await.unwrap();
+    assert!(tools.iter().any(|t| t.name == "reach"));
+    let mut ids = vec![];
+    for i in 0..3 {
+        let created = call(
+            &client,
+            "note_create",
+            serde_json::json!({
+                "title": format!("Note {i}"),
+                "sections": [{ "name": "body", "content": "x", "label": "Body" }]
+            }),
+        )
+        .await;
+        ids.push(
+            created.structured_content.unwrap()["instanceId"]
+                .as_str()
+                .unwrap()
+                .to_string(),
+        );
+    }
+    for (s, t) in [(0, 1), (1, 2)] {
+        let r = call(
+            &client,
+            "relation_create",
+            serde_json::json!({
+                "relationType": "depends-on",
+                "sourceInstanceId": ids[s],
+                "targetInstanceId": ids[t]
+            }),
+        )
+        .await;
+        assert_eq!(r.is_error, Some(false), "{r:?}");
+    }
+    let two = call(
+        &client,
+        "reach",
+        serde_json::json!({ "startIds": [ids[0]], "maxHops": 2, "direction": "out" }),
+    )
+    .await;
+    assert_eq!(two.is_error, Some(false), "{two:?}");
+    let s = two.structured_content.as_ref().unwrap();
+    assert_eq!(s["totalReached"], 2);
+    assert_eq!(s["reached"][1]["neighbour"]["instanceId"], ids[2]);
+    assert_eq!(s["reached"][1]["via"]["from"], ids[1]);
+    // The tool is the core service, serialised, with the adapter's limit cap of 50.
+    let store = FileStore::new(fx.dir.path());
+    let direct = srs_repository::context_query_service::reach(
+        &store,
+        srs_repository::context_query_service::ReachQuery {
+            start_ids: vec![ids[0].clone()],
+            max_hops: Some(2),
+            direction: Some(srs_repository::context_query_service::EdgeDirection::Out),
+            limit: Some(50),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(s, &serde_json::to_value(&direct).unwrap());
+    let empty = call(&client, "reach", serde_json::json!({ "startIds": [] })).await;
+    assert_eq!(empty.is_error, Some(true));
+    client.cancel().await.unwrap();
+}
+
+#[tokio::test]
 async fn tool_neighbours_pages_filters_and_matches_service() {
     let fx = make_fixture();
     let client = connect(&fx).await;

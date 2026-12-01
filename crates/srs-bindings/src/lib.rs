@@ -12,7 +12,8 @@ use srs_repository::blueprint_service;
 use srs_repository::container_service::{self, ContainerListFilter};
 use srs_repository::container_view_service::{self, ResolveContainerViewInput};
 use srs_repository::context_query_service::{
-    self, EdgeDirection, FieldContextQuery, NeighboursPage, NeighboursQuery, RecordContextQuery,
+    self, EdgeDirection, FieldContextQuery, NeighboursPage, NeighboursQuery, ReachQuery,
+    RecordContextQuery,
 };
 use srs_repository::discovery_service::{self, DiscoveryQuery, FindPage, MatchMode};
 use srs_repository::doctor_service::{self, DoctorInput};
@@ -916,6 +917,18 @@ impl SrsRepository {
             },
         )
         .map_err(|e| js_err(&e))?;
+        to_js(&result)
+    }
+
+    /// Bounded n-hop walk of the relation graph (srs-rust#1413). `query_json` is a `ReachQuery`
+    /// (camelCase: `startIds`, `maxHops`, `relationTypes`, `includeRelationCategories`,
+    /// `excludeRelationCategories`, `direction`, `typeFilter`, `limit`); hops clamp to 6 and
+    /// `limit` to 1000, each clamp reported in `diagnostics`.
+    /// Returns a `ReachResult` as a JS value.
+    pub fn reach(&self, query_json: &str) -> Result<JsValue, JsValue> {
+        let query: ReachQuery = serde_json::from_str(query_json)
+            .map_err(|e| js_invalid_input(format!("invalid reach query: {e}")))?;
+        let result = context_query_service::reach(&self.store, query).map_err(|e| js_err(&e))?;
         to_js(&result)
     }
 

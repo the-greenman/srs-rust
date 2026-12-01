@@ -1,11 +1,13 @@
 use crate::commands::{with_store, CliContext, RelationCommand};
 use crate::output;
 use crate::payload::{
-    NeighboursPayload, PrecedesChainSplicePayload, RelationDeletePayload, RelationListPayload,
-    RelationPayload,
+    NeighboursPayload, PrecedesChainSplicePayload, ReachPayload, RelationDeletePayload,
+    RelationListPayload, RelationPayload,
 };
 use anyhow::Result;
-use srs_repository::context_query_service::{list_neighbours, NeighboursPage, NeighboursQuery};
+use srs_repository::context_query_service::{
+    list_neighbours, reach, NeighboursPage, NeighboursQuery, ReachQuery,
+};
 use srs_repository::error::RepositoryError;
 use srs_repository::relation_service::{
     create_relation_auto, delete_relation, get_relation_by_id, insert_into_precedes_chain,
@@ -36,6 +38,28 @@ pub fn dispatch(ctx: CliContext, cmd: RelationCommand) -> Result<String> {
                 direction,
             },
             NeighboursPage { limit, offset },
+        ),
+        RelationCommand::Reach {
+            ids,
+            max_hops,
+            relation_type,
+            category,
+            exclude_category,
+            direction,
+            record_type,
+            limit,
+        } => cmd_relation_reach(
+            ctx,
+            ReachQuery {
+                start_ids: ids,
+                max_hops,
+                relation_types: relation_type,
+                include_relation_categories: category,
+                exclude_relation_categories: exclude_category,
+                direction,
+                type_filter: record_type,
+                limit,
+            },
         ),
         RelationCommand::Create { json: _ } => cmd_relation_create(ctx),
         RelationCommand::Get { id, json: _ } => cmd_relation_get(ctx, id),
@@ -75,6 +99,18 @@ fn cmd_relation_neighbours(
             },
         ),
         Err(e) => Ok(output::any_err("relation neighbours", &e)),
+    }
+}
+
+fn cmd_relation_reach(ctx: CliContext, query: ReachQuery) -> Result<String> {
+    match with_store(&ctx, |store| Ok(reach(store, query)?)) {
+        Ok(result) => output::serialize(
+            "relation reach",
+            ReachPayload {
+                result: result.into(),
+            },
+        ),
+        Err(e) => Ok(output::any_err("relation reach", &e)),
     }
 }
 
