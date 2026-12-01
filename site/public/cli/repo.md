@@ -412,10 +412,13 @@ Usage: srs repo navigation [OPTIONS]
 
 Options:
       --depth <DEPTH>
-          Bound the `contains` descent below each section (0 = sections only, omitted = the full part-of tree)
+          Bound the descent below each section (0 = sections only). JSON: omitted = the full part-of tree. With the global `--format text` (an indented outline of display label and member count per section, in container order): omitted = 2 (the areas and their sections)
 
       --repo <REPO>
           Repository path (defaults to auto-detect from current directory)
+
+      --coverage
+          Add a coverage report: containers with no path from the root container and instances in no container, as counts with ids (informational)
 
       --format <FORMAT>
           Output format

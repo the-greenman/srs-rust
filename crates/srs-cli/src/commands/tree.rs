@@ -8,14 +8,21 @@ pub fn dispatch(ctx: CliContext, args: TreeArgs) -> Result<String> {
     let mut roots = args.roots;
     roots.extend(args.from);
     let root_ids = if roots.is_empty() { None } else { Some(roots) };
+    let default_relation = args.relation_type.is_none();
     let options = TreeOptions {
         root_ids,
         container_id: ctx.container_id.clone(),
-        relation_type: args.relation_type,
+        relation_type: args.relation_type.unwrap_or_else(|| "contains".to_string()),
         max_depth: args.depth,
         type_filter: args.type_filter,
     };
-    match with_store(&ctx, |store| Ok(tree_service::build_tree(store, options)?)) {
+    match with_store(&ctx, |store| {
+        Ok(tree_service::build_navigation_tree(
+            store,
+            options,
+            default_relation,
+        )?)
+    }) {
         Ok(result) => {
             let roots: Vec<TreeNodePayload> = result.roots.iter().map(map_node).collect();
             let text = render_ascii_tree(&result.roots);
