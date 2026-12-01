@@ -153,7 +153,7 @@ impl Package {
         Ok(assignments
             .into_iter()
             .map(|fa| {
-                let field = self.fields.iter().find(|f| f.id == fa.field_id);
+                let field = self.resolve_field(&fa.field_id);
                 srs_core::validation::value_shape::EffectiveField {
                     field_id: fa.field_id,
                     name: field.map(|f| f.name.clone()).unwrap_or_default(),
@@ -185,7 +185,10 @@ impl Package {
 
     /// Resolve a field by its ID.
     pub fn resolve_field(&self, field_id: &str) -> Option<&Field> {
-        self.fields.iter().find(|f| f.id == field_id)
+        self.fields
+            .iter()
+            .filter(|f| f.id == field_id)
+            .max_by_key(|f| f.version)
     }
 
     /// Find a field by its name.
@@ -1074,11 +1077,15 @@ mod tests {
     }
 
     fn write_field_json(dir: &Path, file: &str, id: &str, name: &str) {
+        write_field_json_v(dir, file, id, name, 1);
+    }
+
+    fn write_field_json_v(dir: &Path, file: &str, id: &str, name: &str, version: u32) {
         let field = serde_json::json!({
             "id": id,
             "namespace": "com.test",
             "name": name,
-            "version": 1,
+            "version": version,
             "valueType": "string"
         });
         std::fs::write(
@@ -1169,6 +1176,48 @@ mod tests {
             ),
             "expected PackageRefConflict(field), got {result:?}"
         );
+    }
+
+    #[test]
+    fn load_package_loads_two_versions_of_a_field_in_a_sub_package() {
+        // srs-rust#1756: `field update` to a higher version installs v2 beside v1.
+        let temp = tempfile::TempDir::new().unwrap();
+        let root = temp.path();
+        create_minimal_repo(root);
+        let sub_dir = root.join("package").join("sub");
+        std::fs::create_dir_all(&sub_dir).unwrap();
+        write_package_json(
+            &root.join("package"),
+            "primary-pkg-id",
+            "com.test",
+            "primary",
+            &[],
+            &[],
+        );
+        write_field_json_v(&sub_dir, "f-v1.json", "field-uuid-1", "kind", 1);
+        write_field_json_v(&sub_dir, "f-v2.json", "field-uuid-1", "kind", 2);
+        write_package_json(
+            &sub_dir,
+            "sub-pkg-id",
+            "com.test",
+            "sub",
+            &["f-v1.json", "f-v2.json"],
+            &[],
+        );
+        add_package_ref_to_manifest(root, "package/sub");
+
+        let package = FileStore::new(root)
+            .load_package()
+            .expect("two versions of one field must load");
+        assert_eq!(
+            package
+                .fields
+                .iter()
+                .filter(|f| f.id == "field-uuid-1")
+                .count(),
+            2
+        );
+        assert_eq!(package.resolve_field("field-uuid-1").unwrap().version, 2);
     }
 
     #[test]
