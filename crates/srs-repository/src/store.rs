@@ -2397,7 +2397,9 @@ impl RepositoryStore for FileStore {
         let manifest = self.load_manifest()?;
         let pkg_refs = crate::manifest::resolve_package_refs(&manifest);
         if !pkg_refs.is_empty() {
-            let mut field_sources: HashMap<String, PathBuf> = HashMap::new();
+            // Fields are keyed by (id, version) like types: a field update installs the new version
+            // beside the old one, and both must load (srs-rust#1756).
+            let mut field_sources: HashMap<(String, u32), PathBuf> = HashMap::new();
             let mut type_sources: HashMap<(String, u32), PathBuf> = HashMap::new();
             // Views, Compositions and Themes are keyed by (id, version), as types and vocabularies
             // are: a package upgrade installs a new version beside the old one, and both must load so
@@ -2409,7 +2411,7 @@ impl RepositoryStore for FileStore {
             let mut protocol_sources: HashMap<String, PathBuf> = HashMap::new();
             let mut vocab_sources: HashMap<(String, u32), PathBuf> = HashMap::new();
             for f in &fields {
-                field_sources.insert(f.id.clone(), package_dir.clone());
+                field_sources.insert((f.id.clone(), f.version), package_dir.clone());
             }
             for rt in &record_types {
                 type_sources.insert((rt.id.clone(), rt.version), package_dir.clone());
@@ -2471,12 +2473,13 @@ impl RepositoryStore for FileStore {
                 ) = load_package_from_dir(self.vfs(), rel_path, &self.repo_root, &mut rt_by_type)?;
 
                 for field in sub_fields {
-                    if let Some(first_path) = field_sources.get(&field.id) {
-                        let existing = fields.iter().find(|f| f.id == field.id).unwrap();
-                        if existing.version != field.version
-                            || existing.namespace != field.namespace
-                            || existing.name != field.name
-                        {
+                    let key = (field.id.clone(), field.version);
+                    if let Some(first_path) = field_sources.get(&key) {
+                        let existing = fields
+                            .iter()
+                            .find(|f| f.id == field.id && f.version == field.version)
+                            .unwrap();
+                        if existing.namespace != field.namespace || existing.name != field.name {
                             return Err(RepositoryError::PackageRefConflict {
                                 path: rel_path.to_string(),
                                 kind: "field".to_string(),
@@ -2486,7 +2489,7 @@ impl RepositoryStore for FileStore {
                             });
                         }
                     } else {
-                        field_sources.insert(field.id.clone(), sub_dir.clone());
+                        field_sources.insert(key, sub_dir.clone());
                         fields.push(field);
                     }
                 }
