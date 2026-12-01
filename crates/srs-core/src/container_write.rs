@@ -141,24 +141,32 @@ fn rekey(
 fn keep_in_order(next: &[StoredEntry], sibs: &[usize], written: &mut [bool]) {
     let kept: Vec<usize> = sibs.iter().copied().filter(|&i| !written[i]).collect();
     let rank = |i: usize| (next[i].key.as_bytes(), next[i].instance_id.as_bytes());
-    // Longest strictly increasing subsequence (patience sorting): `tails[k]` is the
-    // position in `kept` ending the best run of length k + 1.
-    let mut tails: Vec<usize> = Vec::new();
-    let mut prev: Vec<Option<usize>> = vec![None; kept.len()];
-    for p in 0..kept.len() {
-        let k = tails.partition_point(|&t| rank(kept[t]) < rank(kept[p]));
-        prev[p] = k.checked_sub(1).map(|k| tails[k]);
-        if k == tails.len() {
-            tails.push(p);
-        } else {
-            tails[k] = p;
+    // RFC-051 [R8]: keep the longest strictly increasing run; among equally long runs keep
+    // the one that comes first in the new outline (compare first entries' positions, then
+    // second entries', and so on). `run_from[p]` is the longest run starting at `p`; the
+    // run is then chosen greedily, earliest start first, then earliest continuation.
+    let n = kept.len();
+    let mut run_from = vec![1usize; n];
+    for p in (0..n).rev() {
+        for q in p + 1..n {
+            if rank(kept[p]) < rank(kept[q]) {
+                run_from[p] = run_from[p].max(run_from[q] + 1);
+            }
         }
     }
-    let mut in_run = vec![false; kept.len()];
-    let mut cur = tails.last().copied();
-    while let Some(p) = cur {
-        in_run[p] = true;
-        cur = prev[p];
+    let mut in_run = vec![false; n];
+    let best = run_from.iter().copied().max().unwrap_or(0);
+    let mut want = best;
+    let mut last: Option<usize> = None;
+    for p in 0..n {
+        if want == 0 {
+            break;
+        }
+        if run_from[p] == want && last.is_none_or(|l| rank(kept[l]) < rank(kept[p])) {
+            in_run[p] = true;
+            last = Some(p);
+            want -= 1;
+        }
     }
     for (p, &i) in kept.iter().enumerate() {
         if !in_run[p] {
@@ -325,6 +333,82 @@ mod tests {
         let rev: Vec<ContainerEntry> = target.iter().rev().cloned().collect();
         let ws = run(&s, None, |_| Ok(rev));
         assert_eq!(ws.write.len(), 2, "{ws:?}");
+    }
+
+    #[test]
+    fn a_whole_replace_tie_keeps_the_first_run_in_the_new_outline() {
+        let s: Vec<StoredEntry> = ["a", "b", "c", "d"]
+            .iter()
+            .zip(["a0", "a1", "a2", "a3"])
+            .map(|(i, k)| e(i, None, k))
+            .collect();
+        for (target, kept) in [("cbad", "cd"), ("badc", "bd"), ("dabc", "abc")] {
+            let t: Vec<ContainerEntry> = target
+                .chars()
+                .map(|c| ContainerEntry::new(c.to_string()))
+                .collect();
+            let ws = run(&s, None, |_| Ok(t.clone()));
+            let mut written: Vec<String> = ws.write.iter().map(|x| x.instance_id.clone()).collect();
+            written.sort();
+            let mut expect: Vec<String> = target
+                .chars()
+                .filter(|c| !kept.contains(*c))
+                .map(|c| c.to_string())
+                .collect();
+            expect.sort();
+            assert_eq!(written, expect, "{target}");
+        }
+    }
+
+    /// Brute force over every permutation of up to 7 entries against a reference of [R8].
+    #[test]
+    fn a_whole_replace_matches_the_reference_rule_for_every_permutation() {
+        fn perms(n: usize) -> Vec<Vec<usize>> {
+            if n == 0 {
+                return vec![vec![]];
+            }
+            let mut out = Vec::new();
+            for p in perms(n - 1) {
+                for i in 0..=p.len() {
+                    let mut q = p.clone();
+                    q.insert(i, n - 1);
+                    out.push(q);
+                }
+            }
+            out
+        }
+        for n in 1..=7usize {
+            let s: Vec<StoredEntry> = (0..n)
+                .map(|i| e(&format!("id{i}"), None, &format!("a{i}")))
+                .collect();
+            for perm in perms(n) {
+                // reference: enumerate all subsets, keep the increasing ones, longest then
+                // earliest-lexicographic by new-outline position.
+                let mut best: Vec<usize> = Vec::new();
+                for mask in 0u32..(1 << n) {
+                    let pos: Vec<usize> = (0..n).filter(|p| mask >> p & 1 == 1).collect();
+                    if !pos.windows(2).all(|w| perm[w[0]] < perm[w[1]]) {
+                        continue;
+                    }
+                    if pos.len() > best.len() || (pos.len() == best.len() && pos < best) {
+                        best = pos;
+                    }
+                }
+                let t: Vec<ContainerEntry> = perm
+                    .iter()
+                    .map(|i| ContainerEntry::new(format!("id{i}")))
+                    .collect();
+                let ws = run(&s, None, |_| Ok(t.clone()));
+                let mut got: Vec<String> = ws.write.iter().map(|x| x.instance_id.clone()).collect();
+                got.sort();
+                let mut expect: Vec<String> = (0..n)
+                    .filter(|p| !best.contains(p))
+                    .map(|p| format!("id{}", perm[p]))
+                    .collect();
+                expect.sort();
+                assert_eq!(got, expect, "{perm:?}");
+            }
+        }
     }
 
     #[test]
