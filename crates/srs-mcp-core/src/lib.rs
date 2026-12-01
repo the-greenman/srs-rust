@@ -127,7 +127,7 @@ pub mod uri;
 pub mod srs_resources {
     use crate::McpApplicationError;
     use serde_json::{json, Value};
-    use srs_repository::agent_index_service::build_agent_index;
+    use srs_repository::agent_index_service::{build_agent_index_with, AgentIndexOptions};
     use srs_repository::analysis::build_repo_map;
     use srs_repository::attachment_service::{get_attachment_bytes, GetAttachmentBytesInput};
     use srs_repository::container_service::{list_containers, ContainerListFilter};
@@ -197,7 +197,7 @@ pub mod srs_resources {
             resource(uri::format(&uri::SrsUri::Map, repository_id), "map".into(), Some("Repository map".into()), Some("Counts, package info, relation summary and description for this repository — read this first to orient.".into()), MIME_JSON),
             resource(uri::format(&uri::SrsUri::Navigation, repository_id), "navigation".into(), Some("Repository navigation".into()), Some("The repository's identity record and ordered navigation sections (root container structure).".into()), MIME_JSON),
             resource(uri::format(&uri::SrsUri::Tree(uri::TreeQuery::default()), repository_id), "tree".into(), Some("Repository tree".into()), Some("Recursive `contains` tree from every auto-detected root (records not targeted by a contains edge), with depth and cycle pruning — the same result as `srs tree`. Subtrees: srs://<repositoryId>/tree/{instanceId}. Append ?maxDepth=N (0 = roots only), ?relationType=<key> (default contains) and ?typeFilter=<namespace/name> to bound it, e.g. tree?maxDepth=1.".into()), MIME_JSON),
-            resource(uri::format(&uri::SrsUri::AgentIndex, repository_id), "agent-index".into(), Some("Agent index".into()), Some("AI orientation index: repository identity, counts, installed types, top-level sections and suggested entry points — same as `srs repo agent-index`.".into()), MIME_JSON),
+            resource(uri::format(&uri::SrsUri::AgentIndex(uri::AgentIndexQuery::default()), repository_id), "agent-index".into(), Some("Agent index".into()), Some("AI orientation index: repository identity, counts, installed types, top-level sections and suggested entry points — same as `srs repo agent-index`. Append ?excludeCoreTypes=true (drop the core package's own types) and ?noCounts=true (omit the instance counts), e.g. agent-index?excludeCoreTypes=true&noCounts=true.".into()), MIME_JSON),
             resource(uri::format(&uri::SrsUri::RelationTypes, repository_id), "relation-types".into(), Some("Installed relation types".into()), Some("Every installed RelationTypeDefinition in the effective package set, used or not: key (`namespace/name` or canonical short name), label, category, description, direction and constraints. Use these keys as relationType in relation_create — same as `srs relation-type list`.".into()), MIME_JSON),
         ];
         for c in list_containers(store, &ContainerListFilter::default()).map_err(service_err)? {
@@ -294,9 +294,17 @@ pub mod srs_resources {
                 &build_tree(store, tree_options(Some(id), q)).map_err(service_err)?,
                 raw_uri,
             ),
-            uri::SrsUri::AgentIndex => {
-                json_contents(&build_agent_index(store).map_err(service_err)?, raw_uri)
-            }
+            uri::SrsUri::AgentIndex(q) => json_contents(
+                &build_agent_index_with(
+                    store,
+                    &AgentIndexOptions {
+                        exclude_core_types: q.exclude_core_types,
+                        no_counts: q.no_counts,
+                    },
+                )
+                .map_err(service_err)?,
+                raw_uri,
+            ),
             uri::SrsUri::RelationTypes => json_contents(
                 &json!({ "relationTypes": list_relation_types_filtered(store, RelationTypeListFilter::default()).map_err(service_err)? }),
                 raw_uri,

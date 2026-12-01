@@ -329,7 +329,7 @@ for that). Optional relationType and direction (out|in; default both) filter; li
 100) and offset page. Prefer this over the context resource for hub records with many edges.";
 
 pub const DESC_READ: &str = "Read any srs:// resource and return exactly what resources/read \
-returns for it (map, navigation, agent-index, tree, tree/{instanceId}, record/{instanceId}, \
+returns for it (map, navigation, agent-index[?excludeCoreTypes=&noCounts=], tree, tree/{instanceId}, record/{instanceId}, \
 context/{containerId}/{instanceId}, container/{id}, composition/{compositionId}[?containerId=&excludeInstanceId=], type/{typeId}, protocol, \
 protocol/{id}, relation-types). For clients that cannot read resources. Output text is capped at 96000 bytes (before the notice); a longer \
 resource is cut with a trailing notice and structuredContent.truncated = true — then use find \
