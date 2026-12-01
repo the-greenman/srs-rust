@@ -48,6 +48,7 @@ pub mod manifest_service;
 pub mod merge_service;
 pub mod migrate_identity_service;
 pub mod migration_registry_service;
+pub mod navigation_outline_service;
 pub mod okf_export_service;
 pub mod package;
 pub mod package_bundle;

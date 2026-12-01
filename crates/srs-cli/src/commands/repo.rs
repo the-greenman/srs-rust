@@ -1,5 +1,5 @@
 use crate::commands::{
-    with_migration_store, with_store, CliContext, RepoCommand, RepoExtensionsCommand,
+    with_migration_store, with_store, CliContext, OutputFormat, RepoCommand, RepoExtensionsCommand,
     RepoGuidanceCommand, RepoPresentationCommand, StoreBackend,
 };
 use crate::output;
@@ -33,11 +33,11 @@ use srs_repository::manifest_service::{
 use srs_repository::merge_service::{merge_apply, merge_preview, MergeSelection};
 use srs_repository::migrate_identity_service;
 use srs_repository::migration_registry_service;
+use srs_repository::navigation_outline_service::repository_navigation_view;
 use srs_repository::repository_lifecycle::{
     create_blank_repository, init_new_repository, CreateBlankRepositoryInput,
     InitNewRepositoryInput,
 };
-use srs_repository::repository_navigation_service::repository_navigation_with_depth;
 use srs_repository::repository_portability::copy_repository;
 use srs_repository::srsj::SrsjSession;
 use srs_repository::upgrade_repository_paths;
@@ -71,7 +71,7 @@ pub fn dispatch(ctx: CliContext, cmd: RepoCommand) -> Result<String> {
             },
         ),
         RepoCommand::Map { json: _ } => cmd_repo_map(ctx),
-        RepoCommand::Navigation { depth } => cmd_repo_navigation(ctx, depth),
+        RepoCommand::Navigation { depth, coverage } => cmd_repo_navigation(ctx, depth, coverage),
         RepoCommand::AgentIndex => cmd_repo_agent_index(ctx),
         RepoCommand::SetRootContainer { container_id } => {
             cmd_repo_set_root_container(ctx, container_id)
@@ -355,11 +355,24 @@ fn cmd_repo_map(ctx: CliContext) -> Result<String> {
     output::serialize("repo map", RepoMapPayload { repo_map })
 }
 
-fn cmd_repo_navigation(ctx: CliContext, depth: Option<u32>) -> Result<String> {
-    let navigation = with_store(&ctx, |store| {
-        Ok(repository_navigation_with_depth(store, depth)?)
+fn cmd_repo_navigation(ctx: CliContext, depth: Option<u32>, coverage: bool) -> Result<String> {
+    let (navigation, outline, coverage) = with_store(&ctx, |store| {
+        Ok(repository_navigation_view(
+            store,
+            depth,
+            ctx.format == OutputFormat::Text,
+            coverage,
+        )?)
     })?;
-    output::serialize("repo navigation", RepoNavigationPayload { navigation })
+    output::serialize(
+        "repo navigation",
+        RepoNavigationPayload {
+            navigation,
+            outline,
+            coverage_text: coverage.as_ref().map(|c| c.to_text()),
+            coverage,
+        },
+    )
 }
 
 fn cmd_repo_agent_index(ctx: CliContext) -> Result<String> {

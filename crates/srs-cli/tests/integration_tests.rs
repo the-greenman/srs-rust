@@ -290,6 +290,51 @@ fn repo_navigation_returns_identity_and_ordered_sections() {
     );
 }
 
+/// srs-rust#1490: `--coverage` adds the report beside the tree, `--format text` prints the
+/// container-order outline, and `tree` with no arguments starts from the root's sections.
+#[test]
+fn repo_navigation_coverage_text_outline_and_default_tree() {
+    let repo = create_navigation_repo();
+    let repo_path = repo.path().to_string_lossy().into_owned();
+
+    let cov = run_srs_in_dir(
+        repo.path(),
+        &["--repo", &repo_path, "repo", "navigation", "--coverage"],
+    );
+    let report = &cov["payload"]["coverage"];
+    assert!(report["instanceCount"].as_u64().unwrap() >= 1);
+    assert!(report["unreachableContainers"].is_array());
+    assert!(report["unplacedInstanceIds"].is_array());
+
+    let exe = env!("CARGO_BIN_EXE_srs");
+    let out = Command::new(exe)
+        .args([
+            "--repo",
+            &repo_path,
+            "--format",
+            "text",
+            "repo",
+            "navigation",
+        ])
+        .current_dir(repo.path())
+        .output()
+        .expect("run srs");
+    assert!(out.status.success());
+    let text = String::from_utf8(out.stdout).unwrap();
+    let a = text.find("Articles").expect("Articles in outline");
+    let d = text.find("Decision Log").expect("Decision Log in outline");
+    assert!(a < d, "container entry order: {text}");
+
+    let tree = run_srs_in_dir(repo.path(), &["--repo", &repo_path, "tree"]);
+    let roots: Vec<&str> = tree["payload"]["roots"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["label"].as_str().unwrap())
+        .collect();
+    assert_eq!(roots, vec!["Articles", "Decision Log"]);
+}
+
 /// srs-rust#842, the issue's own reproduction: a Tier-0 note that is an ordinary
 /// member of the root container took down the *entire* navigation payload, on a
 /// repository `repo validate` reports as valid. RFC-013 puts no tier constraint
