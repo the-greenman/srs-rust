@@ -19,7 +19,7 @@ pub enum SrsUri {
     /// `tree[?maxDepth=&relationType=&typeFilter=]` (#1229).
     Tree(TreeQuery),
     TreeFrom(String, TreeQuery),
-    AgentIndex,
+    AgentIndex(AgentIndexQuery),
     /// `relation-types` (#1251): every installed RelationTypeDefinition.
     RelationTypes,
     /// `attachment/{documentId}` (#1333): a source-document attachment's content.
@@ -46,6 +46,57 @@ pub struct TreeQuery {
     pub max_depth: Option<u32>,
     pub relation_type: Option<String>,
     pub type_filter: Option<String>,
+}
+
+/// The `build_agent_index_with` options an agent-index URI may carry (srs-rust#1275):
+/// `?excludeCoreTypes=true&noCounts=true`, key=value only, each key at most once.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct AgentIndexQuery {
+    pub exclude_core_types: bool,
+    pub no_counts: bool,
+}
+
+fn parse_agent_index_query(query: &str, uri: &str) -> Result<AgentIndexQuery, UriError> {
+    let mut q = AgentIndexQuery::default();
+    let (mut seen_core, mut seen_counts) = (false, false);
+    for pair in query.split('&').filter(|p| !p.is_empty()) {
+        let (key, v) = pair
+            .split_once('=')
+            .ok_or_else(|| UriError(format!("unsupported query in '{uri}'")))?;
+        let (slot, seen) = match key {
+            "excludeCoreTypes" => (&mut q.exclude_core_types, &mut seen_core),
+            "noCounts" => (&mut q.no_counts, &mut seen_counts),
+            _ => return Err(UriError(format!("unsupported query in '{uri}'"))),
+        };
+        if std::mem::replace(seen, true) {
+            return Err(UriError(format!("duplicate query key '{key}' in '{uri}'")));
+        }
+        *slot = match v {
+            "true" => true,
+            "false" => false,
+            _ => {
+                return Err(UriError(format!(
+                    "{key} must be 'true' or 'false' in '{uri}'"
+                )))
+            }
+        };
+    }
+    Ok(q)
+}
+
+fn agent_index_query_string(q: &AgentIndexQuery) -> String {
+    let mut parts = vec![];
+    if q.exclude_core_types {
+        parts.push("excludeCoreTypes=true");
+    }
+    if q.no_counts {
+        parts.push("noCounts=true");
+    }
+    if parts.is_empty() {
+        String::new()
+    } else {
+        format!("?{}", parts.join("&"))
+    }
 }
 
 /// The `render_composition` inputs a composition URI may carry (#1255); verbatim ids, no
@@ -221,7 +272,7 @@ pub fn parse(uri: &str, repository_id: &str) -> Result<SrsUri, UriError> {
     }
     let (path, query) = path.split_once('?').unwrap_or((path, ""));
     let is_tree = path == "tree" || path.starts_with("tree/");
-    if !query.is_empty() && !is_tree && !path.starts_with("composition/") {
+    if !query.is_empty() && !is_tree && path != "agent-index" && !path.starts_with("composition/") {
         return Err(UriError(format!("unsupported query in '{uri}'")));
     }
     match path.split_once('/') {
@@ -230,7 +281,7 @@ pub fn parse(uri: &str, repository_id: &str) -> Result<SrsUri, UriError> {
             "navigation" => Ok(SrsUri::Navigation),
             "protocol" => Ok(SrsUri::ProtocolList),
             "tree" => Ok(SrsUri::Tree(parse_tree_query(query, uri)?)),
-            "agent-index" => Ok(SrsUri::AgentIndex),
+            "agent-index" => Ok(SrsUri::AgentIndex(parse_agent_index_query(query, uri)?)),
             "relation-types" => Ok(SrsUri::RelationTypes),
             other => Err(UriError(format!("unknown resource kind '{other}'"))),
         },
@@ -271,7 +322,10 @@ pub fn format(kind: &SrsUri, repository_id: &str) -> String {
         SrsUri::TreeFrom(id, q) => {
             format!("{SCHEME}{repository_id}/tree/{id}{}", tree_query_string(q))
         }
-        SrsUri::AgentIndex => format!("{SCHEME}{repository_id}/agent-index"),
+        SrsUri::AgentIndex(q) => format!(
+            "{SCHEME}{repository_id}/agent-index{}",
+            agent_index_query_string(q)
+        ),
         SrsUri::RelationTypes => resource_uri::relation_types_uri(repository_id),
         SrsUri::Attachment(id) => format!("{SCHEME}{repository_id}/attachment/{id}"),
         SrsUri::Context {
@@ -454,6 +508,36 @@ mod tests {
     }
 
     #[test]
+    fn agent_index_query_parses_and_rejects() {
+        assert_eq!(
+            parse(
+                &format!("srs://{REPO}/agent-index?excludeCoreTypes=true&noCounts=true"),
+                REPO
+            ),
+            Ok(SrsUri::AgentIndex(AgentIndexQuery {
+                exclude_core_types: true,
+                no_counts: true
+            }))
+        );
+        assert_eq!(
+            parse(&format!("srs://{REPO}/agent-index"), REPO),
+            Ok(SrsUri::AgentIndex(AgentIndexQuery::default()))
+        );
+        for bad in [
+            "agent-index?noCounts=true&noCounts=true",
+            "agent-index?excludeCoreTypes=yes",
+            "agent-index?noCounts",
+            "agent-index?bogus=true",
+            "map?noCounts=true",
+        ] {
+            assert!(
+                parse(&format!("srs://{REPO}/{bad}"), REPO).is_err(),
+                "{bad} must be refused"
+            );
+        }
+    }
+
+    #[test]
     fn uri_roundtrip_all_kinds() {
         let kinds = [
             SrsUri::Map,
@@ -486,7 +570,11 @@ mod tests {
                     ..TreeQuery::default()
                 },
             ),
-            SrsUri::AgentIndex,
+            SrsUri::AgentIndex(AgentIndexQuery::default()),
+            SrsUri::AgentIndex(AgentIndexQuery {
+                exclude_core_types: true,
+                no_counts: true,
+            }),
             SrsUri::Context {
                 container_id: None,
                 instance_id: "i".into(),
