@@ -83,6 +83,23 @@ impl OutputDTO {
 
     /// Render as text (planned - currently returns diagnostic)
     fn render_text(&self) -> String {
+        // `repo navigation` has a text form: the indented outline (srs-rust#1490).
+        if self.ok && self.command == "repo navigation" {
+            if let Some(p) = &self.payload {
+                if let Some(text) = p
+                    .get("outline")
+                    .and_then(|o| o.get("text"))
+                    .and_then(|t| t.as_str())
+                {
+                    let mut out = text.to_string();
+                    if let Some(cov) = p.get("coverageText").and_then(|t| t.as_str()) {
+                        out.push('\n');
+                        out.push_str(cov);
+                    }
+                    return out;
+                }
+            }
+        }
         // Text format is planned but not yet implemented
         // Return a diagnostic message in the error envelope format
         let diag = if self.ok {

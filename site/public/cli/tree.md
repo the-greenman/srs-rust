@@ -9,11 +9,11 @@ Usage: srs tree [OPTIONS] [ROOTS]...
 
 Arguments:
   [ROOTS]...
-          Start the tree from this instance ID (repeatable; omit to auto-detect top-level records)
+          Start the tree from this instance ID (repeatable; omit to start from the root container's areas, bounded to them unless `--depth` is given)
 
 Options:
       --from <FROM>
-          Start the tree from this instance ID (repeatable; omit to auto-detect top-level records)
+          Start the tree from this instance ID (repeatable; omit to start from the root container's areas, bounded to them unless `--depth` is given)
 
       --repo <REPO>
           Repository path (defaults to auto-detect from current directory)
@@ -29,9 +29,7 @@ Options:
           [default: json]
 
       --relation-type <RELATION_TYPE>
-          Edge type to follow for parent → child traversal (default: contains)
-          
-          [default: contains]
+          Edge type to follow for parent → child traversal (default: contains). Naming one starts the tree from every record no such edge targets, as before
 
       --depth <DEPTH>
           Maximum recursion depth (omit for unlimited)

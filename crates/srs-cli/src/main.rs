@@ -4,7 +4,7 @@ mod output;
 pub mod payload;
 
 use clap::Parser;
-use commands::{Cli, OutputFormat};
+use commands::Cli;
 use output::OutputDTO;
 use std::io::IsTerminal;
 use std::process;
@@ -19,20 +19,11 @@ fn main() {
             // result is already a rendered string from the command handler
             // For now, handlers use output::ok/err which render compact JSON
             // In the future, handlers will return OutputDTO and render here
-            if format == OutputFormat::Text {
-                // If text format requested but command returned JSON,
-                // return a diagnostic envelope
-                let dto = OutputDTO::err(
-                    "srs",
-                    vec!["Text format is planned but not yet implemented".to_string()],
-                );
-                println!("{}", dto.render(format, pretty));
-            } else {
-                // Parse the JSON result and re-render with pretty if needed
-                let dto: OutputDTO = serde_json::from_str(&result)
-                    .unwrap_or_else(|_| OutputDTO::err("srs", vec![result]));
-                println!("{}", dto.render(format, pretty));
-            }
+            // Parse the JSON result and re-render in the requested format; `render_text`
+            // answers for the commands with a text form and says "planned" for the rest.
+            let dto: OutputDTO = serde_json::from_str(&result)
+                .unwrap_or_else(|_| OutputDTO::err("srs", vec![result]));
+            println!("{}", dto.render(format, pretty));
             process::exit(0);
         }
         Err(e) => {
