@@ -707,6 +707,36 @@ async fn read_tree_agent_index_and_descent_hook() {
         serde_json::to_string(&build_agent_index(&store).unwrap()).unwrap()
     );
 
+    // srs-rust#1275: the query maps to `build_agent_index_with`; bad queries are refused.
+    let (_, trimmed_text) = read_text(
+        &client,
+        format!(
+            "srs://{}/agent-index?excludeCoreTypes=true&noCounts=true",
+            fx.repo_id
+        ),
+    )
+    .await;
+    let opts = srs_repository::agent_index_service::AgentIndexOptions {
+        exclude_core_types: true,
+        no_counts: true,
+    };
+    assert_eq!(
+        trimmed_text,
+        serde_json::to_string(
+            &srs_repository::agent_index_service::build_agent_index_with(&store, &opts).unwrap()
+        )
+        .unwrap()
+    );
+    for bad in ["bogus=1", "noCounts=true&noCounts=true"] {
+        assert!(client
+            .read_resource(rmcp::model::ReadResourceRequestParams::new(format!(
+                "srs://{}/agent-index?{bad}",
+                fx.repo_id
+            )))
+            .await
+            .is_err());
+    }
+
     let (_, container_text) = read_text(
         &client,
         format!("srs://{}/container/{}", fx.repo_id, fx.container_id),

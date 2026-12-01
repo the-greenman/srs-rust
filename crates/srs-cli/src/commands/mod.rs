@@ -855,7 +855,14 @@ pub enum RepoCommand {
     },
     /// Render an llms.txt-style agent-readable index of the repository
     #[command(name = "agent-index")]
-    AgentIndex,
+    AgentIndex {
+        /// Leave out the core package's own types (they describe the standard, not this repository)
+        #[arg(long)]
+        exclude_core_types: bool,
+        /// Leave out the instance counts, which go stale as records are added
+        #[arg(long)]
+        no_counts: bool,
+    },
     /// Point manifest.rootContainerId at an existing container (RFC-052 [R8]). Pointer-only:
     /// no container changes, and the previous root stays an ordinary container. An id that
     /// names no container is refused (`container-not-found`). Change a root's title,

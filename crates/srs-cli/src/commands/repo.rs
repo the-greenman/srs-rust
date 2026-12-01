@@ -19,7 +19,7 @@ use crate::payload::{
 use crate::payload::{RepoGuidancePayload, RepoMergePayload};
 use anyhow::{Context, Result};
 use srs_repository::agent_index_service::{
-    build_agent_index, get_ai_guidance, set_ai_guidance, AiGuidance,
+    build_agent_index_with, get_ai_guidance, set_ai_guidance, AgentIndexOptions, AiGuidance,
 };
 use srs_repository::analysis::build_repo_map;
 use srs_repository::diff::diff_repositories;
@@ -72,7 +72,16 @@ pub fn dispatch(ctx: CliContext, cmd: RepoCommand) -> Result<String> {
         ),
         RepoCommand::Map { json: _ } => cmd_repo_map(ctx),
         RepoCommand::Navigation { depth } => cmd_repo_navigation(ctx, depth),
-        RepoCommand::AgentIndex => cmd_repo_agent_index(ctx),
+        RepoCommand::AgentIndex {
+            exclude_core_types,
+            no_counts,
+        } => cmd_repo_agent_index(
+            ctx,
+            AgentIndexOptions {
+                exclude_core_types,
+                no_counts,
+            },
+        ),
         RepoCommand::SetRootContainer { container_id } => {
             cmd_repo_set_root_container(ctx, container_id)
         }
@@ -362,8 +371,8 @@ fn cmd_repo_navigation(ctx: CliContext, depth: Option<u32>) -> Result<String> {
     output::serialize("repo navigation", RepoNavigationPayload { navigation })
 }
 
-fn cmd_repo_agent_index(ctx: CliContext) -> Result<String> {
-    let agent_index = with_store(&ctx, |store| Ok(build_agent_index(store)?))?;
+fn cmd_repo_agent_index(ctx: CliContext, opts: AgentIndexOptions) -> Result<String> {
+    let agent_index = with_store(&ctx, |store| Ok(build_agent_index_with(store, &opts)?))?;
     let rendered = render_agent_index(&agent_index);
     output::serialize(
         "repo agent-index",
@@ -390,10 +399,12 @@ fn render_agent_index(idx: &srs_repository::agent_index_service::AgentIndex) -> 
     if let Some(id) = &idx.repository_id {
         out.push_str(&format!("\nRepository ID: `{}`\n", id));
     }
-    out.push_str(&format!(
-        "\nContents: {} instances ({} records, {} notes)\n",
-        idx.total_instances, idx.records, idx.notes
-    ));
+    if let (Some(total), Some(records), Some(notes)) = (idx.total_instances, idx.records, idx.notes)
+    {
+        out.push_str(&format!(
+            "\nContents: {total} instances ({records} records, {notes} notes)\n"
+        ));
+    }
     if !idx.types.is_empty() {
         out.push_str("\n## Types\n\n");
         for t in &idx.types {

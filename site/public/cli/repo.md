@@ -453,6 +453,9 @@ Render an llms.txt-style agent-readable index of the repository
 Usage: srs repo agent-index [OPTIONS]
 
 Options:
+      --exclude-core-types
+          Leave out the core package's own types (they describe the standard, not this repository)
+
       --repo <REPO>
           Repository path (defaults to auto-detect from current directory)
 
@@ -465,6 +468,9 @@ Options:
           - text: Human-readable text output (planned, currently returns diagnostic)
           
           [default: json]
+
+      --no-counts
+          Leave out the instance counts, which go stale as records are added
 
       --store <STORE>
           Storage backend override. By default the backend is inferred from the repository location

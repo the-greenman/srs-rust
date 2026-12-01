@@ -46,10 +46,16 @@ pub struct AgentIndex {
     pub repository_id: Option<String>,
     pub title: Option<String>,
     pub description: Option<String>,
-    pub total_instances: usize,
+    /// Absent when the index was built with `AgentIndexOptions::no_counts` (srs-rust#1275).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total_instances: Option<usize>,
     /// Tier-2 Records only (Tier 1 / TypedRecord was retired — srs#448/rfc-decision-53635966, srs-rust#888).
-    pub records: usize,
-    pub notes: usize,
+    /// Absent under `no_counts`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub records: Option<usize>,
+    /// Absent under `no_counts`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notes: Option<usize>,
     pub types: Vec<AgentTypeEntry>,
     pub sections: Vec<AgentSectionEntry>,
     /// Suggested starting points from manifest.aiGuidance.suggestedEntryPoints
@@ -59,9 +65,30 @@ pub struct AgentIndex {
     pub relation_types_uri: String,
 }
 
+/// What an agent-index leaves out (srs-rust#1275). The default leaves nothing out, so
+/// `build_agent_index` is unchanged.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct AgentIndexOptions {
+    /// Drop every type whose id is in the embedded core package (RFC-029: core definitions
+    /// describe the standard, not the repository). Membership is by id, because
+    /// `TypeSummary.source_package` cannot tell core types apart.
+    pub exclude_core_types: bool,
+    /// Omit the instance counts (`totalInstances`, `records`, `notes`): they go stale as
+    /// soon as a record is added.
+    pub no_counts: bool,
+}
+
 /// Build a typed agent-index summary of a repository by composing existing services.
 /// The rendering to a human/agent-readable format (markdown) is left to the CLI layer.
 pub fn build_agent_index(store: &dyn RepositoryStore) -> Result<AgentIndex, RepositoryError> {
+    build_agent_index_with(store, &AgentIndexOptions::default())
+}
+
+/// `build_agent_index` with the omissions `opts` asks for.
+pub fn build_agent_index_with(
+    store: &dyn RepositoryStore,
+    opts: &AgentIndexOptions,
+) -> Result<AgentIndex, RepositoryError> {
     let repo_map = build_repo_map(store)?;
     let type_list = list_types(store)?;
     // Only the top-level section labels are read below; the part-of tree under
@@ -69,8 +96,18 @@ pub fn build_agent_index(store: &dyn RepositoryStore) -> Result<AgentIndex, Repo
     // depth combinatorial on a corpus with overlapping container membership).
     let navigation = repository_navigation_with_depth(store, Some(0))?;
 
+    let core_ids: std::collections::HashSet<&str> = if opts.exclude_core_types {
+        crate::core_package::core_package()
+            .record_types
+            .iter()
+            .map(|t| t.id.as_str())
+            .collect()
+    } else {
+        Default::default()
+    };
     let types = type_list
         .into_iter()
+        .filter(|t| !core_ids.contains(t.id.as_str()))
         .map(|t| AgentTypeEntry {
             type_id: t.id,
             namespace: t.namespace,
@@ -107,9 +144,9 @@ pub fn build_agent_index(store: &dyn RepositoryStore) -> Result<AgentIndex, Repo
         repository_id: repo_map.repository.repository_id,
         title: repo_map.repository.title,
         description: repo_map.repository.description,
-        total_instances: repo_map.counts.total_instances,
-        records: repo_map.counts.records,
-        notes: repo_map.counts.notes,
+        total_instances: (!opts.no_counts).then_some(repo_map.counts.total_instances),
+        records: (!opts.no_counts).then_some(repo_map.counts.records),
+        notes: (!opts.no_counts).then_some(repo_map.counts.notes),
         types,
         sections,
         entry_points,
@@ -399,11 +436,77 @@ mod tests {
             "build_agent_index on empty repo should not error"
         );
         let idx = result.unwrap();
-        assert_eq!(idx.total_instances, 0);
-        assert_eq!(idx.records, 0);
-        assert_eq!(idx.notes, 0);
+        assert_eq!(idx.total_instances, Some(0));
+        assert_eq!(idx.records, Some(0));
+        assert_eq!(idx.notes, Some(0));
         assert!(idx.sections.is_empty());
         assert!(idx.entry_points.is_empty());
+    }
+
+    #[test]
+    fn options_default_leaves_the_index_unchanged() {
+        let store = MemoryStore::default();
+        let plain = build_agent_index(&store).unwrap();
+        let with = build_agent_index_with(&store, &AgentIndexOptions::default()).unwrap();
+        assert_eq!(
+            serde_json::to_string(&plain).unwrap(),
+            serde_json::to_string(&with).unwrap()
+        );
+        assert!(!plain.types.is_empty(), "core types are listed by default");
+        let json = serde_json::to_value(&plain).unwrap();
+        assert!(json.get("totalInstances").is_some());
+    }
+
+    #[test]
+    fn exclude_core_types_drops_core_ids_only() {
+        let srsj = r#"{"srsj":"2","manifest":{"dataModelRevision":2,"repositoryId":"agent-index-opts","namespace":"com.example.test","srsVersion":"2.0-draft","title":"Opts"},"data":{"package/package.json":{"$schema":"https://srs.semanticops.com/schema/2.0/package-manifest.json","id":"test-pkg","namespace":"com.example.test","name":"primary","version":"1.0.0","title":"Primary","description":"","status":"active","createdAt":"2026-01-01T00:00:00Z","fields":[],"types":[],"relationTypes":[],"views":[],"compositions":[]}}}"#;
+        let store = crate::validation::fixture_ladder::open_srsj(srsj).unwrap();
+        let all = build_agent_index(&store).unwrap();
+        let trimmed = build_agent_index_with(
+            &store,
+            &AgentIndexOptions {
+                exclude_core_types: true,
+                no_counts: false,
+            },
+        )
+        .unwrap();
+        let core: std::collections::HashSet<&str> = crate::core_package::core_package()
+            .record_types
+            .iter()
+            .map(|t| t.id.as_str())
+            .collect();
+        assert!(all.types.iter().any(|t| core.contains(t.type_id.as_str())));
+        assert!(!trimmed
+            .types
+            .iter()
+            .any(|t| core.contains(t.type_id.as_str())));
+        let expected: Vec<&str> = all
+            .types
+            .iter()
+            .filter(|t| !core.contains(t.type_id.as_str()))
+            .map(|t| t.type_id.as_str())
+            .collect();
+        let got: Vec<&str> = trimmed.types.iter().map(|t| t.type_id.as_str()).collect();
+        assert_eq!(got, expected, "every non-core type remains, in order");
+        assert_eq!(trimmed.total_instances, all.total_instances);
+    }
+
+    #[test]
+    fn no_counts_omits_the_fields_from_the_json() {
+        let store = MemoryStore::default();
+        let idx = build_agent_index_with(
+            &store,
+            &AgentIndexOptions {
+                exclude_core_types: false,
+                no_counts: true,
+            },
+        )
+        .unwrap();
+        assert!(idx.total_instances.is_none() && idx.records.is_none() && idx.notes.is_none());
+        let json = serde_json::to_value(&idx).unwrap();
+        for k in ["totalInstances", "records", "notes"] {
+            assert!(json.get(k).is_none(), "{k} must be absent");
+        }
     }
 
     #[test]
@@ -421,7 +524,7 @@ mod tests {
         let idx = result.unwrap();
         assert_eq!(idx.repository_id.as_deref(), Some("agent-index-test"));
         assert_eq!(idx.title.as_deref(), Some("Agent Index Test"));
-        assert_eq!(idx.total_instances, 0);
+        assert_eq!(idx.total_instances, Some(0));
     }
 
     // --- depth-0 boundary (srs-rust#1114) ---
