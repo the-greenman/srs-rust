@@ -687,6 +687,17 @@ pub fn delete_containers_with_records(
     container_ids: &[String],
 ) -> Result<ContainerDeletePlan, RepositoryError> {
     let plan = container_delete_plan(store, container_ids)?;
+    // srs-rust#1757: the pointers go with the container, so a member they name must not block
+    // its own deletion (RFC-043 [R7] refuses to remove a pointed-at entry). Clear them on the
+    // containers being deleted first; a retry after a part-way failure plans again.
+    for id in &plan.container_ids {
+        let mut container = store.load_container_unchecked(id)?;
+        if container.identity_instance_id.is_some() || container.anchor_instance_id.is_some() {
+            container.identity_instance_id = None;
+            container.anchor_instance_id = None;
+            store.save_container_unchecked(&container)?;
+        }
+    }
     for id in &plan.instance_ids {
         match store.find_instance(id)?.map(|r| r.tier) {
             Some(0) => {
@@ -2277,6 +2288,22 @@ mod tests {
             matches!(err, RepositoryError::ContainerRootDelete { .. }),
             "{err:?}"
         );
+    }
+
+    #[test]
+    fn delete_with_records_deletes_a_container_whose_identity_pointer_names_a_member() {
+        // srs-rust#1757: the pointer goes with the container, so it must not block the
+        // deletion of the member it names.
+        let (store, [only, ..]) = delete_plan_fixture();
+        let page = "c1000000-0000-4000-8000-00000000000a";
+        let mut c = get_container(&store, page).unwrap();
+        c.identity_instance_id = Some(only.to_string());
+        c.anchor_instance_id = Some(only.to_string());
+        store.save_container(&c).unwrap();
+        let plan = delete_containers_with_records(&store, &[page.to_string()]).unwrap();
+        assert_eq!(plan.instance_ids, [only]);
+        assert!(store.find_instance(only).unwrap().is_none(), "deleted");
+        assert!(get_container(&store, page).is_err(), "container deleted");
     }
 
     #[test]
