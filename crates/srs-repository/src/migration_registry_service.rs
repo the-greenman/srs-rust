@@ -900,6 +900,13 @@ fn refuse_newer_corpus(store: &dyn RepositoryStore) -> Result<(), RepositoryErro
     }
 }
 
+/// What an apply of an already-applied entry reports (RFC-051 [R13]).
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AlreadyAppliedPayload {
+    already_applied: bool,
+}
+
 pub fn apply_migration(
     store: &dyn RepositoryStore,
     id: &str,
@@ -918,14 +925,23 @@ pub fn apply_migration(
     // cannot load is, as in `apply_revision_ladder`, one that still needs migrating.
     match (m.status_fn)(store) {
         Ok(MigrationStatus::Needed) => {}
-        Ok(status) => {
-            let state = match status {
-                MigrationStatus::AlreadyApplied => "already applied",
-                _ => "not applicable",
-            };
+        // An applied entry is idempotent (RFC-051 [R13], one rule for every entry): ok,
+        // `alreadyApplied`, nothing written, the stamp untouched.
+        Ok(MigrationStatus::AlreadyApplied) => {
+            return Ok(MigrationApplyResult {
+                id: id.to_string(),
+                payload: serde_json::to_value(AlreadyAppliedPayload {
+                    already_applied: true,
+                })
+                .map_err(|e| RepositoryError::InvalidInput {
+                    message: e.to_string(),
+                })?,
+            });
+        }
+        Ok(_) => {
             return Err(RepositoryError::InvalidInput {
                 message: format!(
-                    "migration '{id}' is {state} to this repository; refusing to apply it"
+                    "migration '{id}' is not applicable to this repository; refusing to apply it"
                 ),
             });
         }
@@ -1220,7 +1236,7 @@ mod tests {
     }
 
     #[test]
-    fn field_type_migration_stamps_the_manifest_and_a_rerun_is_refused() {
+    fn field_type_migration_stamps_the_manifest_and_a_rerun_is_already_applied() {
         use crate::field_type_migration_service::{data_model_revision, FIELD_TYPE_REVISION};
         let store = make_store_with_container_no_identity();
         assert_eq!(data_model_revision(&store).unwrap(), 0);
@@ -1234,9 +1250,9 @@ mod tests {
             MigrationStatus::AlreadyApplied
         );
 
-        // Re-running is refused (srs-rust#1744) and changes nothing.
-        let err = apply_migration(&store, "field-type").unwrap_err();
-        assert_eq!(err.code(), "invalid-input");
+        // Re-running is ok, reports alreadyApplied and changes nothing (RFC-051 [R13]).
+        let again = apply_migration(&store, "field-type").unwrap();
+        assert_eq!(again.payload["alreadyApplied"], true);
         assert_eq!(data_model_revision(&store).unwrap(), FIELD_TYPE_REVISION);
     }
 
@@ -1581,8 +1597,17 @@ mod tests {
             CURRENT_DATA_MODEL_REVISION
         );
         for id in ["rfc043-container-entries", "tier1-removal"] {
-            let err = apply_migration(&store, id).unwrap_err();
-            assert_eq!(err.code(), "invalid-input", "{id}: {err}");
+            let status = status_of(&store, id);
+            match apply_migration(&store, id) {
+                Ok(r) => {
+                    assert_eq!(status, MigrationStatus::AlreadyApplied, "{id}");
+                    assert_eq!(r.payload["alreadyApplied"], true, "{id}");
+                }
+                Err(err) => {
+                    assert_eq!(status, MigrationStatus::NotApplicable, "{id}");
+                    assert_eq!(err.code(), "invalid-input", "{id}: {err}");
+                }
+            }
             assert_eq!(
                 data_model_revision(&store).unwrap(),
                 CURRENT_DATA_MODEL_REVISION,

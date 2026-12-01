@@ -9318,11 +9318,14 @@ fn repo_apply_migration_field_type_rewrites_a_legacy_field_end_to_end() {
 
     // Idempotent: a second run leaves the bytes untouched.
     let bytes = std::fs::read(repo.join("package/fields/legacy_status.json")).unwrap();
-    // srs-rust#1744: the registry refuses an entry that is already applied.
+    // RFC-051 [R13]: an already-applied entry is ok and reports alreadyApplied.
     let (_status, again) =
         run_srs_any_status_in_dir(repo, &["repo", "apply-migration", "--id", "field-type"]);
-    assert_eq!(again["ok"], false, "re-apply must be refused: {again:?}");
-    assert_eq!(again["errors"][0]["code"], "invalid-input", "{again:?}");
+    assert_eq!(again["ok"], true, "re-apply must be ok: {again:?}");
+    assert_eq!(
+        again["payload"]["payload"]["alreadyApplied"], true,
+        "{again:?}"
+    );
     assert_eq!(
         bytes,
         std::fs::read(repo.join("package/fields/legacy_status.json")).unwrap(),
@@ -9332,8 +9335,8 @@ fn repo_apply_migration_field_type_rewrites_a_legacy_field_end_to_end() {
 
 #[test]
 fn repo_apply_migration_repo_upgrade_canonical_repo() {
-    // srs-rust#1744: a canonical repository has nothing to upgrade, so the entry is
-    // already applied and apply refuses it instead of writing anyway.
+    // A canonical repository has nothing to upgrade, so the entry is already applied
+    // and apply reports that instead of writing (RFC-051 [R13]).
     let temp = create_temp_repo();
     let repo_str = temp.path().to_str().unwrap().to_string();
     let (_status, result) = run_srs_any_status_in_dir(
@@ -9348,8 +9351,11 @@ fn repo_apply_migration_repo_upgrade_canonical_repo() {
         ],
     );
 
-    assert_eq!(result["ok"], false, "expected refusal: {result:?}");
-    assert_eq!(result["errors"][0]["code"], "invalid-input", "{result:?}");
+    assert_eq!(result["ok"], true, "expected ok: {result:?}");
+    assert_eq!(
+        result["payload"]["payload"]["alreadyApplied"], true,
+        "{result:?}"
+    );
 }
 
 #[test]

@@ -121,10 +121,10 @@ fn apply_migration_repo_upgrade_on_canonical_repo() {
     let store =
         srs_repository::srsj::open_srsj_for_migration(&minimal_srsj()).expect("fixture must load");
 
-    // srs-rust#1744: nothing to upgrade, so the entry is not `needed` and apply refuses it.
-    let err = migration_registry_service::apply_migration(&store, "repo-upgrade")
-        .expect_err("apply_migration must refuse an entry that is not needed");
-    assert_eq!(err.code(), "invalid-input");
+    // Nothing to upgrade: the entry is already applied, so apply is ok and says so (RFC-051 [R13]).
+    let r = migration_registry_service::apply_migration(&store, "repo-upgrade")
+        .expect("an already-applied entry reports alreadyApplied");
+    assert_eq!(r.payload["alreadyApplied"], true);
 }
 
 #[test]
