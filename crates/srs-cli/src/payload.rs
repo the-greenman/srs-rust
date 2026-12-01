@@ -34,6 +34,7 @@ use srs_core::types::{
     view::{Composition, View},
     vocabulary::Vocabulary,
 };
+use srs_repository::navigation_outline_service::{NavigationCoverage, RepositoryOutline};
 use srs_repository::render_service as svc_render;
 use srs_repository::{
     agent_index_service::AgentIndex,
@@ -2326,6 +2327,17 @@ pub struct MigratePacketPayload(#[schemars(with = "serde_json::Value")] pub Migr
 pub struct RepoNavigationPayload {
     #[schemars(with = "serde_json::Value")]
     pub navigation: RepositoryNavigation,
+    /// `--format text`: the container-order outline (srs-rust#1490), with its indented `text`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(with = "Option<serde_json::Value>")]
+    pub outline: Option<RepositoryOutline>,
+    /// `--coverage`: containers with no path from the root and instances in no container.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(with = "Option<serde_json::Value>")]
+    pub coverage: Option<NavigationCoverage>,
+    /// `--coverage` as indented text, for the text format.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub coverage_text: Option<String>,
 }
 
 #[derive(Debug, Serialize, JsonSchema)]

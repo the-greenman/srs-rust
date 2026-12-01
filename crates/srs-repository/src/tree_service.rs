@@ -127,6 +127,27 @@ fn build_node_headers(
     Ok(headers)
 }
 
+/// The tree a reader meets first (srs-rust#1490). With no explicit roots and no container scope,
+/// it starts from the root container's navigation sections (the areas), bounded to the roots
+/// unless a depth is given, instead of every record that no edge targets. A repository whose
+/// root container lists no sections falls back to [`build_tree`] as given. Explicit roots, a
+/// container scope or a non-default relation type are untouched: pass `default_relation: false`.
+pub fn build_navigation_tree(
+    store: &dyn RepositoryStore,
+    mut options: TreeOptions,
+    default_relation: bool,
+) -> Result<TreeResult, RepositoryError> {
+    if default_relation && options.root_ids.is_none() && options.container_id.is_none() {
+        let nav =
+            crate::repository_navigation_service::repository_navigation_with_depth(store, Some(0))?;
+        if !nav.sections.is_empty() {
+            options.root_ids = Some(nav.sections.into_iter().map(|s| s.instance_id).collect());
+            options.max_depth.get_or_insert(0);
+        }
+    }
+    build_tree(store, options)
+}
+
 pub fn build_tree(
     store: &dyn RepositoryStore,
     options: TreeOptions,

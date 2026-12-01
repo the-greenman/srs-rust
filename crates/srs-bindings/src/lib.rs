@@ -22,6 +22,7 @@ use srs_repository::governance_scaffold_service::{self, CreateGovernanceReposito
 use srs_repository::manifest_service;
 use srs_repository::migrate_identity_service;
 use srs_repository::migration_registry_service;
+use srs_repository::navigation_outline_service;
 use srs_repository::package_bundle;
 use srs_repository::package_dependency_service;
 use srs_repository::package_install_service;
@@ -1938,6 +1939,24 @@ impl SrsRepository {
     pub fn repository_navigation(&self) -> Result<JsValue, JsValue> {
         let result = repository_navigation_service::repository_navigation(&self.store)
             .map_err(|e| js_err(&e))?;
+        to_js(&result)
+    }
+
+    /// The readable outline of the repository from its root container, in container order, with
+    /// member counts (srs-rust#1490). `depth` is how many levels of sections to list (omitted: 2).
+    /// Returns `{ rootContainerId, title, depth, sections, text }`; the same service as
+    /// `srs repo navigation --format text`.
+    pub fn repository_outline(&self, depth: Option<u32>) -> Result<JsValue, JsValue> {
+        let result = navigation_outline_service::repository_outline(&self.store, depth)
+            .map_err(|e| js_err(&e))?;
+        to_js(&result)
+    }
+
+    /// What the outline does not reach: containers with no path from the root container and
+    /// instances in no container (srs-rust#1490). Equivalent to `srs repo navigation --coverage`.
+    pub fn navigation_coverage(&self) -> Result<JsValue, JsValue> {
+        let result =
+            navigation_outline_service::navigation_coverage(&self.store).map_err(|e| js_err(&e))?;
         to_js(&result)
     }
 

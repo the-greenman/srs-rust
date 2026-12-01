@@ -1409,4 +1409,78 @@ mod tests {
             "depth 1 stops one level below the section"
         );
     }
+
+    // srs-rust#1490: the outline follows the container's entry order (a300 sits before a200,
+    // against instance-id order), counts members, and lists only sections below the root.
+    #[test]
+    fn outline_follows_entry_order_with_member_counts() {
+        let store = nav_store();
+        let outline = crate::navigation_outline_service::repository_outline(&store, None).unwrap();
+        let labels: Vec<&str> = outline
+            .sections
+            .iter()
+            .map(|n| n.display_label.as_str())
+            .collect();
+        assert_eq!(labels, vec!["Decision Log", "Articles"]);
+        assert!(outline.sections.iter().all(|n| n.member_count == 1));
+        assert!(outline.sections.iter().all(|n| n.children.is_empty()));
+        assert_eq!(
+            outline.text,
+            "Example Governance\n  Decision Log (1)\n  Articles (1)\n"
+        );
+    }
+
+    #[test]
+    fn outline_depth_zero_lists_no_sections() {
+        let store = nav_store();
+        let outline =
+            crate::navigation_outline_service::repository_outline(&store, Some(0)).unwrap();
+        assert!(outline.sections.is_empty());
+    }
+
+    #[test]
+    fn coverage_reports_unreachable_containers_and_unplaced_instances() {
+        let store = nav_store();
+        let store = add_record(
+            store,
+            record(
+                "00000000-0000-4000-8000-00000000a400",
+                "Loose",
+                "2026-01-04T00:00:00Z",
+            ),
+            "records/loose.json",
+        );
+        container_service::create_container(
+            &store,
+            Container {
+                container_id: "00000000-0000-4000-8000-00000000d000".to_string(),
+                title: "Working folder".to_string(),
+                namespace: None,
+                name: None,
+                description: None,
+                container_type: None,
+                identity_instance_id: None,
+                member_instance_ids: Some(srs_core::types::container::entries(vec![
+                    "00000000-0000-4000-8000-00000000a400".to_string(),
+                ])),
+                child_container_ids: None,
+                anchor_instance_id: None,
+                tags: None,
+                created_at: None,
+                updated_at: None,
+                meta: None,
+                extra: std::collections::BTreeMap::new(),
+            },
+        )
+        .unwrap();
+        let cov = crate::navigation_outline_service::navigation_coverage(&store).unwrap();
+        assert_eq!(cov.unreachable_containers.len(), 1);
+        assert_eq!(
+            cov.unreachable_containers[0].container_id,
+            "00000000-0000-4000-8000-00000000d000"
+        );
+        assert_eq!(cov.instance_count, 4);
+        assert_eq!(cov.reachable_instance_count, 3);
+        assert!(cov.unplaced_instance_ids.is_empty());
+    }
 }

@@ -6,6 +6,19 @@
     "navigation"
   ],
   "properties": {
-    "navigation": true
+    "coverage": {
+      "description": "`--coverage`: containers with no path from the root and instances in no container."
+    },
+    "coverageText": {
+      "description": "`--coverage` as indented text, for the text format.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "navigation": true,
+    "outline": {
+      "description": "`--format text`: the container-order outline (srs-rust#1490), with its indented `text`."
+    }
   }
 }
