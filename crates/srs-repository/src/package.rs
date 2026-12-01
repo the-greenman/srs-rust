@@ -153,7 +153,7 @@ impl Package {
         Ok(assignments
             .into_iter()
             .map(|fa| {
-                let field = self.fields.iter().find(|f| f.id == fa.field_id);
+                let field = self.resolve_field(&fa.field_id);
                 srs_core::validation::value_shape::EffectiveField {
                     field_id: fa.field_id,
                     name: field.map(|f| f.name.clone()).unwrap_or_default(),
@@ -184,8 +184,14 @@ impl Package {
     }
 
     /// Resolve a field by its ID.
+    ///
+    /// A bare id (LINEAGE) names the definition, not a version, so the highest installed
+    /// version wins whatever the load order (I-155, srs-rust#1660).
     pub fn resolve_field(&self, field_id: &str) -> Option<&Field> {
-        self.fields.iter().find(|f| f.id == field_id)
+        self.fields
+            .iter()
+            .filter(|f| f.id == field_id)
+            .max_by_key(|f| f.version)
     }
 
     /// Find a field by its name.
@@ -444,14 +450,20 @@ impl Package {
         Ok(chain.iter().find_map(|rt| rt.identity_field_id.clone()))
     }
 
-    /// Resolve a Vocabulary by its UUID id.
+    /// Resolve a Vocabulary by its UUID id; the highest installed version wins (I-155).
     pub fn resolve_vocabulary(&self, id: &str) -> Option<&Vocabulary> {
-        self.vocabularies.iter().find(|v| v.id == id)
+        self.vocabularies
+            .iter()
+            .filter(|v| v.id == id)
+            .max_by_key(|v| v.version)
     }
 
-    /// Resolve a Lifecycle by its UUID id.
+    /// Resolve a Lifecycle by its UUID id; the highest installed version wins (I-155).
     pub fn resolve_lifecycle(&self, id: &str) -> Option<&Lifecycle> {
-        self.lifecycles.iter().find(|lc| lc.id == id)
+        self.lifecycles
+            .iter()
+            .filter(|lc| lc.id == id)
+            .max_by_key(|lc| lc.version)
     }
 
     /// Resolve a Lifecycle by namespace and name.
@@ -534,7 +546,7 @@ impl srs_core::validation::value_shape::RangeResolver for Package {
     /// `mode: open` vocabulary admits unlisted values (and is what
     /// `vocabulary promote` pre-flights), so it constrains nothing here.
     fn vocabulary_term_keys(&self, vocabulary_id: &str) -> Option<Vec<String>> {
-        let vocab = self.vocabularies.iter().find(|v| v.id == vocabulary_id)?;
+        let vocab = self.resolve_vocabulary(vocabulary_id)?;
         if !matches!(
             vocab.mode,
             srs_core::types::vocabulary::VocabularyMode::Closed
@@ -1915,6 +1927,87 @@ mod tests {
         assert_eq!(eff.initial_state, "draft");
         assert_eq!(eff.states.len(), 2);
         assert_eq!(eff.transitions.len(), 1);
+    }
+
+    #[test]
+    fn bare_id_lookups_pick_highest_version_in_either_order() {
+        // I-155 (srs-rust#1660): load order never decides.
+        for reversed in [false, true] {
+            let mut fields = vec![
+                Field::new(
+                    "f1",
+                    "com.test",
+                    "one",
+                    srs_core::types::field_type::FieldType::string(),
+                ),
+                Field::new(
+                    "f1",
+                    "com.test",
+                    "one",
+                    srs_core::types::field_type::FieldType::markdown(),
+                ),
+            ];
+            fields[1].version = 2;
+            let mut lcs = vec![];
+            for (v, n) in [(1u32, 2usize), (2, 3)] {
+                let mut states = make_lc_states();
+                while states.len() < n {
+                    let mut s = states[0].clone();
+                    s.key = format!("extra{}", states.len());
+                    s.id = None;
+                    states.push(s);
+                }
+                lcs.push(srs_core::types::lifecycle::Lifecycle {
+                    schema: None,
+                    tags: None,
+                    id: "lc-multi".to_string(),
+                    version: v,
+                    namespace: "com.test".to_string(),
+                    name: "multi".to_string(),
+                    states,
+                    transitions: make_lc_transitions(),
+                    initial_state: "draft".to_string(),
+                    extends_lifecycle_id: None,
+                    extends_lifecycle_version: None,
+                    description: None,
+                    created_at: "2026-01-01T00:00:00Z".to_string(),
+                });
+            }
+            let mut pkg = make_minimal_package(vec![]);
+            let mut v1 = srs_core::types::vocabulary::Vocabulary {
+                schema: None,
+                tags: None,
+                id: "vocab-multi".to_string(),
+                version: 1,
+                namespace: "com.test".to_string(),
+                name: "multi".to_string(),
+                mode: srs_core::types::vocabulary::VocabularyMode::Closed,
+                terms: vec![],
+                extends_vocabulary_id: None,
+                extends_vocabulary_version: None,
+                promotion_window: None,
+                description: None,
+                created_at: "2026-01-01T00:00:00Z".to_string(),
+            };
+            let mut v2 = v1.clone();
+            v2.version = 2;
+            v1.description = Some("v1".into());
+            v2.description = Some("v2".into());
+            let mut vocabs = vec![v1, v2];
+            if reversed {
+                fields.reverse();
+                lcs.reverse();
+                vocabs.reverse();
+            }
+            pkg.fields = fields;
+            pkg.lifecycles = lcs;
+            pkg.vocabularies = vocabs;
+            assert_eq!(pkg.resolve_field("f1").unwrap().version, 2);
+            assert_eq!(pkg.resolve_vocabulary("vocab-multi").unwrap().version, 2);
+            let lc = pkg.resolve_lifecycle("lc-multi").unwrap();
+            assert_eq!(lc.version, 2);
+            assert_eq!(lc.states.len(), 3);
+        }
     }
 
     #[test]
