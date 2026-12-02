@@ -1603,6 +1603,137 @@ mod write_guard {
         assert_eq!(members, vec![first, other, filed]);
     }
 
+    /// srs-rust#1721: a guarded parent whose child closure holds an add-only
+    /// container (the essay's comments) and a plain child (its draft).
+    fn parent_with_add_only_child(d: &mut D) -> (String, String, String, String, String) {
+        let ty = "com.example.surface/para2";
+        let make = |d: &mut D, title: &str, children: Value| {
+            let c = tool(
+                d,
+                "container_create",
+                json!({ "title": title, "childContainerIds": children }),
+            );
+            c["result"]["structuredContent"]["containerId"]
+                .as_str()
+                .unwrap()
+                .to_string()
+        };
+        let comments = make(d, "Comments", json!([]));
+        let draft = make(d, "Draft", json!([]));
+        let parent = make(d, "Essay", json!([comments, draft]));
+        let in_comments = create(d, ty, json!({ "body": "c" }), Some(&comments));
+        let in_draft = create(d, ty, json!({ "body": "d" }), Some(&draft));
+        (parent, comments, draft, in_comments, in_draft)
+    }
+
+    #[test]
+    fn add_only_child_of_a_guarded_container_stays_open_to_adds() {
+        let (_dir, mut d) = guarded();
+        let ty = "com.example.surface/para2";
+        let (parent, comments, _draft, in_comments, _) = parent_with_add_only_child(&mut d);
+        guard(
+            &mut d,
+            json!({ "containerIds": [parent], "addOnlyContainerIds": [comments] }),
+        );
+        // Filing into the add-only child is allowed, by create and by member_add.
+        let filed = create(&mut d, ty, json!({ "body": "new" }), Some(&comments));
+        let other = create(&mut d, ty, json!({ "body": "o" }), None);
+        assert_ok(
+            &mut d,
+            "container_member_add",
+            json!({ "containerId": comments, "instanceId": other }),
+        );
+        // Its members stay writable, as in any add-only container.
+        assert_ok(
+            &mut d,
+            "record_update",
+            json!({ "instanceId": filed, "fieldValues": { "body": "edited" } }),
+        );
+        assert_ok(
+            &mut d,
+            "record_update",
+            json!({ "instanceId": in_comments, "fieldValues": { "body": "edited" } }),
+        );
+    }
+
+    #[test]
+    fn add_only_child_of_a_guarded_container_refuses_everything_but_adds() {
+        let (_dir, mut d) = guarded();
+        let (parent, comments, _draft, in_comments, _) = parent_with_add_only_child(&mut d);
+        guard(
+            &mut d,
+            json!({ "containerIds": [parent], "addOnlyContainerIds": [comments] }),
+        );
+        assert_rejected(
+            &mut d,
+            "container_member_remove",
+            json!({ "containerId": comments, "instanceId": in_comments }),
+        );
+        assert_rejected(
+            &mut d,
+            "container_member_move",
+            json!({ "containerId": comments, "instanceId": in_comments, "position": 0 }),
+        );
+        assert_rejected(
+            &mut d,
+            "container_update",
+            json!({ "containerId": comments, "patch": { "title": "x" } }),
+        );
+    }
+
+    #[test]
+    fn guarded_parent_and_its_other_children_stay_protected() {
+        let (_dir, mut d) = guarded();
+        let ty = "com.example.surface/para2";
+        let (parent, comments, draft, _, in_draft) = parent_with_add_only_child(&mut d);
+        guard(
+            &mut d,
+            json!({ "containerIds": [parent], "addOnlyContainerIds": [comments] }),
+        );
+        let outside = create(&mut d, ty, json!({ "body": "o" }), None);
+        for c in [&parent, &draft] {
+            assert_rejected(
+                &mut d,
+                "container_member_add",
+                json!({ "containerId": c, "instanceId": outside }),
+            );
+            assert_rejected(
+                &mut d,
+                "record_create",
+                json!({ "type": ty, "fieldValues": { "body": "x" }, "containerId": c }),
+            );
+        }
+        assert_rejected(
+            &mut d,
+            "record_update",
+            json!({ "instanceId": in_draft, "fieldValues": { "body": "x" } }),
+        );
+    }
+
+    #[test]
+    fn container_in_both_lists_stays_fully_protected() {
+        let (_dir, mut d) = guarded();
+        let ty = "com.example.surface/para2";
+        let (parent, comments, _draft, in_comments, _) = parent_with_add_only_child(&mut d);
+        guard(
+            &mut d,
+            json!({
+                "containerIds": [parent, comments],
+                "addOnlyContainerIds": [comments]
+            }),
+        );
+        assert_rejected(
+            &mut d,
+            "record_create",
+            json!({ "type": ty, "fieldValues": { "body": "x" }, "containerId": comments }),
+        );
+        assert_rejected(
+            &mut d,
+            "record_update",
+            json!({ "instanceId": in_comments, "fieldValues": { "body": "x" } }),
+        );
+    }
+
     #[test]
     fn child_containers_of_a_guarded_container_are_guarded() {
         let (_dir, mut d) = guarded();
