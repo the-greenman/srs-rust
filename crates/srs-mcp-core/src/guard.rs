@@ -18,14 +18,18 @@ use srs_repository::{record_store, store::RepositoryStore};
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct WriteGuard {
-    /// Guarded containers: the container itself and every member at write time.
+    /// Guarded containers: the container itself and every member at write time,
+    /// and its `childContainerIds` closure, except an add-only container in
+    /// that closure (with its own closure), which stays open to adds.
     #[serde(default)]
     pub container_ids: Vec<String>,
     /// Add-only containers (srs-rust#1324), with their `childContainerIds`
     /// closure: the session may add members (`container_member_add`, or a
     /// create/graduate filed into them) and nothing else. Remove, move,
     /// repair, fork (which swaps the fork in for the original) and replacing the container are rejected. The members stay
-    /// writable; a container also in `containerIds` is fully protected.
+    /// writable. Inside a protected closure an add-only container is exempt from
+    /// the protection (srs-rust#1721); a container named directly in both lists
+    /// is fully protected.
     #[serde(default)]
     pub add_only_container_ids: Vec<String>,
     /// Individually guarded records.
@@ -51,14 +55,27 @@ impl WriteGuard {
         format!("Rejected by the session write guard: {what}")
     }
 
-    /// Guarded containers plus their `childContainerIds` closure. A container
-    /// that cannot be loaded fails closed: `Err` rejects the write.
+    /// Guarded containers plus their `childContainerIds` closure, except that
+    /// the walk stops at an add-only container (srs-rust#1721): it and its own
+    /// closure stay open to adds, so a protected essay can declare its comments
+    /// container as a child and still export whole. A container named directly
+    /// in `containerIds` is never pruned. A container that cannot be loaded
+    /// fails closed: `Err` rejects the write.
     fn guarded_containers(&self, store: &dyn RepositoryStore) -> Result<Vec<String>, String> {
-        let mut all = Vec::new();
-        for c in &self.container_ids {
-            let closure = container_service::container_closure(store, c)
-                .map_err(|e| self.deny(&format!("cannot resolve guarded container '{c}': {e}")))?;
-            all.extend(closure);
+        let mut all: Vec<String> = Vec::new();
+        let mut stack: Vec<String> = self.container_ids.clone();
+        while let Some(id) = stack.pop() {
+            if all.contains(&id) {
+                continue;
+            }
+            if self.add_only_container_ids.contains(&id) && !self.container_ids.contains(&id) {
+                continue;
+            }
+            let c = store
+                .load_container(&id)
+                .map_err(|e| self.deny(&format!("cannot resolve guarded container '{id}': {e}")))?;
+            stack.extend(c.child_container_ids.into_iter().flatten());
+            all.push(id);
         }
         Ok(all)
     }
@@ -82,10 +99,13 @@ impl WriteGuard {
         if self.instance_ids.iter().any(|i| i == id) {
             return Ok(true);
         }
-        for c in &self.container_ids {
-            let members = container_service::list_members(store, c)
+        // Direct members of the guarded containers only: the members of an
+        // add-only child stay writable.
+        for c in self.guarded_containers(store)? {
+            let container = store
+                .load_container(&c)
                 .map_err(|e| self.deny(&format!("cannot resolve guarded container '{c}': {e}")))?;
-            if members.iter().any(|m| m == id) {
+            if container.member_ids().iter().any(|m| m == id) {
                 return Ok(true);
             }
         }

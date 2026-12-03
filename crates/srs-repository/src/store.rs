@@ -2397,6 +2397,8 @@ impl RepositoryStore for FileStore {
         let manifest = self.load_manifest()?;
         let pkg_refs = crate::manifest::resolve_package_refs(&manifest);
         if !pkg_refs.is_empty() {
+            // Fields are keyed by (id, version) like types: a field update installs the new version
+            // beside the old one, and both must load (srs-rust#1756).
             let mut field_sources: HashMap<(String, u32), PathBuf> = HashMap::new();
             let mut type_sources: HashMap<(String, u32), PathBuf> = HashMap::new();
             // Views, Compositions and Themes are keyed by (id, version), as types and vocabularies
@@ -2471,9 +2473,8 @@ impl RepositoryStore for FileStore {
                 ) = load_package_from_dir(self.vfs(), rel_path, &self.repo_root, &mut rt_by_type)?;
 
                 for field in sub_fields {
-                    // Keyed by (id, version): versions of one Field coexist (I-155).
-                    if let Some(first_path) = field_sources.get(&(field.id.clone(), field.version))
-                    {
+                    let key = (field.id.clone(), field.version);
+                    if let Some(first_path) = field_sources.get(&key) {
                         let existing = fields
                             .iter()
                             .find(|f| f.id == field.id && f.version == field.version)
@@ -2488,7 +2489,7 @@ impl RepositoryStore for FileStore {
                             });
                         }
                     } else {
-                        field_sources.insert((field.id.clone(), field.version), sub_dir.clone());
+                        field_sources.insert(key, sub_dir.clone());
                         fields.push(field);
                     }
                 }
@@ -2620,10 +2621,7 @@ impl RepositoryStore for FileStore {
                 }
                 for lc in sub_lifecycles {
                     // First occurrence wins (same policy as other definition kinds).
-                    if !lifecycles
-                        .iter()
-                        .any(|existing| existing.id == lc.id && existing.version == lc.version)
-                    {
+                    if !lifecycles.iter().any(|existing| existing.id == lc.id) {
                         lifecycles.push(lc);
                     }
                 }
