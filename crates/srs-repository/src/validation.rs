@@ -2738,7 +2738,7 @@ fn validate_vocabulary_invariants(
     // forgotten arm.
     for field in &pkg.fields {
         if let Some(ref_id) = &field.field_type.vocabulary_ref {
-            match pkg.vocabularies.iter().find(|v| &v.id == ref_id) {
+            match pkg.resolve_vocabulary(ref_id) {
                 None => {
                     diagnostics.push(ValidationDiagnostic {
  code: None,
