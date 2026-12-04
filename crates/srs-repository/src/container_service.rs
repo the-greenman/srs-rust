@@ -974,9 +974,11 @@ pub fn container_closure(
     store: &dyn RepositoryStore,
     container_id: &str,
 ) -> Result<Vec<String>, RepositoryError> {
-    container_closure_from_roots(store, std::slice::from_ref(&container_id.to_string()), |_| {
-        false
-    })
+    container_closure_from_roots(
+        store,
+        std::slice::from_ref(&container_id.to_string()),
+        |_| false,
+    )
 }
 
 /// Every `roots` id plus every container reachable through `childContainerIds`,
@@ -2186,12 +2188,11 @@ mod tests {
         create_container(&store, a).unwrap();
         create_container(&store, minimal_container(root_b, "Root B")).unwrap();
 
-        let closure = container_closure_from_roots(
-            &store,
-            &[root_a.to_string(), root_b.to_string()],
-            |id| id == excluded,
-        )
-        .unwrap();
+        let closure =
+            container_closure_from_roots(&store, &[root_a.to_string(), root_b.to_string()], |id| {
+                id == excluded
+            })
+            .unwrap();
 
         assert!(closure.contains(&root_a.to_string()));
         assert!(closure.contains(&root_b.to_string()));
