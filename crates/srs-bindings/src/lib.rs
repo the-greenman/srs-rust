@@ -2260,7 +2260,8 @@ impl SrsRepository {
     /// Remove the `attaches` link between a record and a source document; the file stays.
     ///
     /// `input_json` is `{"instanceId":"<uuid>","documentId":"<uuid>"}`.
-    /// Returns `{"instanceId","documentId","refsRemoved"}` as a JS value.
+    /// Returns `{"instanceId","documentId","refsRemoved","alreadyUnlinked"}` as a JS value.
+    /// Unlinking a not-linked pair is a no-op reporting `alreadyUnlinked: true`.
     pub fn unlink_attachment(&self, input_json: &str) -> Result<JsValue, JsValue> {
         let input: LinkAttachmentBindingInput = serde_json::from_str(input_json)
             .map_err(|e| js_invalid_input(format!("invalid input: {e}")))?;
