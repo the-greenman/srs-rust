@@ -464,15 +464,18 @@ pub struct UnlinkAttachmentInput {
 pub struct UnlinkAttachmentResult {
     pub instance_id: String,
     pub document_id: String,
-    /// Number of `attaches` refs removed from the record (always at least 1).
+    /// Number of `attaches` refs removed from the record (0 when `already_unlinked`).
     pub refs_removed: usize,
+    /// True when the pair was not linked: nothing was written (a safe retry).
+    pub already_unlinked: bool,
 }
 
 /// Remove the `sourceRole: attaches` ref to `document_id` from one record or note,
 /// leaving the file and its sidecar in place (the inverse of [`link_attachment`]).
 ///
-/// `InstanceNotFound` if the instance is absent; `InvalidInput` if it carries no
-/// such link.
+/// `InstanceNotFound` if the instance is absent; `InvalidInput` if the document is
+/// unknown. A known document the record does not link is a no-op: `Ok`, nothing written,
+/// `already_unlinked: true`, so retrying after a lost response is safe.
 pub fn unlink_attachment(
     store: &dyn RepositoryStore,
     input: UnlinkAttachmentInput,
@@ -485,17 +488,26 @@ pub fn unlink_attachment(
         false,
     )?;
     if refs_removed == 0 {
-        return Err(RepositoryError::InvalidInput {
-            message: format!(
-                "document '{}' is not linked to '{}'",
-                input.document_id, input.instance_id
-            ),
-        });
+        let manifest = store.load_manifest()?;
+        let base = manifest
+            .source_documents_path
+            .as_deref()
+            .unwrap_or("source-documents");
+        let resolved = resolve_source_documents(store, base)?;
+        if !resolved.iter().any(|e| e.document_id == input.document_id) {
+            return Err(RepositoryError::InvalidInput {
+                message: format!(
+                    "document '{}' not found in source-document index",
+                    input.document_id
+                ),
+            });
+        }
     }
     Ok(UnlinkAttachmentResult {
         instance_id: input.instance_id,
         document_id: input.document_id,
         refs_removed,
+        already_unlinked: refs_removed == 0,
     })
 }
 
@@ -1819,15 +1831,29 @@ mod tests {
             .entries
             .iter()
             .any(|e| e.document_id.as_deref() == Some(doc_id)));
-        // Not linked any more: InvalidInput. Unknown instance: InstanceNotFound.
+        assert!(!r.already_unlinked);
+        // Not linked any more: a no-op. Unknown instance: InstanceNotFound.
         let again = unlink_attachment(
             &store,
             UnlinkAttachmentInput {
                 instance_id: record_id.to_string(),
                 document_id: doc_id.to_string(),
             },
+        )
+        .unwrap();
+        assert!(again.already_unlinked);
+        assert_eq!(again.refs_removed, 0);
+        let unknown_doc = unlink_attachment(
+            &store,
+            UnlinkAttachmentInput {
+                instance_id: record_id.to_string(),
+                document_id: "no-such-doc".to_string(),
+            },
         );
-        assert!(matches!(again, Err(RepositoryError::InvalidInput { .. })));
+        assert!(matches!(
+            unknown_doc,
+            Err(RepositoryError::InvalidInput { .. })
+        ));
         let missing = unlink_attachment(
             &store,
             UnlinkAttachmentInput {
