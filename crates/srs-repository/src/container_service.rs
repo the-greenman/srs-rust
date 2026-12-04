@@ -974,10 +974,24 @@ pub fn container_closure(
     store: &dyn RepositoryStore,
     container_id: &str,
 ) -> Result<Vec<String>, RepositoryError> {
+    container_closure_from_roots(store, std::slice::from_ref(&container_id.to_string()), |_| {
+        false
+    })
+}
+
+/// Every `roots` id plus every container reachable through `childContainerIds`,
+/// except that a container for which `excluded` is true is left out of the
+/// result and its own children are never walked (srs-rust#1721's add-only
+/// pruning: an excluded container and its closure stay out of the guard).
+pub fn container_closure_from_roots(
+    store: &dyn RepositoryStore,
+    roots: &[String],
+    excluded: impl Fn(&str) -> bool,
+) -> Result<Vec<String>, RepositoryError> {
     let mut out: Vec<String> = Vec::new();
-    let mut stack = vec![container_id.to_string()];
+    let mut stack: Vec<String> = roots.to_vec();
     while let Some(id) = stack.pop() {
-        if out.contains(&id) {
+        if out.contains(&id) || excluded(&id) {
             continue;
         }
         let c = store.load_container(&id)?;
@@ -2151,6 +2165,48 @@ mod tests {
         let after = store.load_container(parent).unwrap();
         assert_eq!(after.child_container_ids, None);
         assert!(list_members(&store, parent).is_ok());
+    }
+
+    #[test]
+    fn container_closure_from_roots_walks_multiple_roots_and_excludes_predicate_matches() {
+        // srs-rust#1766: the shared multi-root, prune-by-predicate closure that
+        // srs-mcp-core's write guard (srs-rust#1721) now calls instead of
+        // hand-rolling its own DFS.
+        let store = make_store();
+        let excluded = "00000000-0000-4000-8000-0000000000e1";
+        let under_excluded = "00000000-0000-4000-8000-0000000000e2";
+        let root_a = "00000000-0000-4000-8000-0000000000a1";
+        let root_b = "00000000-0000-4000-8000-0000000000b1";
+        create_container(&store, minimal_container(under_excluded, "Under excluded")).unwrap();
+        let mut excl = minimal_container(excluded, "Excluded");
+        excl.child_container_ids = Some(vec![under_excluded.to_string()]);
+        create_container(&store, excl).unwrap();
+        let mut a = minimal_container(root_a, "Root A");
+        a.child_container_ids = Some(vec![excluded.to_string()]);
+        create_container(&store, a).unwrap();
+        create_container(&store, minimal_container(root_b, "Root B")).unwrap();
+
+        let closure = container_closure_from_roots(
+            &store,
+            &[root_a.to_string(), root_b.to_string()],
+            |id| id == excluded,
+        )
+        .unwrap();
+
+        assert!(closure.contains(&root_a.to_string()));
+        assert!(closure.contains(&root_b.to_string()));
+        // The excluded container, and everything only reachable through it, is
+        // left out entirely — not just stopped-at.
+        assert!(!closure.contains(&excluded.to_string()));
+        assert!(!closure.contains(&under_excluded.to_string()));
+
+        // The predicate applies to a root exactly like any other node: a
+        // caller that wants its own roots protected (as the write guard does
+        // for `containerIds`) must say so in the predicate itself.
+        let closure_root_excluded =
+            container_closure_from_roots(&store, &[excluded.to_string()], |id| id == excluded)
+                .unwrap();
+        assert_eq!(closure_root_excluded, Vec::<String>::new());
     }
 
     #[test]
