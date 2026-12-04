@@ -843,11 +843,15 @@ mod write_guard {
             "{r}"
         );
         assert!(docs.join("a.txt").exists());
-        // Unlink keeps the file; a second unlink is a tool error.
+        // Unlink keeps the file; a second unlink is a no-op.
         assert_ok(&mut d, "attachment_unlink", link.clone());
         assert!(docs.join("a.txt").exists());
         let again = tool(&mut d, "attachment_unlink", link.clone());
-        assert_eq!(again["result"]["isError"], true, "{again}");
+        assert_eq!(again["result"]["isError"], false, "{again}");
+        assert_eq!(
+            again["result"]["structuredContent"]["alreadyUnlinked"], true,
+            "{again}"
+        );
         // Update: title changes, documentId stays; a path leaving the directory is refused.
         let u = tool(
             &mut d,

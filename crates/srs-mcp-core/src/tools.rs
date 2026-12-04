@@ -306,8 +306,10 @@ pub const DESC_ATTACHMENT_LINK: &str = "Attach a stored source document to a rec
     alreadyLinked: true, so retrying after a lost response is safe (unless a write guard was set on the \
     record in between, which refuses the call before it runs).";
 pub const DESC_ATTACHMENT_UNLINK: &str = "Remove the 'attaches' sourceRef between a record and a \
-    source document (the inverse of attachment_link). The file stays in the repository; an \
-    unlinked pair is an error.";
+    source document (the inverse of attachment_link). The file stays in the repository; \
+    unlinking a pair that is not linked is a no-op that writes nothing and returns \
+    alreadyUnlinked: true, so retrying after a lost response is safe. An unknown document or \
+    record is still an error.";
 pub const DESC_ATTACHMENT_REMOVE: &str = "Delete a stored source document (content file and \
     sidecar). Refused with code cannot-delete-in-use while any record or note still references \
     it, unless `force` is true, which removes those references in the same call.";

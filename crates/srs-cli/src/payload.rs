@@ -3676,6 +3676,7 @@ pub struct AttachmentUnlinkPayload {
     pub instance_id: String,
     pub document_id: String,
     pub refs_removed: usize,
+    pub already_unlinked: bool,
 }
 
 impl From<srs_repository::attachment_service::UnlinkAttachmentResult> for AttachmentUnlinkPayload {
@@ -3684,6 +3685,7 @@ impl From<srs_repository::attachment_service::UnlinkAttachmentResult> for Attach
             instance_id: r.instance_id,
             document_id: r.document_id,
             refs_removed: r.refs_removed,
+            already_unlinked: r.already_unlinked,
         }
     }
 }
