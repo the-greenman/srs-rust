@@ -462,7 +462,7 @@ fn insert_vocabulary_enum(
     package: &crate::package::Package,
     diagnostics: &mut Diagnostics,
 ) {
-    let Some(vocab) = package.vocabularies.iter().find(|v| v.id == vocab_id) else {
+    let Some(vocab) = package.resolve_vocabulary(vocab_id) else {
         diagnostics.warning("vocabulary-unresolved", format!(
             "field '{}' vocabularyRef '{}' does not resolve to an installed Vocabulary; enum omitted",
             field.name, vocab_id
