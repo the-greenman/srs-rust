@@ -68,7 +68,8 @@ pub trait Vfs: std::fmt::Debug {
     /// Plain write — parent directories must already exist (callers that need
     /// them call [`Vfs::create_dir_all`] first, mirroring pre-Vfs `FileStore`).
     fn write(&self, rel: &str, bytes: &[u8]) -> Result<(), RepositoryError>;
-    /// Idempotent delete: removing a missing file is `Ok(())`.
+    /// Idempotent delete: removing a missing path is `Ok(())`. A file is removed; a
+    /// directory is removed only when it is empty (never recursively).
     fn remove(&self, rel: &str) -> Result<(), RepositoryError>;
     fn exists(&self, rel: &str) -> bool;
     fn is_dir(&self, rel: &str) -> bool;
@@ -228,7 +229,12 @@ impl Vfs for DiskVfs {
 
     fn remove(&self, rel: &str) -> Result<(), RepositoryError> {
         let path = self.abs(rel);
-        if path.exists() {
+        if path.is_dir() {
+            // Empty directories go; a populated one stays, as in `MemVfs` (never recursive).
+            if std::fs::read_dir(&path).is_ok_and(|mut d| d.next().is_none()) {
+                std::fs::remove_dir(&path).map_err(|source| Self::io_err(path, source))?;
+            }
+        } else if path.exists() {
             std::fs::remove_file(&path).map_err(|source| Self::io_err(path, source))?;
         }
         Ok(())
@@ -447,7 +453,15 @@ impl Vfs for MemVfs {
     }
 
     fn remove(&self, rel: &str) -> Result<(), RepositoryError> {
-        self.files.borrow_mut().remove(rel);
+        if self.files.borrow_mut().remove(rel).is_none() {
+            // Not a file: an empty explicit directory goes, a populated one stays.
+            let prefix = format!("{rel}/");
+            let populated = self.files.borrow().keys().any(|k| k.starts_with(&prefix))
+                || self.dirs.borrow().iter().any(|d| d.starts_with(&prefix));
+            if !populated {
+                self.dirs.borrow_mut().remove(rel);
+            }
+        }
         Ok(())
     }
 
@@ -591,6 +605,28 @@ mod tests {
         assert!(!vfs.exists("a/b.json"));
         // Idempotent remove
         vfs.remove("a/b.json").unwrap();
+    }
+
+    /// srs-rust#1468: `remove` takes an empty directory, leaves a populated one, and is
+    /// idempotent, the same on both backends.
+    #[test]
+    fn remove_takes_empty_directories_only() {
+        let tmp = tempfile::tempdir().unwrap();
+        let disk = DiskVfs::new(tmp.path());
+        let mem = MemVfs::new();
+        for vfs in [&disk as &dyn Vfs, &mem as &dyn Vfs] {
+            vfs.create_dir_all("d/e").unwrap();
+            vfs.write("d/e/f.json", b"{}").unwrap();
+            vfs.remove("d/e").unwrap();
+            assert!(vfs.is_dir("d/e"), "populated directory stays");
+            vfs.remove("d/e/f.json").unwrap();
+            vfs.remove("d/e").unwrap();
+            assert!(!vfs.exists("d/e"), "empty directory goes");
+            assert!(vfs.is_dir("d"));
+            vfs.remove("d").unwrap();
+            vfs.remove("d").unwrap();
+            assert!(!vfs.exists("d"));
+        }
     }
 
     #[test]

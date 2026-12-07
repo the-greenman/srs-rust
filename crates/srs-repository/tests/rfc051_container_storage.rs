@@ -392,6 +392,8 @@ fn a_headless_directory_is_ignored_and_repair_removes_it() {
         .all(|e| e.id != gone));
     assert_eq!(repair_members(&store, gone).unwrap().removed, [a]);
     assert!(files(tmp.path(), gone).is_empty());
+    // [R11] step 2 removes the directory itself, not only its files (srs-rust#1468).
+    assert!(!tmp.path().join("containers").join(gone).exists());
 }
 
 /// [R2]/[R4]/[R12]/[R13]: each storage defect is reported with its own code, fatally, in the
