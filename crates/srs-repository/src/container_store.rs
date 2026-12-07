@@ -394,6 +394,10 @@ pub fn delete<S: RepositoryStore + ?Sized>(
     for path in files {
         store.delete_instance_file(&path)?;
     }
+    // [R11] step 2: the whole directory goes, not just its files. The seam removes only
+    // empty directories, so a stray non-container file keeps its directory.
+    store.delete_instance_file(&format!("containers/{container_id}/entries"))?;
+    store.delete_instance_file(&format!("containers/{container_id}"))?;
     Ok(())
 }
 
