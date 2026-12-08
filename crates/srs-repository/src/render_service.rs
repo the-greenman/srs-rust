@@ -390,9 +390,8 @@ fn clamp_heading_level(level: u32, format: &str, diagnostics: &mut Diagnostics) 
 ///
 /// - `section` (a 0-based position in `order`, or a title) keeps just that section.
 /// - Item 2 of the ruling (a supplied `container_id` never re-points a section that names its
-///   own) is NOT applied here: RFC-043 Change B and the shared arrangement conformance fixture
-///   (`supplied_container_overrides_a_differing_literal`) still say the opposite, so it waits for
-///   an RFC-043 revision (Door 3). `--section` is purely additive.
+///   own) is [`select_sections_for_supplied_container`], per RFC-043 [R9] as amended at
+///   Revision 14.
 fn select_sections(
     dv: &Composition,
     section: Option<&str>,
@@ -433,6 +432,48 @@ fn select_sections(
     Ok(sections)
 }
 
+/// RFC-043 [R9] (Revision 14, srs-programme decision 83b841f1): where a container is supplied
+/// and every arranged section names its own `containerId`, the supplied container selects the
+/// arranged sections that name it; when none does the render gives an error diagnostic and
+/// renders no arranged section. A composition with an arranged section that names no container
+/// keeps all its sections (that section takes the supplied container; the others keep their
+/// literal, see [`section_container_id`]). Sections that are not arranged are never selected away.
+fn select_sections_for_supplied_container(
+    view_id: &str,
+    sections: Vec<DocumentSection>,
+    supplied: Option<&str>,
+    diagnostics: &mut Diagnostics,
+) -> Vec<DocumentSection> {
+    let Some(supplied) = supplied else {
+        return sections;
+    };
+    let literal = |s: &DocumentSection| -> Option<Option<String>> {
+        match &s.source {
+            SectionSource::ContainerSubset { container_id, .. } if section_is_arranged(s) => {
+                Some(container_id.clone())
+            }
+            _ => None,
+        }
+    };
+    let arranged: Vec<Option<String>> = sections.iter().filter_map(literal).collect();
+    if arranged.is_empty() || arranged.iter().any(|c| c.is_none()) {
+        return sections;
+    }
+    let selected: Vec<DocumentSection> = sections
+        .into_iter()
+        .filter(|s| match literal(s) {
+            Some(Some(c)) => c == supplied,
+            _ => true,
+        })
+        .collect();
+    if !selected.iter().any(|s| literal(s).is_some()) {
+        diagnostics.push_derived(format!(
+            "[R9] error: the supplied container {supplied} is named by no section of composition {view_id}; rendering no section (a supplied container selects sections, it never replaces one's containerId)"
+        ));
+    }
+    selected
+}
+
 pub fn render_composition(
     opts: RenderCompositionOptions<'_>,
 ) -> Result<RenderResult, RepositoryError> {
@@ -447,6 +488,12 @@ pub fn render_composition(
 
     let manifest = opts.store.load_manifest()?;
     let mut diagnostics = Diagnostics::new();
+    dv.sections = select_sections_for_supplied_container(
+        &dv.id,
+        std::mem::take(&mut dv.sections),
+        opts.container_id,
+        &mut diagnostics,
+    );
     let container_title = resolve_container_title(opts.store, &dv, &manifest, opts.container_id);
     let relations = load_relations(opts.store)?;
     let dv_export_config = dv.export_config.as_ref();
@@ -651,17 +698,19 @@ fn resolve_container_id_from_sections(sections: &[DocumentSection]) -> Option<St
     })
 }
 
-/// RFC-043 Change B: the container a `container-subset` section renders. The supplied
-/// container (CLI `--container`, WASM and MCP equivalents) overrides a literal, as it always
-/// has (one Composition renders any container by switching at render time); a section with
-/// neither renders nothing and carries an error diagnostic.
+/// RFC-043 Change B (Revision 14): the container a `container-subset` section renders. A
+/// section's own `containerId` governs; the supplied container (CLI `--container`, WASM and MCP
+/// equivalents) fills only a section that names none. A section with neither renders nothing
+/// and carries an error diagnostic.
 fn section_container_id<'a>(
     literal: Option<&'a str>,
     cli_container_id: Option<&'a str>,
     section_id: &str,
     diagnostics: &mut Diagnostics,
 ) -> Option<&'a str> {
-    let resolved = cli_container_id.or(literal);
+    // srs-programme decision 83b841f1 (RFC-043 Revision 14): a supplied container never
+    // replaces a section's literal; it only fills a section that names none.
+    let resolved = literal.or(cli_container_id);
     if resolved.is_none() {
         diagnostics.push_derived(format!(
             "[section:{section_id}] error: an arranged container-subset section without containerId needs a supplied container (RFC-043 [R9]); rendering nothing"
@@ -8651,6 +8700,69 @@ mod tests {
             emit_ids: false,
         })
         .expect("render should succeed")
+    }
+
+    fn render_arranged_supplying(
+        store: &crate::store::memory::MemoryStore,
+        supplied: &str,
+    ) -> RenderResult {
+        render_composition(RenderCompositionOptions {
+            store,
+            view_id: "dv-member-order",
+            format: None,
+            theme_variant: None,
+            container_id: Some(supplied),
+            instance_id_filter: None,
+            exclude_instance_ids: &[],
+            section: None,
+            emit_ids: false,
+        })
+        .expect("render should succeed")
+    }
+
+    /// RFC-043 [R9] Revision 14 (decision 83b841f1; srs-rust#1510): a supplied container never
+    /// replaces a literal. One that no section names gives an error diagnostic and no section.
+    #[test]
+    fn supplied_container_never_replaces_a_literal() {
+        let store = make_member_order_store(vec![ARR_B.into(), ARR_C.into(), ARR_A.into()], None);
+        let other = "00000000-0000-4000-8000-000000000c99";
+        let result = render_arranged_supplying(&store, other);
+        for title in ["A-first", "B-middle", "C-last"] {
+            assert!(
+                !result.rendered.contains(title),
+                "a section's literal must not be re-pointed:\n{}",
+                result.rendered
+            );
+        }
+        assert!(
+            result
+                .diagnostics
+                .iter()
+                .any(|d| d.contains("[R9] error") && d.contains(other)),
+            "expected an [R9] error diagnostic, got {:?}",
+            result.diagnostics
+        );
+    }
+
+    /// RFC-043 [R9] Revision 14: supplying the container a section names selects that section.
+    #[test]
+    fn supplied_container_selects_the_section_that_names_it() {
+        let store = make_member_order_store(vec![ARR_B.into(), ARR_C.into(), ARR_A.into()], None);
+        let supplied = render_arranged_supplying(&store, ARR_CONTAINER);
+        let plain = render_arranged(&store, "markdown");
+        let headings = |r: &RenderResult| -> Vec<String> {
+            r.rendered
+                .lines()
+                .filter(|l| l.starts_with('#') && !l.starts_with("# "))
+                .map(str::to_string)
+                .collect()
+        };
+        assert!(!headings(&plain).is_empty());
+        assert_eq!(headings(&supplied), headings(&plain));
+        assert!(supplied
+            .diagnostics
+            .iter()
+            .all(|d| !d.contains("[R9] error")));
     }
 
     /// RFC-043 [R9] worked example shape: heading level = 3 + depthOffset + effective depth, and
