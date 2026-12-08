@@ -196,6 +196,49 @@ pub struct DiskVfs {
     root: PathBuf,
 }
 
+/// Distinguishes temp files of concurrent writes within one process.
+static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Write `bytes` to `path` so a crash leaves the old file or the new one,
+/// never a truncated one (ADR-058). The temp name does not end in `.json`, so
+/// a leftover from a crash is never read as an instance.
+fn atomic_write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let dir = path.parent().unwrap_or_else(|| Path::new("."));
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    // A read-only target stays refused, as it was with a plain write: a rename
+    // would otherwise replace it silently.
+    if std::fs::metadata(path).is_ok_and(|m| m.permissions().readonly()) {
+        return Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied));
+    }
+    let seq = TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = dir.join(format!(".{name}.tmp-{}-{seq}", std::process::id()));
+    let result = (|| {
+        let mut file = std::fs::File::create(&tmp)?;
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        drop(file);
+        // Keep the mode of the file being replaced.
+        if let Ok(meta) = std::fs::metadata(path) {
+            let _ = std::fs::set_permissions(&tmp, meta.permissions());
+        }
+        std::fs::rename(&tmp, path)
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+        return result;
+    }
+    // Best effort: persist the rename itself.
+    #[cfg(unix)]
+    if let Ok(d) = std::fs::File::open(dir) {
+        let _ = d.sync_all();
+    }
+    Ok(())
+}
+
 impl DiskVfs {
     pub fn new(root: impl Into<PathBuf>) -> Self {
         Self { root: root.into() }
@@ -222,8 +265,11 @@ impl Vfs for DiskVfs {
     }
 
     fn write(&self, rel: &str, bytes: &[u8]) -> Result<(), RepositoryError> {
+        // ADR-058: crash-safe single-file write. The target is either its old
+        // content or the new, never truncated: temp file in the same
+        // directory, fsync, rename over the target.
         let path = self.abs(rel);
-        std::fs::write(&path, bytes).map_err(|source| Self::io_err(path, source))
+        atomic_write(&path, bytes).map_err(|source| Self::io_err(path, source))
     }
 
     fn remove(&self, rel: &str) -> Result<(), RepositoryError> {
@@ -690,5 +736,49 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let disk = DiskVfs::new(tmp.path());
         assert!(disk.as_mem_snapshot().is_none());
+    }
+
+    #[test]
+    fn disk_write_replaces_atomically_and_leaves_no_temp() {
+        let tmp = tempfile::tempdir().unwrap();
+        let disk = DiskVfs::new(tmp.path());
+        disk.write("a.json", b"old").unwrap();
+        disk.write("a.json", b"new content").unwrap();
+        assert_eq!(disk.read_bytes("a.json").unwrap(), b"new content");
+        let names: Vec<_> = std::fs::read_dir(tmp.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(names, vec!["a.json".to_string()]);
+    }
+
+    #[test]
+    fn disk_write_failure_keeps_old_content_and_leaves_no_temp() {
+        let tmp = tempfile::tempdir().unwrap();
+        let disk = DiskVfs::new(tmp.path());
+        disk.write("a.json", b"old").unwrap();
+        // The target is a directory: the rename fails after the temp is written.
+        std::fs::create_dir(tmp.path().join("d.json")).unwrap();
+        assert!(disk.write("d.json", b"new").is_err());
+        assert_eq!(disk.read_bytes("a.json").unwrap(), b"old");
+        let stray: Vec<_> = std::fs::read_dir(tmp.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|n| n.contains(".tmp-"))
+            .collect();
+        assert!(stray.is_empty(), "stray temp files: {stray:?}");
+    }
+
+    #[test]
+    fn disk_write_ignores_stale_truncated_temp_file() {
+        // A crash mid-write leaves only a hidden temp; the target stays whole
+        // and the next write succeeds with no manual cleanup.
+        let tmp = tempfile::tempdir().unwrap();
+        let disk = DiskVfs::new(tmp.path());
+        disk.write("m.json", b"{\"ok\":1}").unwrap();
+        std::fs::write(tmp.path().join(".m.json.tmp-1-0"), b"{\"tru").unwrap();
+        assert_eq!(disk.read_bytes("m.json").unwrap(), b"{\"ok\":1}");
+        disk.write("m.json", b"{\"ok\":2}").unwrap();
+        assert_eq!(disk.read_bytes("m.json").unwrap(), b"{\"ok\":2}");
     }
 }

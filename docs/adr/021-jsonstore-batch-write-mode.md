@@ -3,7 +3,7 @@
 - **Status:** accepted
 - **Date:** 2026-07-04
 - **Supersedes:** —
-- **Superseded by:** —
+- **Superseded by:** — (in part: ADR-058 supersedes the accepted-risk note on single-file writes)
 
 ## Context
 
