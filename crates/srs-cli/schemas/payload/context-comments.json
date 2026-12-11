@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ContextCommentsOnPayload",
+  "description": "Payload for `context comments` (srs-rust#1527): a target's comments, oldest first.",
+  "type": "object",
+  "required": [
+    "comments",
+    "targetId"
+  ],
+  "properties": {
+    "comments": {
+      "description": "Each `{text, createdAt?, createdBy?}` plus the fields of `context comment-state`.",
+      "type": "array",
+      "items": true
+    },
+    "targetId": {
+      "type": "string"
+    }
+  }
+}
