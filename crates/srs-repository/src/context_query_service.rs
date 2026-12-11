@@ -99,6 +99,10 @@ pub struct ContextRelation {
     pub created_at: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub created_by: Option<srs_core::types::actor::Actor>,
+    /// On an inbound `comments-on` edge, the commenting record's current state (srs-rust#1527):
+    /// its task state and each author's verdict, so a reader never recomputes them.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub comment_state: Option<crate::comment_state_service::CommentState>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -292,6 +296,7 @@ pub fn get_record_context(
                     created_by: own.and_then(|r| r.created_by),
                     relation,
                     neighbour,
+                    comment_state: None,
                 },
             ));
         }
@@ -305,7 +310,26 @@ pub fn get_record_context(
             &b.relation.relation_id,
         ))
     });
-    let relations = relations.into_iter().map(|(_, r)| r).collect();
+    let mut relations: Vec<ContextRelation> = relations.into_iter().map(|(_, r)| r).collect();
+    // Comments on this record carry their state (srs-rust#1527): one relation read for all.
+    let commenters: Vec<String> = relations
+        .iter()
+        .filter(|r| {
+            r.direction == EdgeDirection::In
+                && r.relation.relation_type == crate::comment_state_service::COMMENTS_ON
+        })
+        .map(|r| r.relation.source_instance_id.clone())
+        .collect();
+    if !commenters.is_empty() {
+        let states = crate::comment_state_service::comment_states(store, &commenters)?;
+        for r in &mut relations {
+            if r.direction == EdgeDirection::In
+                && r.relation.relation_type == crate::comment_state_service::COMMENTS_ON
+            {
+                r.comment_state = states.get(&r.relation.source_instance_id).cloned();
+            }
+        }
+    }
 
     let (entry, subtree) = match query.container_id.as_deref() {
         None => (None, None),
@@ -1035,7 +1059,7 @@ pub fn reach(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::manifest::Manifest;
     use crate::package::Package;
@@ -1047,11 +1071,11 @@ mod tests {
     use srs_core::types::record_type::{FieldAssignment, RecordType};
     use std::path::PathBuf;
 
-    fn make_store() -> MemoryStore {
+    pub(crate) fn make_store() -> MemoryStore {
         make_store_with(vec![])
     }
 
-    fn make_store_with(
+    pub(crate) fn make_store_with(
         relation_type_definitions: Vec<
             srs_core::types::relation_type_definition::RelationTypeDefinition,
         >,
@@ -1148,7 +1172,7 @@ mod tests {
         MemoryStore::new(manifest, package)
     }
 
-    fn make_field_values(name: &str, value: serde_json::Value) -> FieldValues {
+    pub(crate) fn make_field_values(name: &str, value: serde_json::Value) -> FieldValues {
         let mut fv = FieldValues::new();
         fv.insert(name, value);
         fv

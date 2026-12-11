@@ -2111,6 +2111,25 @@ impl SrsRepository {
             .map_err(|e| js_err(&e))
     }
 
+    /// A comment's current state (srs-rust#1527), the same shape as the CLI `context
+    /// comment-state` payload's `state`: `{commentId, kind?, task?: {state: "open"|"done"|
+    /// "rejected", reason?, by?, at?}, verdicts: {<actorId>: "agree"|"disagree"}}`. `task` only
+    /// on a `task` comment; verdicts under `""` are responses with no `createdBy`.
+    pub fn comment_state(&self, comment_id: &str) -> Result<JsValue, JsValue> {
+        let state = srs_repository::comment_state_service::comment_state(&self.store, comment_id)
+            .map_err(|e| js_err(&e))?;
+        to_js(&state)
+    }
+
+    /// The comments on an instance, oldest first, each with its current state (srs-rust#1527):
+    /// `{targetId, comments: [{text, createdAt?, createdBy?, commentId, kind?, task?, verdicts}]}`.
+    /// One relation read for the batch.
+    pub fn comments_on(&self, target_id: &str) -> Result<JsValue, JsValue> {
+        let result = srs_repository::comment_state_service::comments_on(&self.store, target_id)
+            .map_err(|e| js_err(&e))?;
+        to_js(&result)
+    }
+
     // ── Protocol runs (ext:protocol execution) ────────────────────────────────
 
     /// Create a new protocol run.
