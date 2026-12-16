@@ -1251,6 +1251,16 @@ pub enum CompositionCommand {
         /// Composition ID
         id: String,
     },
+    /// Move a Composition to a position in its package's composition list. Clients open a
+    /// repository on position 0, so this makes a composition the front door. Changes only
+    /// the order.
+    Move {
+        /// Composition ID
+        id: String,
+        /// 0-based position in the package's composition list
+        #[arg(long)]
+        position: usize,
+    },
     /// List Compositions whose rootTypeRefs match the root instance type of a container
     #[command(name = "list-for-container")]
     ListForContainer {

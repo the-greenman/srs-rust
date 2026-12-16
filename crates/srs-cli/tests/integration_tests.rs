@@ -6829,6 +6829,62 @@ fn composition_delete_removes_view() {
 }
 
 #[test]
+fn composition_move_puts_a_composition_first() {
+    let temp = create_temp_repo_with_views();
+    let mut ids = Vec::new();
+    for name in ["first-doc", "second-doc", "third-doc"] {
+        let json = minimal_composition_json().replace("test-doc-view", name);
+        let created = run_srs_stdin_in_dir(temp.path(), &["composition", "create"], &json);
+        assert_eq!(created["ok"], true, "{created:?}");
+        ids.push(
+            created["payload"]["composition"]["id"]
+                .as_str()
+                .unwrap()
+                .to_string(),
+        );
+    }
+    let listed = |temp: &tempfile::TempDir| -> Vec<String> {
+        run_srs_in_dir(temp.path(), &["composition", "list"])["payload"]["compositions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|c| c["id"].as_str().unwrap().to_string())
+            .collect()
+    };
+    assert_eq!(listed(&temp), ids);
+
+    let moved = run_srs_in_dir(
+        temp.path(),
+        &["composition", "move", &ids[2], "--position", "0"],
+    );
+    assert_eq!(moved["ok"], true, "{moved:?}");
+    assert_eq!(moved["payload"]["from"], 2);
+    assert_eq!(moved["payload"]["to"], 0);
+    let expected = vec![ids[2].clone(), ids[0].clone(), ids[1].clone()];
+    assert_eq!(listed(&temp), expected);
+    assert_eq!(moved["payload"]["order"], serde_json::json!(expected));
+
+    // Out of range and unknown ids are refused and change nothing.
+    let out_of_range = run_srs_in_dir(
+        temp.path(),
+        &["composition", "move", &ids[0], "--position", "3"],
+    );
+    assert_eq!(out_of_range["ok"], false);
+    let unknown = run_srs_in_dir(
+        temp.path(),
+        &[
+            "composition",
+            "move",
+            "00000000-0000-0000-0000-000000000000",
+            "--position",
+            "0",
+        ],
+    );
+    assert_eq!(unknown["ok"], false);
+    assert_eq!(listed(&temp), expected);
+}
+
+#[test]
 fn composition_get_not_found_returns_error() {
     let temp = create_temp_repo_with_views();
     let result = run_srs_in_dir(
