@@ -1958,6 +1958,17 @@ pub struct CompositionDeletePayload {
     pub id: String,
 }
 
+/// Payload for `composition move <id> --position <n>`: where the composition was and is in
+/// its package's list, and the package's composition ids in the new order.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CompositionMovePayload {
+    pub id: String,
+    pub from: usize,
+    pub to: usize,
+    pub order: Vec<String>,
+}
+
 /// Payload for `composition list-for-container <container-id>`.
 ///
 /// Returns the Compositions whose `rootTypeRefs` match the type bound to

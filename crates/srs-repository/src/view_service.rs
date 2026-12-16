@@ -123,6 +123,16 @@ pub struct DeleteCompositionResult {
     pub id: String,
 }
 
+/// Outcome of [`move_composition`]: the composition's index in its package before and
+/// after, and the package's composition ids in their new order.
+#[derive(Debug)]
+pub struct MoveCompositionResult {
+    pub id: String,
+    pub from: usize,
+    pub to: usize,
+    pub order: Vec<String>,
+}
+
 // ── Private helpers ───────────────────────────────────────────────────────────
 
 // ── Read-only service functions ───────────────────────────────────────────────
@@ -730,6 +740,76 @@ pub fn delete_composition(
     store.delete_composition(composition_id)?;
     Ok(DeleteCompositionResult {
         id: composition_id.to_string(),
+    })
+}
+
+/// Move a Composition to `position` (0-based) in the `compositions` array of the package
+/// boundary that owns it. Clients open a repository on the first composition, so position 0
+/// makes it the front door. Only the array order changes; no definition file is touched, and
+/// the order carries no meaning beyond the array (srs-rust#1532).
+pub fn move_composition(
+    store: &dyn RepositoryStore,
+    composition_id: &str,
+    position: usize,
+) -> Result<MoveCompositionResult, RepositoryError> {
+    use crate::package_types::DefinitionKind;
+    let not_found = || RepositoryError::CompositionNotFoundById {
+        composition_id: composition_id.to_string(),
+    };
+    let owner = match store.resolve_definition_owner(composition_id, DefinitionKind::Composition) {
+        Ok(owner) => owner,
+        Err(RepositoryError::DefinitionNotFound { .. }) => return Err(not_found()),
+        Err(e) => return Err(e),
+    };
+    let prefix = owner.as_deref().unwrap_or("package").to_string();
+    let pkg_path = format!("{prefix}/package.json");
+    let mut pkg_json = store.load_instance_json(&pkg_path)?;
+    let mut entries: Vec<serde_json::Value> = pkg_json["compositions"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    // The index entry that names this composition's file.
+    let mut from = None;
+    for (i, entry) in entries.iter().enumerate() {
+        let Some(rel) = entry.as_str() else { continue };
+        if let Ok(value) = store.load_instance_json(&format!("{prefix}/{rel}")) {
+            if value["id"].as_str() == Some(composition_id) {
+                from = Some(i);
+                break;
+            }
+        }
+    }
+    let from = from.ok_or_else(not_found)?;
+    if position >= entries.len() {
+        return Err(RepositoryError::InvalidInput {
+            message: format!(
+                "position {position} is out of range: the package holds {} compositions (positions 0 to {})",
+                entries.len(),
+                entries.len() - 1
+            ),
+        });
+    }
+    if from != position {
+        let entry = entries.remove(from);
+        entries.insert(position, entry);
+        pkg_json["compositions"] = serde_json::Value::Array(entries.clone());
+        store.save_instance_json(&pkg_path, &pkg_json)?;
+    }
+    let mut order = Vec::with_capacity(entries.len());
+    for entry in &entries {
+        if let Some(rel) = entry.as_str() {
+            if let Ok(value) = store.load_instance_json(&format!("{prefix}/{rel}")) {
+                if let Some(id) = value["id"].as_str() {
+                    order.push(id.to_string());
+                }
+            }
+        }
+    }
+    Ok(MoveCompositionResult {
+        id: composition_id.to_string(),
+        from,
+        to: position,
+        order,
     })
 }
 
