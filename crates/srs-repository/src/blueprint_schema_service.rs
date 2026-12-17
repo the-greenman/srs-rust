@@ -425,7 +425,7 @@ mod tests {
             root: PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "test-pkg".to_string(),
+            id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),

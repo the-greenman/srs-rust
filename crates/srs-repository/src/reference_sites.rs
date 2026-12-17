@@ -463,7 +463,7 @@ mod tests {
 
     #[test]
     fn pinned_site_returns_its_version() {
-        let b = json!({"rootTypes": [{"typeId": "t1", "typeVersion": 2}]});
+        let b = json!({"rootTypes": [{"typeId": "c51e481d-7aa6-5114-b4b2-64861f31029a", "typeVersion": 2}]});
         assert_eq!(
             ids(&followed_references(Blueprint, &b)),
             vec![("/rootTypes/0/typeId", "t1", Some(2))]

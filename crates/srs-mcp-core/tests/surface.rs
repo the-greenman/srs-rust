@@ -29,7 +29,7 @@ fn setup() -> (
                 description: None,
             },
             primary_package: PrimaryPackageMetadata {
-                id: "pkg".into(),
+                id: "a7c8f92b-d119-5b1d-b7c0-c09033941a93".into(),
                 namespace: "com.example.surface".into(),
                 name: "fixture".into(),
                 version: "1.0.0".into(),
@@ -476,7 +476,7 @@ fn blueprint(name: &str) -> Blueprint {
         version: 1,
         description: format!("{name} description"),
         root_types: vec![TypeRef {
-            type_id: "placeholder-type-id".into(),
+            type_id: "3e689e8f-a5ab-5f9d-aa4f-4fbf5a5967ec".into(),
             type_version: Some(1),
         }],
         structure: vec![],
@@ -646,10 +646,18 @@ mod write_guard {
     const NS: &str = "com.example.surface";
     type D = McpDispatcher<SrsMcpApplication<FileStore>>;
 
+    /// A deterministic UUID for a fixture definition (`format: uuid` is asserted, srs-rust#1536).
+    fn guard_uuid(kind: &str, key: &str) -> String {
+        let h = format!("{kind}:{key}")
+            .bytes()
+            .fold(0xcbf29ce484222325u64, |a, b| (a ^ b as u64).wrapping_mul(0x100000001b3));
+        format!("00000000-0000-4000-8000-{:012x}", h & 0xffff_ffff_ffff)
+    }
+
     fn field(name: &str) -> Field {
         Field {
             schema: None,
-            id: format!("guard-field-{name}"),
+            id: guard_uuid("field", name),
             namespace: NS.into(),
             name: name.into(),
             version: 1,
@@ -673,7 +681,7 @@ mod write_guard {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: format!("guard-type-{}", fields.len()),
+            id: guard_uuid("type", &fields.len().to_string()),
             namespace: NS.into(),
             name: format!("para{}", fields.len()),
             version: 1,
@@ -682,7 +690,7 @@ mod write_guard {
                 .iter()
                 .enumerate()
                 .map(|(i, f)| FieldAssignment {
-                    field_id: format!("guard-field-{f}"),
+                    field_id: guard_uuid("field", f),
                     order: i as u32,
                     required: false,
                     display_label: None,
@@ -767,10 +775,10 @@ mod write_guard {
         f.field_type = srs_core::types::field::FieldType::number();
         package_service::create_field(s, f).unwrap();
         let mut t = paragraph_type(&["max_per_file_bytes"]);
-        t.id = "guard-type-policy".into();
+        t.id = guard_uuid("type", "policy");
         t.namespace = "com.semanticops.base".into();
         t.name = "repo_settings".into();
-        t.fields[0].field_id = "guard-field-max_per_file_bytes".into();
+        t.fields[0].field_id = guard_uuid("field", "max_per_file_bytes");
         package_service::create_type(s, t).unwrap();
         create(
             &mut d,

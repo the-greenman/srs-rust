@@ -528,7 +528,7 @@ mod tests {
         std::fs::write(
             root.join("package/package.json"),
             serde_json::json!({
-                "id": "rt-pkg", "namespace": "com.test", "name": "test",
+                "id": "cd3f0fc3-ea41-54ae-b9de-c5452a4436ae", "namespace": "com.test", "name": "test",
                 "version": "1.0.0", "fields": [], "types": []
             })
             .to_string(),
@@ -601,7 +601,7 @@ mod tests {
 
     fn test_package() -> crate::package::Package {
         crate::package::Package {
-            id: "test-pkg".to_string(),
+            id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),

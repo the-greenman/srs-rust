@@ -33,7 +33,7 @@ fn fixture_srsj() -> String {
         "data": {
             "package/package.json": {
                 "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-                "id": "pkg-container-view-001",
+                "id": "0354a5dc-c878-50e8-a1ea-226cdca2347d",
                 "title": "Test Package",
                 "description": "",
                 "status": "active",
@@ -193,7 +193,7 @@ fn fixture_srsj_with_excluded_states() -> String {
         "data": {
             "package/package.json": {
                 "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-                "id": "pkg-container-view-excluded-001",
+                "id": "5acf6dd6-9870-5f69-b8c8-b48fba0f6c9a",
                 "title": "Test Package",
                 "description": "",
                 "status": "active",

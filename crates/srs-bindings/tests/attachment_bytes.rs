@@ -23,7 +23,7 @@ fn filestore_with_repo(tmp: &std::path::Path) -> FileStore {
         tmp.join("package/package.json"),
         serde_json::json!({
             "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-            "id": "att-bytes-pkg", "namespace": "com.test.attbytes",
+            "id": "77ac48c9-3292-5d5a-a095-1b54e99a0ca7", "namespace": "com.test.attbytes",
             "name": "primary", "version": "1.0.0", "title": "primary",
             "description": "", "status": "active",
             "createdAt": "2026-01-01T00:00:00Z", "fields": [], "types": []
@@ -128,7 +128,7 @@ fn get_attachment_bytes_srsj_tombstone() {
             // RFC-038 [R15]: the sidecar file IS the tombstone marker — the
             // retired sourceDocumentIndex no longer registers documents.
             "source-documents/tombstone.pdf.meta.json": {
-                "documentId": "tomb-doc",
+                "documentId": "c68f3761-9897-5bb9-b370-195a6a1bb7da",
                 "contentPath": "tombstone.pdf",
                 "contentType": "application/pdf",
                 "createdAt": "2026-01-01T00:00:00Z"
@@ -141,7 +141,7 @@ fn get_attachment_bytes_srsj_tombstone() {
     let err = get_attachment_bytes(
         &store,
         GetAttachmentBytesInput {
-            document_id: "tomb-doc".to_string(),
+            document_id: "c68f3761-9897-5bb9-b370-195a6a1bb7da".to_string(),
         },
     )
     .expect_err("tombstone must return an error");
@@ -166,7 +166,7 @@ fn ladder_open(
 fn package_json() -> serde_json::Value {
     serde_json::json!({
         "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-        "id": "fixture-pkg", "namespace": "com.test", "name": "primary",
+        "id": "037583d9-192f-53af-8303-04bfd6820ac3", "namespace": "com.test", "name": "primary",
         "version": "1.0.0", "title": "primary", "description": "", "status": "active",
         "createdAt": "2026-01-01T00:00:00Z", "fields": [], "types": []
     })

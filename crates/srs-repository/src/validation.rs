@@ -4048,7 +4048,7 @@ mod tests {
             &minimal_vocab_json(
                 vocab_id,
                 "closed",
-                vec![("t1", "claim"), ("t2", "evidence")],
+                vec![("c51e481d-7aa6-5114-b4b2-64861f31029a", "claim"), ("88e86f80-e21a-5c0c-a67b-b145d51330b1", "evidence")],
             ),
         );
         write_json(
@@ -4314,7 +4314,7 @@ mod tests {
         write_json(
             temp.path(),
             "packages/sub/vocabularies/kind-vocab.json",
-            &minimal_vocab_json(vocab_id, "open", vec![("t1", "claim"), ("t2", "evidence")]),
+            &minimal_vocab_json(vocab_id, "open", vec![("c51e481d-7aa6-5114-b4b2-64861f31029a", "claim"), ("88e86f80-e21a-5c0c-a67b-b145d51330b1", "evidence")]),
         );
         write_json(
             temp.path(),
@@ -4445,7 +4445,7 @@ mod tests {
         write_json(
             temp.path(),
             "extensions/subpkg/vocabularies/kind-vocab.json",
-            &minimal_vocab_json(vocab_id, "open", vec![("t1", "claim"), ("t2", "evidence")]),
+            &minimal_vocab_json(vocab_id, "open", vec![("c51e481d-7aa6-5114-b4b2-64861f31029a", "claim"), ("88e86f80-e21a-5c0c-a67b-b145d51330b1", "evidence")]),
         );
         write_json(
             temp.path(),
@@ -8081,7 +8081,7 @@ mod tests {
             &json!({
                 "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
                 "instanceId": member_id,
-                "typeId": "t1",
+                "typeId": "c51e481d-7aa6-5114-b4b2-64861f31029a",
                 "typeVersion": 1,
                 "typeNamespace": "ns",
                 "typeName": "Section",
@@ -8132,7 +8132,7 @@ mod tests {
             &json!({
                 "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
                 "instanceId": member_id,
-                "typeId": "t1",
+                "typeId": "c51e481d-7aa6-5114-b4b2-64861f31029a",
                 "typeVersion": 1,
                 "typeNamespace": "ns",
                 "typeName": "Section",
@@ -8145,7 +8145,7 @@ mod tests {
             &json!({
                 "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
                 "instanceId": anchor_id,
-                "typeId": "t1",
+                "typeId": "c51e481d-7aa6-5114-b4b2-64861f31029a",
                 "typeVersion": 1,
                 "typeNamespace": "ns",
                 "typeName": "Section",
@@ -8194,7 +8194,7 @@ mod tests {
             &json!({
                 "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
                 "instanceId": identity_id,
-                "typeId": "t1",
+                "typeId": "c51e481d-7aa6-5114-b4b2-64861f31029a",
                 "typeVersion": 1,
                 "typeNamespace": "ns",
                 "typeName": "Identity",
@@ -8247,7 +8247,7 @@ mod tests {
             &json!({
                 "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
                 "instanceId": identity_id,
-                "typeId": "t1",
+                "typeId": "c51e481d-7aa6-5114-b4b2-64861f31029a",
                 "typeVersion": 1,
                 "typeNamespace": "ns",
                 "typeName": "Identity",
@@ -8388,7 +8388,7 @@ mod tests {
                 json!({
                     "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
                     "instanceId": member_id,
-                    "typeId": "t1", "typeVersion": 1,
+                    "typeId": "c51e481d-7aa6-5114-b4b2-64861f31029a", "typeVersion": 1,
                     "typeNamespace": "ns", "typeName": "Section",
                     "fieldValues": {}
                 }),
@@ -8398,7 +8398,7 @@ mod tests {
                 json!({
                     "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
                     "instanceId": other_id,
-                    "typeId": "t1", "typeVersion": 1,
+                    "typeId": "c51e481d-7aa6-5114-b4b2-64861f31029a", "typeVersion": 1,
                     "typeNamespace": "ns", "typeName": "Section",
                     "fieldValues": {}
                 }),
@@ -8482,7 +8482,7 @@ mod tests {
         let record_json = |id: &str| {
             json!({
                 "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
-                "instanceId": id, "typeId": "t1", "typeVersion": 1,
+                "instanceId": id, "typeId": "c51e481d-7aa6-5114-b4b2-64861f31029a", "typeVersion": 1,
                 "typeNamespace": "ns", "typeName": "Section", "fieldValues": {}
             })
         };
@@ -8549,7 +8549,7 @@ mod tests {
         let record_json = |id: &str| {
             json!({
                 "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
-                "instanceId": id, "typeId": "t1", "typeVersion": 1,
+                "instanceId": id, "typeId": "c51e481d-7aa6-5114-b4b2-64861f31029a", "typeVersion": 1,
                 "typeNamespace": "ns", "typeName": "Section", "fieldValues": {}
             })
         };
@@ -8793,7 +8793,7 @@ mod tests {
             &json!({
                 "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
                 "instanceId": section_id,
-                "typeId": "t1",
+                "typeId": "c51e481d-7aa6-5114-b4b2-64861f31029a",
                 "typeVersion": 1,
                 "typeNamespace": "ns",
                 "typeName": "Entity",
@@ -11830,7 +11830,7 @@ mod tests {
             temp.path(),
             "package/compositions/dv.json",
             &rp_dv_json(json!([
-                {"relationType": "nonexistent-type"}
+                {"relationType": "9f0315d2-5ec8-5ce1-a3ff-128337efdefe"}
             ])),
         );
 
@@ -11944,7 +11944,7 @@ mod tests {
         let manifest_str = serde_json::to_string(&manifest_json).unwrap();
         let manifest: Manifest = serde_json::from_value(manifest_json).unwrap();
         let package = Package {
-            id: "test-pkg".to_string(),
+            id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),
@@ -12014,7 +12014,7 @@ mod tests {
         let note = note_with_source_refs(json!([{
             "sourceType": "repository-document",
             "sourceRole": "attaches",
-            "sourceId": "other-doc-id"  // not in the index
+            "sourceId": "6275bd66-cec5-59cb-aea7-3969695311ef"  // not in the index
         }]));
         let store = attaches_memory_store(manifest, note, false);
         let report = validate_repository(&store).unwrap();
@@ -12211,7 +12211,7 @@ mod tests {
         let manifest_str = serde_json::to_string(&manifest_json).unwrap();
         let manifest: Manifest = serde_json::from_value(manifest_json).unwrap();
         let package = Package {
-            id: "test-pkg".to_string(),
+            id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),
@@ -12283,7 +12283,7 @@ pub(crate) mod fixture_ladder {
 
     fn empty_package() -> serde_json::Value {
         serde_json::json!({
-            "$schema": srs_schema::PACKAGE_MANIFEST_SCHEMA_ID, "id": "fixture-pkg",
+            "$schema": srs_schema::PACKAGE_MANIFEST_SCHEMA_ID, "id": "037583d9-192f-53af-8303-04bfd6820ac3",
             "namespace": "com.test", "name": "fixture", "version": "1.0.0", "title": "fixture",
             "description": "", "status": "active", "createdAt": "2026-01-01T00:00:00Z",
             "fields": [], "types": []

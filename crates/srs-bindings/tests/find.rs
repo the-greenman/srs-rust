@@ -28,7 +28,7 @@ fn fixture_store() -> FileStore {
         "data": {
             "package/package.json": {
                 "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-                "id": "pkg-find-001",
+                "id": "762d45df-316d-5102-860c-d81fc0638ac8",
                 "title": "Test Package",
                 "description": "",
                 "status": "active",

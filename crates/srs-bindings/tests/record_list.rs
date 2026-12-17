@@ -29,7 +29,7 @@ fn fixture_srsj() -> String {
         "data": {
             "package/package.json": {
                 "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-                "id": "pkg-record-list-001",
+                "id": "7b93df40-e320-551d-8776-753b51aa2adf",
                 "title": "Test Package",
                 "description": "",
                 "status": "active",

@@ -46,7 +46,7 @@ fn init_input() -> InitializeRepositoryInput {
 fn name_field() -> Field {
     Field {
         schema: None,
-        id: "1041field-name-0001".to_string(),
+        id: "25ef2141-8073-5ede-a254-74a25f0435cb".to_string(),
         namespace: "com.test.metapersist".to_string(),
         name: "test-name".to_string(),
         version: 1,

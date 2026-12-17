@@ -96,7 +96,7 @@ mod tests {
             graduated_at: None,
             source_refs: Some(vec![SourceReference {
                 source_type: SourceType::RepositoryDocument,
-                source_id: "doc-001".to_string(),
+                source_id: "7917246d-7e7f-5a88-820a-343d0b76e42c".to_string(),
                 source_standard: None,
                 stream_id: None,
                 source_role: Some(SourceRole::Attaches),

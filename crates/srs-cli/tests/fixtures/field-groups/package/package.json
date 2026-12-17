@@ -1,6 +1,6 @@
 {
   "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-  "id": "fixture.field-groups.pkg",
+  "id": "5e465216-35f9-50a2-bd12-508050a1c122",
   "namespace": "fixture.groups",
   "name": "field-groups",
   "title": "Field Groups Fixture Package",

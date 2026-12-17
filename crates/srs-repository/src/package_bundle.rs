@@ -721,7 +721,7 @@ mod tests {
                     description: None,
                 },
                 primary_package: PrimaryPackageMetadata {
-                    id: "export-test-primary".to_string(),
+                    id: "47aabe7e-e796-5ac3-885a-5aa3b1640384".to_string(),
                     namespace: "com.test.export".to_string(),
                     name: "primary".to_string(),
                     version: "1.0.0".to_string(),

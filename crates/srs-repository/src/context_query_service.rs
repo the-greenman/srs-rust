@@ -1058,7 +1058,7 @@ mod tests {
     ) -> MemoryStore {
         let name_field = Field {
             schema: None,
-            id: "field-name-001".to_string(),
+            id: "5cbaf03a-34bf-5753-8a92-7c967d2ccb51".to_string(),
             namespace: "com.test".to_string(),
             name: "test-name".to_string(),
             version: 1,
@@ -1087,14 +1087,14 @@ mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "type-test-001".to_string(),
+            id: "ae58ce2f-e54e-5335-a268-94c907db62d6".to_string(),
             namespace: "com.test".to_string(),
             name: "test-type".to_string(),
             version: 1,
             description: "Test type".to_string(),
             fields: vec![
                 FieldAssignment {
-                    field_id: "field-name-001".to_string(),
+                    field_id: "5cbaf03a-34bf-5753-8a92-7c967d2ccb51".to_string(),
                     order: 0,
                     required: true,
                     display_label: Some("Name".to_string()),
@@ -1128,7 +1128,7 @@ mod tests {
             root: PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "test-package-001".to_string(),
+            id: "22d7e9fb-c855-572b-9b88-5da7d76388c0".to_string(),
             namespace: "com.test".to_string(),
             name: "test-package".to_string(),
             version: "1.0.0".to_string(),
@@ -1158,19 +1158,19 @@ mod tests {
     fn field_context_current_value() {
         let store = make_store();
         let fv = make_field_values("test-name", json!("Alice"));
-        let rec = record_store::create_record(&store, "type-test-001", 1, fv, None, None).unwrap();
+        let rec = record_store::create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).unwrap();
 
         let result = get_field_context(
             &store,
             FieldContextQuery {
                 record_id: rec.instance_id.clone(),
-                field_id: "field-name-001".to_string(),
+                field_id: "5cbaf03a-34bf-5753-8a92-7c967d2ccb51".to_string(),
             },
         )
         .unwrap();
 
         assert_eq!(result.record_id, rec.instance_id);
-        assert_eq!(result.field_id, "field-name-001");
+        assert_eq!(result.field_id, "5cbaf03a-34bf-5753-8a92-7c967d2ccb51");
         assert_eq!(result.current_value, Some(json!("Alice")));
     }
 
@@ -1179,7 +1179,7 @@ mod tests {
         // Build a store where field-name-001 has non-null ai_guidance
         let mut name_field = Field {
             schema: None,
-            id: "field-name-001".to_string(),
+            id: "5cbaf03a-34bf-5753-8a92-7c967d2ccb51".to_string(),
             namespace: "com.test".to_string(),
             name: "test-name".to_string(),
             version: 1,
@@ -1207,13 +1207,13 @@ mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "type-test-001".to_string(),
+            id: "ae58ce2f-e54e-5335-a268-94c907db62d6".to_string(),
             namespace: "com.test".to_string(),
             name: "test-type".to_string(),
             version: 1,
             description: "Test type".to_string(),
             fields: vec![FieldAssignment {
-                field_id: "field-name-001".to_string(),
+                field_id: "5cbaf03a-34bf-5753-8a92-7c967d2ccb51".to_string(),
                 order: 0,
                 required: true,
                 display_label: None,
@@ -1243,7 +1243,7 @@ mod tests {
             root: PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "test-package-001".to_string(),
+            id: "22d7e9fb-c855-572b-9b88-5da7d76388c0".to_string(),
             namespace: "com.test".to_string(),
             name: "test-package".to_string(),
             version: "1.0.0".to_string(),
@@ -1263,13 +1263,13 @@ mod tests {
         let store = MemoryStore::new(manifest, package);
 
         let fv = make_field_values("test-name", json!("Charlie"));
-        let rec = record_store::create_record(&store, "type-test-001", 1, fv, None, None).unwrap();
+        let rec = record_store::create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).unwrap();
 
         let result = get_field_context(
             &store,
             FieldContextQuery {
                 record_id: rec.instance_id,
-                field_id: "field-name-001".to_string(),
+                field_id: "5cbaf03a-34bf-5753-8a92-7c967d2ccb51".to_string(),
             },
         )
         .unwrap();
@@ -1287,13 +1287,13 @@ mod tests {
         // make_store() has ai_guidance: null on field-name-001
         let store = make_store();
         let fv = make_field_values("test-name", json!("Dana"));
-        let rec = record_store::create_record(&store, "type-test-001", 1, fv, None, None).unwrap();
+        let rec = record_store::create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).unwrap();
 
         let result = get_field_context(
             &store,
             FieldContextQuery {
                 record_id: rec.instance_id,
-                field_id: "field-name-001".to_string(),
+                field_id: "5cbaf03a-34bf-5753-8a92-7c967d2ccb51".to_string(),
             },
         )
         .unwrap();
@@ -1308,7 +1308,7 @@ mod tests {
             &store,
             FieldContextQuery {
                 record_id: "nonexistent-record-id".to_string(),
-                field_id: "field-name-001".to_string(),
+                field_id: "5cbaf03a-34bf-5753-8a92-7c967d2ccb51".to_string(),
             },
         )
         .unwrap_err();
@@ -1319,7 +1319,7 @@ mod tests {
     fn record_context_field_values() {
         let store = make_store();
         let fv = make_field_values("test-name", json!("Eve"));
-        let rec = record_store::create_record(&store, "type-test-001", 1, fv, None, None).unwrap();
+        let rec = record_store::create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).unwrap();
 
         let result = get_record_context(
             &store,
@@ -1333,7 +1333,7 @@ mod tests {
         .unwrap();
 
         assert_eq!(result.record_id, rec.instance_id);
-        assert_eq!(result.type_id, "type-test-001");
+        assert_eq!(result.type_id, "ae58ce2f-e54e-5335-a268-94c907db62d6");
         assert_eq!(result.type_name, "test-type");
         assert_eq!(result.type_namespace, "com.test");
         assert_eq!(result.field_values.len(), 1);
@@ -1371,11 +1371,11 @@ mod tests {
         let defs = vec![depends_on_def];
         let fv1 = make_field_values("test-name", json!("Source"));
         let fv2 = make_field_values("test-name", json!("Target"));
-        let src = record_store::create_record(&store, "type-test-001", 1, fv1, None, None).unwrap();
-        let tgt = record_store::create_record(&store, "type-test-001", 1, fv2, None, None).unwrap();
+        let src = record_store::create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv1, None, None).unwrap();
+        let tgt = record_store::create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv2, None, None).unwrap();
         let unrelated = record_store::create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             make_field_values("test-name", json!("Unrelated")),
             None,
@@ -1485,16 +1485,16 @@ mod tests {
         let defs = depends_on_defs();
         let mut fv = make_field_values("test-name", json!("Hub"));
         fv.insert("test-summary".to_string(), json!("hub summary"));
-        let hub = record_store::create_record(&store, "type-test-001", 1, fv, None, None).unwrap();
+        let hub = record_store::create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).unwrap();
         // The summary is the first string field (Type order) that is not the label.
         let long = "x".repeat(CARD_SUMMARY_CHARS + 50);
         let mut fv = make_field_values("test-name", json!(long));
         fv.insert("test-summary".to_string(), json!("second field"));
         let spoke =
-            record_store::create_record(&store, "type-test-001", 1, fv, None, None).unwrap();
+            record_store::create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).unwrap();
         let bare = record_store::create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             make_field_values("test-name", json!("Bare")),
             None,
@@ -1594,7 +1594,7 @@ mod tests {
         let store = make_store();
         let hub = record_store::create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             make_field_values("test-name", json!("Hub")),
             None,
@@ -1604,7 +1604,7 @@ mod tests {
         let mut fv = make_field_values("test-name", json!("Spoke"));
         fv.insert("test-summary".to_string(), json!("line one\nline two"));
         let spoke =
-            record_store::create_record(&store, "type-test-001", 1, fv, None, None).unwrap();
+            record_store::create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).unwrap();
         create_relation(
             &store,
             Relation {
@@ -1654,11 +1654,11 @@ mod tests {
         let mut fv = make_field_values("test-name", json!("Hub"));
         // A block-opening value: the renderer never glues it to the label ([FR-037-3]).
         fv.insert("test-summary".to_string(), json!("- alpha\n- beta"));
-        let hub = record_store::create_record(&store, "type-test-001", 1, fv, None, None).unwrap();
+        let hub = record_store::create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).unwrap();
         let mk = |name: &str| {
             record_store::create_record(
                 &store,
-                "type-test-001",
+                "ae58ce2f-e54e-5335-a268-94c907db62d6",
                 1,
                 make_field_values("test-name", json!(name)),
                 None,
@@ -1762,7 +1762,7 @@ mod tests {
         let mk = |n: &str| {
             record_store::create_record(
                 &store,
-                "type-test-001",
+                "ae58ce2f-e54e-5335-a268-94c907db62d6",
                 1,
                 make_field_values("test-name", json!(n)),
                 None,
@@ -1818,7 +1818,7 @@ mod tests {
         let mk = |n: &str| {
             record_store::create_record(
                 &store,
-                "type-test-001",
+                "ae58ce2f-e54e-5335-a268-94c907db62d6",
                 1,
                 make_field_values("test-name", json!(n)),
                 None,
@@ -1903,7 +1903,7 @@ mod tests {
         let mk = |n: &str| {
             record_store::create_record(
                 &store,
-                "type-test-001",
+                "ae58ce2f-e54e-5335-a268-94c907db62d6",
                 1,
                 make_field_values("test-name", json!(n)),
                 None,
@@ -1992,7 +1992,7 @@ mod tests {
         let store = make_store();
         let rec = record_store::create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             make_field_values("test-name", json!("x")),
             None,
@@ -2017,7 +2017,7 @@ mod tests {
         let store = make_store();
 
         let fv = make_field_values("test-name", json!("run-history-test"));
-        let rec = record_store::create_record(&store, "type-test-001", 1, fv, None, None).unwrap();
+        let rec = record_store::create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).unwrap();
 
         // Create a run targeting this record.
         create_run(
@@ -2055,7 +2055,7 @@ mod tests {
         let mk = |n: &str| {
             record_store::create_record(
                 &store,
-                "type-test-001",
+                "ae58ce2f-e54e-5335-a268-94c907db62d6",
                 1,
                 make_field_values("test-name", json!(n)),
                 None,
@@ -2220,7 +2220,7 @@ mod tests {
         let (store, hub, _) = neighbours_fixture(0);
         let other = record_store::create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             make_field_values("test-name", json!("o")),
             None,
@@ -2342,7 +2342,7 @@ mod tests {
     fn rec(store: &MemoryStore, name: &str) -> String {
         record_store::create_record(
             store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             make_field_values("test-name", json!(name)),
             None,

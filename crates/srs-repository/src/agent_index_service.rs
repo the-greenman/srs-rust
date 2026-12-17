@@ -459,7 +459,7 @@ mod tests {
 
     #[test]
     fn exclude_core_types_drops_core_ids_only() {
-        let srsj = r#"{"srsj":"2","manifest":{"dataModelRevision":2,"repositoryId":"agent-index-opts","namespace":"com.example.test","srsVersion":"2.0-draft","title":"Opts"},"data":{"package/package.json":{"$schema":"https://srs.semanticops.com/schema/2.0/package-manifest.json","id":"test-pkg","namespace":"com.example.test","name":"primary","version":"1.0.0","title":"Primary","description":"","status":"active","createdAt":"2026-01-01T00:00:00Z","fields":[],"types":[],"relationTypes":[],"views":[],"compositions":[]}}}"#;
+        let srsj = r#"{"srsj":"2","manifest":{"dataModelRevision":2,"repositoryId":"agent-index-opts","namespace":"com.example.test","srsVersion":"2.0-draft","title":"Opts"},"data":{"package/package.json":{"$schema":"https://srs.semanticops.com/schema/2.0/package-manifest.json","id":"31e62964-d37a-589f-aeee-af3a66522368","namespace":"com.example.test","name":"primary","version":"1.0.0","title":"Primary","description":"","status":"active","createdAt":"2026-01-01T00:00:00Z","fields":[],"types":[],"relationTypes":[],"views":[],"compositions":[]}}}"#;
         let store = crate::validation::fixture_ladder::open_srsj(srsj).unwrap();
         let all = build_agent_index(&store).unwrap();
         let trimmed = build_agent_index_with(
@@ -513,7 +513,7 @@ mod tests {
     fn test_build_agent_index_cross_store_roundtrip() {
         // Verifies the service works correctly against a FileStore (not just MemoryStore).
 
-        let srsj = r#"{"srsj":"2","manifest":{"dataModelRevision":2,"repositoryId":"agent-index-test","namespace":"com.example.test","srsVersion":"2.0-draft","title":"Agent Index Test"},"data":{"package/package.json":{"$schema":"https://srs.semanticops.com/schema/2.0/package-manifest.json","id":"test-pkg","namespace":"com.example.test","name":"primary","version":"1.0.0","title":"Primary","description":"","status":"active","createdAt":"2026-01-01T00:00:00Z","fields":[],"types":[],"relationTypes":[],"views":[],"compositions":[]}}}"#;
+        let srsj = r#"{"srsj":"2","manifest":{"dataModelRevision":2,"repositoryId":"agent-index-test","namespace":"com.example.test","srsVersion":"2.0-draft","title":"Agent Index Test"},"data":{"package/package.json":{"$schema":"https://srs.semanticops.com/schema/2.0/package-manifest.json","id":"31e62964-d37a-589f-aeee-af3a66522368","namespace":"com.example.test","name":"primary","version":"1.0.0","title":"Primary","description":"","status":"active","createdAt":"2026-01-01T00:00:00Z","fields":[],"types":[],"relationTypes":[],"views":[],"compositions":[]}}}"#;
 
         let store = crate::validation::fixture_ladder::open_srsj(srsj).unwrap();
         let result = build_agent_index(&store);
@@ -598,7 +598,7 @@ mod tests {
         Record {
             field_meta: None,
             instance_id: id.to_string(),
-            type_id: "type-xyz-0001".to_string(),
+            type_id: "76d74c97-7d23-508c-a3f8-ce81a04a755c".to_string(),
             type_version: 1,
             type_namespace: "com.example".to_string(),
             type_name: "Section".to_string(),
@@ -646,7 +646,7 @@ mod tests {
         });
         let package = serde_json::json!({
             "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-            "id": "test-pkg",
+            "id": "31e62964-d37a-589f-aeee-af3a66522368",
             "namespace": "com.example.test",
             "name": "primary",
             "version": "1.0.0",

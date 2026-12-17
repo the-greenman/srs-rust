@@ -110,7 +110,7 @@ mod tests {
             created_by: None,
             field_meta: None,
             instance_id: "r1".to_string(),
-            type_id: "t1".to_string(),
+            type_id: "c51e481d-7aa6-5114-b4b2-64861f31029a".to_string(),
             type_version: 1,
             type_namespace: "com.test".to_string(),
             type_name: "my-type".to_string(),
@@ -132,7 +132,7 @@ mod tests {
             created_by: None,
             field_meta: None,
             instance_id: "r1".to_string(),
-            type_id: "t1".to_string(),
+            type_id: "c51e481d-7aa6-5114-b4b2-64861f31029a".to_string(),
             type_version: 1,
             type_namespace: "com.test".to_string(),
             type_name: "my-type".to_string(),
@@ -333,7 +333,7 @@ mod tests {
         let broken_type = rt("broken-type", None, Some("broken-type"));
 
         let package = crate::package::Package {
-            id: "pkg".to_string(),
+            id: "a7c8f92b-d119-5b1d-b7c0-c09033941a93".to_string(),
             namespace: "com.test".to_string(),
             name: "test-package".to_string(),
             version: "1.0.0".to_string(),

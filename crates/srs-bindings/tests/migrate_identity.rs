@@ -49,7 +49,7 @@ fn tier0_fixture_srsj() -> String {
         "data": {
             "package/package.json": {
                 "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-                "id": "pkg-migrate-test",
+                "id": "b14e2860-5f39-5811-93b3-07817e7b31b1",
                 "title": "Test Package",
                 "description": "",
                 "status": "active",
@@ -134,7 +134,7 @@ fn migrate_identity_no_prior_identity_succeeds() {
         "data": {
             "package/package.json": {
                 "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-                "id": "pkg-no-id-test",
+                "id": "1e28ef09-00b1-552a-a858-185489e8af9e",
                 "title": "Test Package",
                 "description": "",
                 "status": "active",

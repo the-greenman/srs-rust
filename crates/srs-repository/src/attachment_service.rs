@@ -1027,7 +1027,7 @@ mod tests {
 
     fn test_package() -> Package {
         Package {
-            id: "test-pkg".to_string(),
+            id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),
@@ -1113,7 +1113,7 @@ mod tests {
             &store,
             None,
             &[DocFixture {
-                document_id: "doc-uuid-1",
+                document_id: "861862b3-e554-550b-a67b-63c80f3dff3a",
                 content_path: "my-doc.pdf",
                 sidecar_path: "my-doc.meta.json",
                 title: Some("My Document"),
@@ -1181,7 +1181,7 @@ mod tests {
             &store,
             None,
             &[DocFixture {
-                document_id: "doc-exclude-001",
+                document_id: "2c4641e1-d547-5060-8da6-e84307fed359",
                 content_path: "doc.pdf",
                 sidecar_path: "doc.meta.json",
                 title: None,
@@ -1232,7 +1232,7 @@ mod tests {
             root.join("package/package.json"),
             serde_json::json!({
                 "$schema": srs_schema::PACKAGE_MANIFEST_SCHEMA_ID,
-                "id": "rt-pkg", "namespace": "com.test", "name": "test",
+                "id": "cd3f0fc3-ea41-54ae-b9de-c5452a4436ae", "namespace": "com.test", "name": "test",
                 "version": "1.0.0", "title": "test", "description": "",
                 "status": "active", "createdAt": "2026-01-01T00:00:00Z",
                 "fields": [], "types": []
@@ -1247,7 +1247,7 @@ mod tests {
         std::fs::write(
             root.join("source-documents/brief.meta.json"),
             serde_json::json!({
-                "documentId": "roundtrip-uuid",
+                "documentId": "38d4091b-6cce-5a46-a4a3-1daa91341c68",
                 "contentPath": "brief.pdf",
                 "contentType": "application/pdf",
                 "createdAt": "2026-01-01T00:00:00Z",
@@ -1641,7 +1641,7 @@ mod tests {
                 &serde_json::json!({
                     "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
                     "instanceId": record_id,
-                    "typeId": "type-test-001",
+                    "typeId": "ae58ce2f-e54e-5335-a268-94c907db62d6",
                     "typeVersion": 1,
                     "typeNamespace": "com.test",
                     "typeName": "test-type",
@@ -1654,7 +1654,7 @@ mod tests {
 
     #[test]
     fn link_attachment_happy_path() {
-        let doc_id = "doc-aaa-111";
+        let doc_id = "a7002ca6-640d-5059-badc-1fcb55b062f9";
         let record_id = "aaaabbbb-0000-4000-8000-000000000001";
         let store = store_with_doc_and_record(doc_id, record_id);
 
@@ -1691,7 +1691,7 @@ mod tests {
 
     #[test]
     fn link_attachment_duplicate_is_noop() {
-        let doc_id = "doc-bbb-222";
+        let doc_id = "c6613662-2e33-5599-aefe-79811b84cbe4";
         let record_id = "bbbbcccc-0000-4000-8000-000000000002";
         let store = store_with_doc_and_record(doc_id, record_id);
 
@@ -1727,7 +1727,7 @@ mod tests {
     #[test]
     fn link_attachment_unknown_doc_rejected() {
         let record_id = "ccccdddd-0000-4000-8000-000000000003";
-        let store = store_with_doc_and_record("real-doc", record_id);
+        let store = store_with_doc_and_record("bc26ef85-d808-5cb2-aab9-4d752d6be8bb", record_id);
 
         let err = link_attachment(
             &store,
@@ -1745,7 +1745,7 @@ mod tests {
 
     #[test]
     fn link_attachment_unknown_record_rejected() {
-        let doc_id = "doc-ccc-333";
+        let doc_id = "a05afdf4-6ca1-5667-ba97-ac9ff10c4833";
         // Store has a discoverable source document but no record with this ID.
         let store = empty_store();
         write_doc_fixtures(
@@ -1803,7 +1803,7 @@ mod tests {
 
     #[test]
     fn unlink_attachment_removes_link_and_keeps_file() {
-        let (doc_id, record_id) = ("doc-unlink-1", "aaaabbbb-0000-4000-8000-0000000000a1");
+        let (doc_id, record_id) = ("4a002d99-1f16-54c5-a27d-5858d82c6ec3", "aaaabbbb-0000-4000-8000-0000000000a1");
         let store = store_with_doc_and_record(doc_id, record_id);
         store
             .save_binary_file("source-documents/brief.pdf", b"pdf")
@@ -1869,7 +1869,7 @@ mod tests {
 
     #[test]
     fn remove_attachment_refuses_while_referenced_then_force_removes() {
-        let (doc_id, record_id) = ("doc-remove-1", "aaaabbbb-0000-4000-8000-0000000000b1");
+        let (doc_id, record_id) = ("d3d6c2af-2e4f-5635-a0c6-6fb51d5d28df", "aaaabbbb-0000-4000-8000-0000000000b1");
         let store = store_with_doc_and_record(doc_id, record_id);
         store
             .save_binary_file("source-documents/brief.pdf", b"pdf")
@@ -1924,7 +1924,7 @@ mod tests {
 
     #[test]
     fn remove_attachment_unreferenced_and_missing_id() {
-        let (doc_id, record_id) = ("doc-remove-2", "aaaabbbb-0000-4000-8000-0000000000b2");
+        let (doc_id, record_id) = ("8d5c97cd-2cae-5278-bc34-75045535ac9a", "aaaabbbb-0000-4000-8000-0000000000b2");
         let store = store_with_doc_and_record(doc_id, record_id);
         store
             .save_binary_file("source-documents/brief.pdf", b"pdf")
@@ -1953,7 +1953,7 @@ mod tests {
         // Reproduces srs-rust#1334: linking an attachment to a Tier-0 note must
         // succeed (Note already carries a typed sourceRefs field, ADR-034) rather
         // than failing with the opaque Tier-2-only `not found: "records"` error.
-        let doc_id = "doc-note-111";
+        let doc_id = "f319a6df-3488-5fe7-91db-95231f117875";
         let note_id = "eeeeffff-0000-4000-8000-000000000005";
         let store = store_with_doc_and_note(doc_id, note_id);
 
@@ -1981,7 +1981,7 @@ mod tests {
 
     #[test]
     fn link_attachment_on_note_duplicate_is_noop() {
-        let doc_id = "doc-note-222";
+        let doc_id = "60176d02-efa9-5b90-94f2-5d5856a70cfc";
         let note_id = "eeeeffff-0000-4000-8000-000000000006";
         let store = store_with_doc_and_note(doc_id, note_id);
 
@@ -2016,8 +2016,8 @@ mod tests {
 
     #[test]
     fn link_attachment_preserves_existing_refs() {
-        let doc_id_1 = "doc-first-111";
-        let doc_id_2 = "doc-second-222";
+        let doc_id_1 = "03274636-4faf-5c2d-b1cd-1e1d8a54f832";
+        let doc_id_2 = "ecfd3b68-6edf-50e3-875e-6aebfa864224";
         let record_id = "ddddeeee-0000-4000-8000-000000000004";
 
         let store = empty_store();
@@ -2046,7 +2046,7 @@ mod tests {
                 &serde_json::json!({
                     "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
                     "instanceId": record_id,
-                    "typeId": "type-test-001",
+                    "typeId": "ae58ce2f-e54e-5335-a268-94c907db62d6",
                     "typeVersion": 1,
                     "typeNamespace": "com.test",
                     "typeName": "test-type",
@@ -2084,7 +2084,7 @@ mod tests {
         let root = temp.path();
 
         std::fs::create_dir_all(root.join(".srs")).unwrap();
-        let doc_id = "doc-roundtrip-001";
+        let doc_id = "e13e1492-3391-5f13-8800-cd145b62e26a";
         // RFC-038 Change K: the physical sidecar is the document's identity —
         // manifest.sourceDocumentIndex is retired and inert.
         let manifest_json = serde_json::json!({ "dataModelRevision": 2 });
@@ -2111,7 +2111,7 @@ mod tests {
             root.join("package/package.json"),
             serde_json::json!({
                 "$schema": srs_schema::PACKAGE_MANIFEST_SCHEMA_ID,
-                "id": "link-rt-pkg", "namespace": "com.test", "name": "test",
+                "id": "4cba3e55-6c18-5224-87ac-eb724dbd3b66", "namespace": "com.test", "name": "test",
                 "version": "1.0.0", "title": "test", "description": "",
                 "status": "active", "createdAt": "2026-01-01T00:00:00Z",
                 "fields": [], "types": []
@@ -2127,7 +2127,7 @@ mod tests {
             serde_json::json!({
                 "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
                 "instanceId": record_id,
-                "typeId": "type-test-001",
+                "typeId": "ae58ce2f-e54e-5335-a268-94c907db62d6",
                 "typeVersion": 1,
                 "typeNamespace": "com.test",
                 "typeName": "test-type",
@@ -2203,7 +2203,7 @@ mod tests {
             root.join("package/package.json"),
             serde_json::json!({
                 "$schema": srs_schema::PACKAGE_MANIFEST_SCHEMA_ID,
-                "id": "rt2-pkg", "namespace": "com.test", "name": "test",
+                "id": "d472663c-bb92-5e1d-ac4c-9b9f80fd8142", "namespace": "com.test", "name": "test",
                 "version": "1.0.0", "title": "test", "description": "",
                 "status": "active", "createdAt": "2026-01-01T00:00:00Z",
                 "fields": [], "types": []
@@ -2275,7 +2275,7 @@ mod tests {
 
     #[test]
     fn resolve_composition_attachments_no_source_refs() {
-        let doc_id = "doc-no-refs-001";
+        let doc_id = "71f57f59-dc75-5199-b563-25a787a79e5a";
         let record_id = "aaaa0001-0000-4000-8000-000000000001";
         let store = store_with_doc_and_record(doc_id, record_id);
         let result = resolve_composition_attachments(
@@ -2293,7 +2293,7 @@ mod tests {
 
     #[test]
     fn resolve_composition_attachments_wrong_role() {
-        let doc_id = "doc-wrong-role-002";
+        let doc_id = "2df2f3f1-650c-53ba-a7fd-30d727250636";
         let record_id = "aaaa0002-0000-4000-8000-000000000002";
         let store = store_with_doc_and_record(doc_id, record_id);
         let record_path = format!("records/tier-2/test-record-{}.json", &record_id[..8]);
@@ -2302,7 +2302,7 @@ mod tests {
                 &record_path,
                 &serde_json::json!({
                     "instanceId": record_id,
-                    "typeId": "type-test-001",
+                    "typeId": "ae58ce2f-e54e-5335-a268-94c907db62d6",
                     "typeVersion": 1,
                     "typeNamespace": "com.test",
                     "typeName": "test-type",
@@ -2330,7 +2330,7 @@ mod tests {
 
     #[test]
     fn resolve_composition_attachments_happy_path() {
-        let doc_id = "doc-happy-003";
+        let doc_id = "6510716e-2333-583f-a3b0-0cf96e28ef86";
         let record_id = "aaaa0003-0000-4000-8000-000000000003";
         let store = empty_store();
         write_doc_fixtures(
@@ -2349,7 +2349,7 @@ mod tests {
                 &record_path,
                 &serde_json::json!({
                     "instanceId": record_id,
-                    "typeId": "type-test-001",
+                    "typeId": "ae58ce2f-e54e-5335-a268-94c907db62d6",
                     "typeVersion": 1,
                     "typeNamespace": "com.test",
                     "typeName": "test-type",
@@ -2398,7 +2398,7 @@ mod tests {
                 &record_path,
                 &serde_json::json!({
                     "instanceId": record_id,
-                    "typeId": "type-test-001",
+                    "typeId": "ae58ce2f-e54e-5335-a268-94c907db62d6",
                     "typeVersion": 1,
                     "typeNamespace": "com.test",
                     "typeName": "test-type",
@@ -2442,7 +2442,7 @@ mod tests {
 
     #[test]
     fn resolve_composition_attachments_skips_missing_instance() {
-        let doc_id = "doc-skip-005";
+        let doc_id = "eba3a3b9-3c76-549e-b7f2-e411970f187a";
         let record_id = "aaaa0005-0000-4000-8000-000000000005";
         let store = store_with_doc_and_record(doc_id, record_id);
         link_attachment(
@@ -2481,7 +2481,7 @@ mod tests {
         let root = temp.path();
 
         std::fs::create_dir_all(root.join(".srs")).unwrap();
-        let doc_id = "doc-resolve-roundtrip-006";
+        let doc_id = "05ec6019-14a8-58af-9b67-152d6ab98830";
         let record_id = "aaaa0006-0000-4000-8000-000000000006";
         // RFC-038 Change K: the physical sidecar is the document's identity.
         let manifest_json = serde_json::json!({ "dataModelRevision": 2 });
@@ -2509,7 +2509,7 @@ mod tests {
             root.join("package/package.json"),
             serde_json::json!({
                 "$schema": srs_schema::PACKAGE_MANIFEST_SCHEMA_ID,
-                "id": "resolve-rt-pkg", "namespace": "com.test", "name": "test",
+                "id": "9c79f79b-856f-5ac6-a312-f2e6ce6df0a4", "namespace": "com.test", "name": "test",
                 "version": "1.0.0", "title": "test", "description": "",
                 "status": "active", "createdAt": "2026-01-01T00:00:00Z",
                 "fields": [], "types": []
@@ -2523,7 +2523,7 @@ mod tests {
             serde_json::json!({
                 "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
                 "instanceId": record_id,
-                "typeId": "type-test-001",
+                "typeId": "ae58ce2f-e54e-5335-a268-94c907db62d6",
                 "typeVersion": 1,
                 "typeNamespace": "com.test",
                 "typeName": "test-type",
@@ -2592,15 +2592,15 @@ mod tests {
     #[test]
     fn get_attachment_bytes_returns_correct_bytes() {
         const BYTES: &[u8] = b"\x89PNG test content";
-        let store = store_with_binary_attachment("doc-001", "figure.png", BYTES);
+        let store = store_with_binary_attachment("7917246d-7e7f-5a88-820a-343d0b76e42c", "figure.png", BYTES);
         let result = get_attachment_bytes(
             &store,
             GetAttachmentBytesInput {
-                document_id: "doc-001".to_string(),
+                document_id: "7917246d-7e7f-5a88-820a-343d0b76e42c".to_string(),
             },
         )
         .unwrap();
-        assert_eq!(result.document_id, "doc-001");
+        assert_eq!(result.document_id, "7917246d-7e7f-5a88-820a-343d0b76e42c");
         assert_eq!(result.content_path, "figure.png");
         assert_eq!(result.bytes, BYTES);
     }
@@ -2630,7 +2630,7 @@ mod tests {
             &store,
             None,
             &[DocFixture {
-                document_id: "tomb-doc",
+                document_id: "c68f3761-9897-5bb9-b370-195a6a1bb7da",
                 content_path: "tombstone.pdf",
                 sidecar_path: "tombstone.meta.json",
                 title: None,
@@ -2639,7 +2639,7 @@ mod tests {
         let err = get_attachment_bytes(
             &store,
             GetAttachmentBytesInput {
-                document_id: "tomb-doc".to_string(),
+                document_id: "c68f3761-9897-5bb9-b370-195a6a1bb7da".to_string(),
             },
         )
         .unwrap_err();
@@ -2664,7 +2664,7 @@ mod tests {
         const BYTES: &[u8] = b"PDF binary content for filestore roundtrip";
         std::fs::write(root.join("source-documents/spec.pdf"), BYTES).unwrap();
 
-        let doc_id = "fs-doc-001";
+        let doc_id = "f3daca38-c954-5031-90b5-5f09063c3543";
         // RFC-038 Change K: the physical sidecar is the document's identity.
         let manifest_json = serde_json::json!({
             "dataModelRevision": 2,
@@ -2686,7 +2686,7 @@ mod tests {
             root.join("package/package.json"),
             serde_json::json!({
                 "$schema": srs_schema::PACKAGE_MANIFEST_SCHEMA_ID,
-                "id": "fs-pkg", "namespace": "com.test", "name": "test",
+                "id": "aa6a9be4-8bd4-5332-90e5-594e5c02871a", "namespace": "com.test", "name": "test",
                 "version": "1.0.0", "title": "test", "description": "",
                 "status": "active", "createdAt": "2026-01-01T00:00:00Z",
                 "fields": [], "types": []
@@ -2725,7 +2725,7 @@ mod tests {
 
     #[test]
     fn get_record_attachments_empty_when_no_source_refs() {
-        let doc_id = "doc-gra-001";
+        let doc_id = "597dce72-b816-5c24-978d-fa4f6082313c";
         let record_id = "bbbb0001-0000-4000-8000-000000000001";
         let store = store_with_doc_and_record(doc_id, record_id);
         let result = get_record_attachments(
@@ -2746,7 +2746,7 @@ mod tests {
 
     #[test]
     fn get_record_attachments_filters_by_attaches_role() {
-        let doc_id = "doc-gra-002";
+        let doc_id = "7ee3c36e-502c-5501-bbc3-864269e58713";
         let record_id = "bbbb0002-0000-4000-8000-000000000002";
         let store = store_with_doc_and_record(doc_id, record_id);
         let record_path = format!("records/tier-2/test-record-{}.json", &record_id[..8]);
@@ -2756,7 +2756,7 @@ mod tests {
                 &serde_json::json!({
                     "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
                     "instanceId": record_id,
-                    "typeId": "type-test-001",
+                    "typeId": "ae58ce2f-e54e-5335-a268-94c907db62d6",
                     "typeVersion": 1,
                     "typeNamespace": "com.test",
                     "typeName": "test-type",
@@ -2769,7 +2769,7 @@ mod tests {
                         },
                         {
                             "sourceType": "repository-document",
-                            "sourceId": "other-doc-id",
+                            "sourceId": "6275bd66-cec5-59cb-aea7-3969695311ef",
                             "sourceRole": "evidence"
                         }
                     ]
@@ -2794,7 +2794,7 @@ mod tests {
 
     #[test]
     fn get_record_attachments_resolves_indexed_document() {
-        let doc_id = "doc-gra-003";
+        let doc_id = "a41b4780-7d74-5b7f-8bf1-92704a8cbcb9";
         let record_id = "bbbb0003-0000-4000-8000-000000000003";
         let store = empty_store();
         write_doc_fixtures(
@@ -2814,7 +2814,7 @@ mod tests {
                 &serde_json::json!({
                     "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
                     "instanceId": record_id,
-                    "typeId": "type-test-001",
+                    "typeId": "ae58ce2f-e54e-5335-a268-94c907db62d6",
                     "typeVersion": 1,
                     "typeNamespace": "com.test",
                     "typeName": "test-type",
@@ -2856,7 +2856,7 @@ mod tests {
         let root = temp.path();
 
         std::fs::create_dir_all(root.join(".srs")).unwrap();
-        let doc_id = "doc-gra-roundtrip-004";
+        let doc_id = "31312852-b788-540a-b258-010f2ea04b74";
         let record_id = "bbbb0004-0000-4000-8000-000000000004";
         let manifest_json = serde_json::json!({
             "dataModelRevision": 2,
@@ -2872,7 +2872,7 @@ mod tests {
             root.join("package/package.json"),
             serde_json::json!({
                 "$schema": srs_schema::PACKAGE_MANIFEST_SCHEMA_ID,
-                "id": "gra-rt-pkg", "namespace": "com.test", "name": "test",
+                "id": "1c21677f-4020-5885-adaf-38b8d941d3fe", "namespace": "com.test", "name": "test",
                 "version": "1.0.0", "title": "test", "description": "",
                 "status": "active", "createdAt": "2026-01-01T00:00:00Z",
                 "fields": [], "types": []
@@ -2886,7 +2886,7 @@ mod tests {
             serde_json::json!({
                 "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
                 "instanceId": record_id,
-                "typeId": "type-test-001",
+                "typeId": "ae58ce2f-e54e-5335-a268-94c907db62d6",
                 "typeVersion": 1,
                 "typeNamespace": "com.test",
                 "typeName": "test-type",
@@ -2953,7 +2953,7 @@ mod tests {
         // ── MemoryStore half ──────────────────────────────────────────────────
         // store_with_doc_and_record creates an index entry for "brief.pdf" but
         // does NOT register any binary data, so file_byte_len returns Err → None.
-        let doc_id = "doc-size-bytes-001";
+        let doc_id = "c048eda4-d1c8-5c5d-903a-6f25ac5ca9cf";
         let record_id = "cccc0001-0000-4000-8000-000000000001";
         let mem_store = {
             let s = empty_store();
@@ -2972,7 +2972,7 @@ mod tests {
                 &serde_json::json!({
                     "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
                     "instanceId": record_id,
-                    "typeId": "type-test-001",
+                    "typeId": "ae58ce2f-e54e-5335-a268-94c907db62d6",
                     "typeVersion": 1,
                     "typeNamespace": "com.test",
                     "typeName": "test-type",
@@ -3021,7 +3021,7 @@ mod tests {
             root.join("package/package.json"),
             serde_json::json!({
                 "$schema": srs_schema::PACKAGE_MANIFEST_SCHEMA_ID,
-                "id": "size-bytes-pkg", "namespace": "com.test", "name": "test",
+                "id": "37b2d29d-5d27-5394-9420-fd075f6f45e0", "namespace": "com.test", "name": "test",
                 "version": "1.0.0", "title": "test", "description": "",
                 "status": "active", "createdAt": "2026-01-01T00:00:00Z",
                 "fields": [], "types": []
@@ -3035,7 +3035,7 @@ mod tests {
             serde_json::json!({
                 "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
                 "instanceId": record_id,
-                "typeId": "type-test-001",
+                "typeId": "ae58ce2f-e54e-5335-a268-94c907db62d6",
                 "typeVersion": 1,
                 "typeNamespace": "com.test",
                 "typeName": "test-type",

@@ -474,7 +474,7 @@ mod tests {
     #[test]
     fn find_protocol_by_target_type_result_serializes_camel_case() {
         let result = FindProtocolByTargetTypeResult {
-            protocol_id: "proto-001".to_string(),
+            protocol_id: "468c2a20-b818-5548-bb45-a7ff5e855166".to_string(),
             protocol_name: "Alpha".to_string(),
             stages: vec![],
             diagnostics: vec![],
@@ -525,22 +525,22 @@ mod tests {
     #[test]
     fn list_protocols_returns_all() {
         let store = MemoryStore::empty()
-            .with_protocol(make_protocol("proto-001", "type-a", "Alpha"))
-            .with_protocol(make_protocol("proto-002", "type-b", "Beta"));
+            .with_protocol(make_protocol("468c2a20-b818-5548-bb45-a7ff5e855166", "type-a", "Alpha"))
+            .with_protocol(make_protocol("8f4a116e-9fb8-5b8f-a30c-7dbd44b9b46b", "type-b", "Beta"));
         let result = list_protocols(&store).unwrap();
         assert_eq!(result.len(), 2);
         let ids: Vec<&str> = result.iter().map(|s| s.protocol_id.as_str()).collect();
-        assert!(ids.contains(&"proto-001"));
-        assert!(ids.contains(&"proto-002"));
+        assert!(ids.contains(&"468c2a20-b818-5548-bb45-a7ff5e855166"));
+        assert!(ids.contains(&"8f4a116e-9fb8-5b8f-a30c-7dbd44b9b46b"));
     }
 
     #[test]
     fn get_protocol_by_id_found() {
         let store =
-            MemoryStore::empty().with_protocol(make_protocol("proto-001", "type-a", "Alpha"));
-        match get_protocol_by_id(&store, "proto-001").unwrap() {
+            MemoryStore::empty().with_protocol(make_protocol("468c2a20-b818-5548-bb45-a7ff5e855166", "type-a", "Alpha"));
+        match get_protocol_by_id(&store, "468c2a20-b818-5548-bb45-a7ff5e855166").unwrap() {
             GetProtocolResult::Found(val) => {
-                assert_eq!(val["id"].as_str(), Some("proto-001"));
+                assert_eq!(val["id"].as_str(), Some("468c2a20-b818-5548-bb45-a7ff5e855166"));
             }
             GetProtocolResult::NotFound => panic!("expected Found"),
         }
@@ -558,17 +558,17 @@ mod tests {
     #[test]
     fn find_protocol_by_target_type_found() {
         let store = MemoryStore::empty()
-            .with_protocol(make_protocol("proto-001", "type-a", "Alpha"))
-            .with_protocol(make_protocol("proto-002", "type-b", "Beta"));
+            .with_protocol(make_protocol("468c2a20-b818-5548-bb45-a7ff5e855166", "type-a", "Alpha"))
+            .with_protocol(make_protocol("8f4a116e-9fb8-5b8f-a30c-7dbd44b9b46b", "type-b", "Beta"));
         let result = find_protocol_by_target_type(&store, "type-b").unwrap();
         let found = result.expect("should find protocol for type-b");
-        assert_eq!(found.protocol_id, "proto-002");
+        assert_eq!(found.protocol_id, "8f4a116e-9fb8-5b8f-a30c-7dbd44b9b46b");
         assert_eq!(found.protocol_name, "Beta");
     }
 
     #[test]
     fn validate_protocol_definition_structured_list_matches_text_list() {
-        let mut lp = make_protocol("proto-001", "type-a", "Alpha");
+        let mut lp = make_protocol("468c2a20-b818-5548-bb45-a7ff5e855166", "type-a", "Alpha");
         let stage: srs_core::types::protocol::ProtocolStage = serde_json::from_value(
             serde_json::json!({"stageId": "s1", "name": "S1", "order": 1, "dependsOn": ["s1"]}),
         )
@@ -576,7 +576,7 @@ mod tests {
         lp.protocol.stages = vec![stage];
         lp.raw = serde_json::to_value(&lp.protocol).unwrap();
         let store = MemoryStore::empty().with_protocol(lp);
-        let result = validate_protocol_definition(&store, "proto-001").unwrap();
+        let result = validate_protocol_definition(&store, "468c2a20-b818-5548-bb45-a7ff5e855166").unwrap();
         assert!(!result.valid);
         assert!(!result.diagnostics.is_empty());
         assert_eq!(
@@ -598,7 +598,7 @@ mod tests {
     #[test]
     fn find_protocol_by_target_type_not_found() {
         let store =
-            MemoryStore::empty().with_protocol(make_protocol("proto-001", "type-a", "Alpha"));
+            MemoryStore::empty().with_protocol(make_protocol("468c2a20-b818-5548-bb45-a7ff5e855166", "type-a", "Alpha"));
         let result = find_protocol_by_target_type(&store, "type-x").unwrap();
         assert!(result.is_none());
     }
@@ -663,7 +663,7 @@ mod roundtrip_tests {
         // Write via create path
         create_protocol(
             &store,
-            proto_json("proto-rt-001", "type-aaa", "Roundtrip Protocol"),
+            proto_json("1d27121d-82a2-52c8-8690-fcd7a30c22b1", "type-aaa", "Roundtrip Protocol"),
             None,
         )
         .unwrap();
@@ -671,14 +671,14 @@ mod roundtrip_tests {
         // list_protocols reads compiled model
         let list = list_protocols(&store).unwrap();
         assert_eq!(list.len(), 1);
-        assert_eq!(list[0].protocol_id, "proto-rt-001");
+        assert_eq!(list[0].protocol_id, "1d27121d-82a2-52c8-8690-fcd7a30c22b1");
         assert_eq!(list[0].protocol_name, "Roundtrip Protocol");
         assert_eq!(list[0].stage_count, 1);
 
         // get_protocol_by_id reads compiled model
-        match get_protocol_by_id(&store, "proto-rt-001").unwrap() {
+        match get_protocol_by_id(&store, "1d27121d-82a2-52c8-8690-fcd7a30c22b1").unwrap() {
             GetProtocolResult::Found(val) => {
-                assert_eq!(val["id"].as_str(), Some("proto-rt-001"));
+                assert_eq!(val["id"].as_str(), Some("1d27121d-82a2-52c8-8690-fcd7a30c22b1"));
             }
             GetProtocolResult::NotFound => panic!("expected Found"),
         }
@@ -687,7 +687,7 @@ mod roundtrip_tests {
         let found = find_protocol_by_target_type(&store, "type-aaa")
             .unwrap()
             .expect("should find protocol");
-        assert_eq!(found.protocol_id, "proto-rt-001");
+        assert_eq!(found.protocol_id, "1d27121d-82a2-52c8-8690-fcd7a30c22b1");
         assert_eq!(found.stages.len(), 1);
         assert_eq!(found.stages[0].stage_id, "s1");
 

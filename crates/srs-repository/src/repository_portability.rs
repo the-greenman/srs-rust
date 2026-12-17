@@ -1622,7 +1622,7 @@ mod tests {
                 description: None,
             },
             primary_package: PrimaryPackageMetadata {
-                id: "pkg-copy".to_string(),
+                id: "8b1a1050-74bc-5362-afab-333b9e029de3".to_string(),
                 namespace: "com.semanticops.copy".to_string(),
                 name: "primary".to_string(),
                 version: "1.0.0".to_string(),
@@ -2485,7 +2485,7 @@ mod tests {
         source.initialize_repository(&make_input()).unwrap();
         let mut manifest = source.load_manifest().unwrap();
         manifest.upstream_package = Some(UpstreamPackage {
-            package_id: "pkg-123".to_string(),
+            package_id: "261b4258-9db5-59a0-9a6b-84ea52035cdb".to_string(),
             namespace: "com.example.seed".to_string(),
             name: "seed".to_string(),
             version: "1.0.0".to_string(),
@@ -2513,7 +2513,7 @@ mod tests {
         let up = out
             .upstream_package
             .expect("import must restore upstreamPackage");
-        assert_eq!(up.package_id, "pkg-123");
+        assert_eq!(up.package_id, "261b4258-9db5-59a0-9a6b-84ea52035cdb");
         assert_eq!(up.namespace, "com.example.seed");
         assert_eq!(
             out.extra.get("meta"),
@@ -2620,7 +2620,7 @@ mod tests {
                 description: None,
             },
             primary_package: PrimaryPackageMetadata {
-                id: "upgrade-test-pkg".to_string(),
+                id: "e5edd5bf-60de-57ea-824b-f04a5fcbc0f8".to_string(),
                 namespace: "com.example.upgrade".to_string(),
                 name: "primary".to_string(),
                 version: "1.0.0".to_string(),

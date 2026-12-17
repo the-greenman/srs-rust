@@ -750,7 +750,7 @@ mod tests {
                 &json!({
                     "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
                     "instanceId": "33333333-3333-4333-8333-333333333333",
-                    "typeId": "t1", "typeVersion": 1,
+                    "typeId": "c51e481d-7aa6-5114-b4b2-64861f31029a", "typeVersion": 1,
                     "typeNamespace": "ns", "typeName": "Example",
                     "fieldValues": {}
                 }),

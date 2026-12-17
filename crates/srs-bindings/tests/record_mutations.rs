@@ -22,7 +22,7 @@ fn minimal_srsj() -> String {
         "data": {
             "package/package.json": {
                 "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-                "id": "pkg-mutations-001",
+                "id": "63390521-1862-531c-952a-189518676250",
                 "title": "Test Package",
                 "description": "",
                 "status": "active",
@@ -38,7 +38,7 @@ fn minimal_srsj() -> String {
             },
             "package/fields/title.json": {
                 "$schema": "https://srs.semanticops.com/schema/2.0/field.json",
-                "id": "field-title-001",
+                "id": "9c5aeef2-1bdf-54f7-bcce-3b56e8bd092c",
                 "namespace": "com.test",
                 "name": "title",
                 "version": 1,
@@ -49,14 +49,14 @@ fn minimal_srsj() -> String {
             },
             "package/types/widget.json": {
                 "$schema": "https://srs.semanticops.com/schema/2.0/type.json",
-                "id": "type-widget-001",
+                "id": "cfd81756-698b-589b-b004-e19ea2e0955d",
                 "namespace": "com.test",
                 "name": "widget",
                 "version": 1,
                 "description": "A simple widget type",
                 "fields": [
                     {
-                        "fieldId": "field-title-001",
+                        "fieldId": "9c5aeef2-1bdf-54f7-bcce-3b56e8bd092c",
                         "order": 0,
                         "required": true
                     }
@@ -99,7 +99,7 @@ fn create_record_returns_record_with_expected_type_id() {
     let store = ladder_open(&minimal_srsj()).expect("load");
     let record = record_store::create_record(
         &store,
-        "type-widget-001",
+        "cfd81756-698b-589b-b004-e19ea2e0955d",
         1,
         srs_core::types::record::FieldValues(
             [("title".to_string(), serde_json::json!("Hello Widget"))]
@@ -111,7 +111,7 @@ fn create_record_returns_record_with_expected_type_id() {
     )
     .expect("create_record should succeed");
 
-    assert_eq!(record.type_id, "type-widget-001");
+    assert_eq!(record.type_id, "cfd81756-698b-589b-b004-e19ea2e0955d");
     assert_eq!(record.type_version, 1);
     assert!(!record.instance_id.is_empty());
 
@@ -131,7 +131,7 @@ fn update_record_changes_field_value() {
     // Create
     let record = record_store::create_record(
         &store,
-        "type-widget-001",
+        "cfd81756-698b-589b-b004-e19ea2e0955d",
         1,
         srs_core::types::record::FieldValues(
             [("title".to_string(), serde_json::json!("Original Title"))]
@@ -179,7 +179,7 @@ fn delete_record_makes_get_return_none() {
     // Create
     let record = record_store::create_record(
         &store,
-        "type-widget-001",
+        "cfd81756-698b-589b-b004-e19ea2e0955d",
         1,
         srs_core::types::record::FieldValues(
             [("title".to_string(), serde_json::json!("To Be Deleted"))]
@@ -217,7 +217,7 @@ fn create_record_missing_required_field_errors() {
     // Attempt to create without supplying the required `title` field
     let result = record_store::create_record(
         &store,
-        "type-widget-001",
+        "cfd81756-698b-589b-b004-e19ea2e0955d",
         1,
         Default::default(), // no field values
         None,

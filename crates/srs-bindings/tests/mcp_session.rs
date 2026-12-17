@@ -24,7 +24,7 @@ fn open_repo() -> SrsRepository {
                 description: None,
             },
             primary_package: PrimaryPackageMetadata {
-                id: "pkg".into(),
+                id: "a7c8f92b-d119-5b1d-b7c0-c09033941a93".into(),
                 namespace: "com.example.browser".into(),
                 name: "fixture".into(),
                 version: "1.0.0".into(),

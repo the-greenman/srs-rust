@@ -139,7 +139,7 @@ fn create_navigation_repo() -> TempDir {
     write_json(
         &root.join("package/package.json"),
         serde_json::json!({
-            "id": "pkg-nav",
+            "id": "f66622a3-a9b1-55c5-97e6-86d19d125cbe",
             "namespace": "com.test",
             "name": "nav",
             "version": "1.0.0",
@@ -689,7 +689,7 @@ fn repo_create_happy_path() {
             "--namespace",
             "com.semanticops.test",
             "--package-id",
-            "pkg-123",
+            "261b4258-9db5-59a0-9a6b-84ea52035cdb",
             "--package-name",
             "primary",
         ],
@@ -701,7 +701,7 @@ fn repo_create_happy_path() {
         result["payload"]["repositoryId"],
         "b0000001-0000-4000-8000-000000000001"
     );
-    assert_eq!(result["payload"]["packageId"], "pkg-123");
+    assert_eq!(result["payload"]["packageId"], "261b4258-9db5-59a0-9a6b-84ea52035cdb");
     assert!(
         result["payload"]["identityInstanceId"].as_str().is_some(),
         "identityInstanceId must always be set"
@@ -779,7 +779,7 @@ fn repo_create_without_existing_repo_does_not_call_detect() {
             "--namespace",
             "com.semanticops.test",
             "--package-id",
-            "pkg-456",
+            "4b28d987-6df2-5a92-a95d-5812ee89a59c",
             "--package-name",
             "primary",
         ],
@@ -808,7 +808,7 @@ fn repo_create_existing_repo_errors() {
             "--namespace",
             "com.semanticops.test",
             "--package-id",
-            "pkg-789",
+            "7c813c2f-f087-5bda-a43a-388c5d3709c0",
             "--package-name",
             "primary",
         ],
@@ -826,7 +826,7 @@ fn repo_create_existing_repo_errors() {
             "--namespace",
             "com.semanticops.test",
             "--package-id",
-            "pkg-789",
+            "7c813c2f-f087-5bda-a43a-388c5d3709c0",
             "--package-name",
             "primary",
         ],
@@ -868,7 +868,7 @@ fn repo_copy_memory_fixture_to_filestore() {
             "--namespace",
             "com.semanticops.copy",
             "--package-id",
-            "pkg-copy-src",
+            "0b837f47-cdf8-5c2b-bcc2-0943073277f5",
             "--package-name",
             "primary",
         ],
@@ -906,7 +906,7 @@ fn json_store_repo_create_and_note_ops_work() {
             "--namespace",
             "com.semanticops.json",
             "--package-id",
-            "pkg-json-1",
+            "9aac9dab-497b-5c10-b785-927dcdc82dc2",
             "--package-name",
             "primary",
         ],
@@ -954,7 +954,7 @@ fn json_store_backend_is_inferred_from_repo_location() {
             "--namespace",
             "com.semanticops.json",
             "--package-id",
-            "pkg-json-inferred",
+            "7568641e-4c01-5cbb-a16a-d70d230c258b",
             "--package-name",
             "primary",
         ],
@@ -1004,7 +1004,7 @@ fn repo_copy_json_to_file_store() {
             "--namespace",
             "com.semanticops.json",
             "--package-id",
-            "pkg-json-src",
+            "ca337d37-51a2-57cb-b0b4-baeb442f415e",
             "--package-name",
             "primary",
         ],
@@ -1050,7 +1050,7 @@ fn repo_copy_infers_json_store_from_srsj_paths() {
             "--namespace",
             "com.semanticops.json",
             "--package-id",
-            "pkg-json-copy-src",
+            "6072a59f-b97a-532c-ae41-4056bf6f8a13",
             "--package-name",
             "primary",
         ],
@@ -1081,7 +1081,7 @@ fn json_store_current_directory_repo_is_auto_detected() {
             "--namespace",
             "com.semanticops.json",
             "--package-id",
-            "pkg-json-cwd",
+            "3166e11a-712f-548c-80bf-c7689a537cc1",
             "--package-name",
             "primary",
         ],
@@ -1115,7 +1115,7 @@ fn json_store_cli_schema_record_and_roundtrip_workflow() {
             "--namespace",
             "com.semanticops.dogfood",
             "--package-id",
-            "pkg-json-dogfood",
+            "826c0bd4-87b7-5295-8c0e-d15d279771db",
             "--package-name",
             "primary",
         ],
@@ -2695,7 +2695,7 @@ fn field_list_returns_fields() {
     write_json(&package_dir.join("fields/test-field.json"), field);
 
     let package_json = serde_json::json!({
-        "id": "test-pkg",
+        "id": "31e62964-d37a-589f-aeee-af3a66522368",
         "namespace": "com.test",
         "name": "test",
         "version": "1.0.0",
@@ -2741,7 +2741,7 @@ fn field_get_returns_field_by_id() {
     write_json(&package_dir.join("fields/test-field.json"), field);
 
     let package_json = serde_json::json!({
-        "id": "test-pkg",
+        "id": "31e62964-d37a-589f-aeee-af3a66522368",
         "namespace": "com.test",
         "name": "test",
         "version": "1.0.0",
@@ -2768,7 +2768,7 @@ fn field_create_adds_field_to_package() {
     std::fs::create_dir_all(package_dir.join("fields")).unwrap();
 
     let package_json = serde_json::json!({
-        "id": "test-pkg",
+        "id": "31e62964-d37a-589f-aeee-af3a66522368",
         "namespace": "com.test",
         "name": "test",
         "version": "1.0.0",
@@ -2816,7 +2816,7 @@ fn field_create_accepts_minimal_payload() {
     std::fs::create_dir_all(package_dir.join("fields")).unwrap();
 
     let package_json = serde_json::json!({
-        "id": "test-pkg",
+        "id": "31e62964-d37a-589f-aeee-af3a66522368",
         "namespace": "com.test",
         "name": "test",
         "version": "1.0.0",
@@ -2875,7 +2875,7 @@ fn type_list_returns_types() {
     write_json(&package_dir.join("types/test-type.json"), record_type);
 
     let package_json = serde_json::json!({
-        "id": "test-pkg",
+        "id": "31e62964-d37a-589f-aeee-af3a66522368",
         "namespace": "com.test",
         "name": "test",
         "version": "1.0.0",
@@ -2920,7 +2920,7 @@ fn type_get_returns_type_by_id() {
     write_json(&package_dir.join("types/test-type.json"), record_type);
 
     let package_json = serde_json::json!({
-        "id": "test-pkg",
+        "id": "31e62964-d37a-589f-aeee-af3a66522368",
         "namespace": "com.test",
         "name": "test",
         "version": "1.0.0",
@@ -2950,7 +2950,7 @@ fn record_list_returns_records_by_type() {
     std::fs::create_dir_all(package_dir.join("types")).unwrap();
 
     let record_type = serde_json::json!({
-        "id": "type-test-001",
+        "id": "ae58ce2f-e54e-5335-a268-94c907db62d6",
         "namespace": "com.test",
         "name": "test-item",
         "version": 1,
@@ -2960,7 +2960,7 @@ fn record_list_returns_records_by_type() {
     write_json(&package_dir.join("types/test-item.json"), record_type);
 
     let package_json = serde_json::json!({
-        "id": "test-pkg",
+        "id": "31e62964-d37a-589f-aeee-af3a66522368",
         "namespace": "com.test",
         "name": "test",
         "version": "1.0.0",
@@ -2974,7 +2974,7 @@ fn record_list_returns_records_by_type() {
     let record_id = "cccccccc-cccc-cccc-8ccc-cccccccccccc";
     let record = serde_json::json!({
         "instanceId": record_id,
-        "typeId": "type-test-001",
+        "typeId": "ae58ce2f-e54e-5335-a268-94c907db62d6",
         "typeVersion": 1,
         "typeNamespace": "com.test",
         "typeName": "test-item",
@@ -3031,7 +3031,7 @@ fn find_type_flag_is_alias_for_type_namespace_and_type_name() {
     std::fs::create_dir_all(package_dir.join("types")).unwrap();
 
     let record_type = serde_json::json!({
-        "id": "type-test-001",
+        "id": "ae58ce2f-e54e-5335-a268-94c907db62d6",
         "namespace": "com.test",
         "name": "test-item",
         "version": 1,
@@ -3041,7 +3041,7 @@ fn find_type_flag_is_alias_for_type_namespace_and_type_name() {
     write_json(&package_dir.join("types/test-item.json"), record_type);
 
     let package_json = serde_json::json!({
-        "id": "test-pkg",
+        "id": "31e62964-d37a-589f-aeee-af3a66522368",
         "namespace": "com.test",
         "name": "test",
         "version": "1.0.0",
@@ -3054,7 +3054,7 @@ fn find_type_flag_is_alias_for_type_namespace_and_type_name() {
     let record_id = "dddddddd-dddd-dddd-8ddd-dddddddddddd";
     let record = serde_json::json!({
         "instanceId": record_id,
-        "typeId": "type-test-001",
+        "typeId": "ae58ce2f-e54e-5335-a268-94c907db62d6",
         "typeVersion": 1,
         "typeNamespace": "com.test",
         "typeName": "test-item",
@@ -3113,12 +3113,12 @@ fn find_type_flag_is_alias_for_type_namespace_and_type_name() {
     let r = &facets["payload"]["result"];
     let vals = r["facets"]["byType"]["values"].as_array().unwrap();
     assert_eq!(vals[0]["value"], "com.test/test-item");
-    assert_eq!(vals[0]["typeId"], "type-test-001");
+    assert_eq!(vals[0]["typeId"], "ae58ce2f-e54e-5335-a268-94c907db62d6");
     let sum: u64 = vals.iter().map(|v| v["count"].as_u64().unwrap()).sum();
     assert_eq!(sum, r["total"].as_u64().unwrap());
     // typeId resolves through `type list`.
     let types = run_srs_in_dir(temp.path(), &["type", "list"]);
-    assert!(types["payload"].to_string().contains("type-test-001"));
+    assert!(types["payload"].to_string().contains("ae58ce2f-e54e-5335-a268-94c907db62d6"));
 
     // An invalid (non `namespace/name`) filter is rejected, mirroring `record list`.
     let invalid = run_srs_in_dir(temp.path(), &["find", "--type", "not-a-valid-filter"]);
@@ -3136,7 +3136,7 @@ fn record_get_returns_record_by_id() {
     write_json(
         &package_dir.join("package.json"),
         serde_json::json!({
-            "id": "test-pkg",
+            "id": "31e62964-d37a-589f-aeee-af3a66522368",
             "namespace": "com.test",
             "name": "test",
             "version": "1.0.0",
@@ -3149,7 +3149,7 @@ fn record_get_returns_record_by_id() {
     std::fs::create_dir_all(temp.path().join("records/test-items")).unwrap();
     let record = serde_json::json!({
         "instanceId": record_id,
-        "typeId": "type-test-001",
+        "typeId": "ae58ce2f-e54e-5335-a268-94c907db62d6",
         "typeVersion": 1,
         "typeNamespace": "com.test",
         "typeName": "test-item",
@@ -3194,7 +3194,7 @@ fn record_create_writes_file_and_manifest_entry() {
     std::fs::create_dir_all(package_dir.join("types")).unwrap();
 
     let record_type = serde_json::json!({
-        "id": "type-test-001",
+        "id": "ae58ce2f-e54e-5335-a268-94c907db62d6",
         "namespace": "com.test",
         "name": "test-item",
         "version": 1,
@@ -3204,7 +3204,7 @@ fn record_create_writes_file_and_manifest_entry() {
     write_json(&package_dir.join("types/test-item.json"), record_type);
 
     let package_json = serde_json::json!({
-        "id": "test-pkg",
+        "id": "31e62964-d37a-589f-aeee-af3a66522368",
         "namespace": "com.test",
         "name": "test",
         "version": "1.0.0",
@@ -3251,7 +3251,7 @@ fn record_update_revalidates_and_rewrites_record() {
     std::fs::create_dir_all(package_dir.join("types")).unwrap();
 
     let field = serde_json::json!({
-        "id": "field-title-001",
+        "id": "9c5aeef2-1bdf-54f7-bcce-3b56e8bd092c",
         "namespace": "com.test",
         "name": "title",
         "version": 1,
@@ -3263,17 +3263,17 @@ fn record_update_revalidates_and_rewrites_record() {
     write_json(&package_dir.join("fields/title.json"), field);
 
     let record_type = serde_json::json!({
-        "id": "type-test-001",
+        "id": "ae58ce2f-e54e-5335-a268-94c907db62d6",
         "namespace": "com.test",
         "name": "test-item",
         "version": 1,
         "description": "Test item type",
-        "fields": [{"fieldId": "field-title-001", "order": 1, "required": true}]
+        "fields": [{"fieldId": "9c5aeef2-1bdf-54f7-bcce-3b56e8bd092c", "order": 1, "required": true}]
     });
     write_json(&package_dir.join("types/test-item.json"), record_type);
 
     let package_json = serde_json::json!({
-        "id": "test-pkg",
+        "id": "31e62964-d37a-589f-aeee-af3a66522368",
         "namespace": "com.test",
         "name": "test",
         "version": "1.0.0",
@@ -3325,7 +3325,7 @@ fn record_delete_removes_file_and_manifest_entry() {
     std::fs::create_dir_all(temp.path().join("records/tier-2")).unwrap();
 
     let record_type = serde_json::json!({
-        "id": "type-test-001",
+        "id": "ae58ce2f-e54e-5335-a268-94c907db62d6",
         "namespace": "com.test",
         "name": "test-item",
         "version": 1,
@@ -3335,7 +3335,7 @@ fn record_delete_removes_file_and_manifest_entry() {
     write_json(&package_dir.join("types/test-item.json"), record_type);
 
     let package_json = serde_json::json!({
-        "id": "test-pkg",
+        "id": "31e62964-d37a-589f-aeee-af3a66522368",
         "namespace": "com.test",
         "name": "test",
         "version": "1.0.0",
@@ -3350,7 +3350,7 @@ fn record_delete_removes_file_and_manifest_entry() {
         .join(format!("records/tier-2/{}.json", record_id));
     let record = serde_json::json!({
         "instanceId": record_id,
-        "typeId": "type-test-001",
+        "typeId": "ae58ce2f-e54e-5335-a268-94c907db62d6",
         "typeVersion": 1,
         "typeNamespace": "com.test",
         "typeName": "test-item",
@@ -3389,7 +3389,7 @@ fn record_create_rejects_invalid_stdin_shape() {
     std::fs::create_dir_all(package_dir.join("types")).unwrap();
 
     let record_type = serde_json::json!({
-        "id": "type-test-001",
+        "id": "ae58ce2f-e54e-5335-a268-94c907db62d6",
         "namespace": "com.test",
         "name": "test-item",
         "version": 1,
@@ -3399,7 +3399,7 @@ fn record_create_rejects_invalid_stdin_shape() {
     write_json(&package_dir.join("types/test-item.json"), record_type);
 
     let package_json = serde_json::json!({
-        "id": "test-pkg",
+        "id": "31e62964-d37a-589f-aeee-af3a66522368",
         "namespace": "com.test",
         "name": "test",
         "version": "1.0.0",
@@ -3411,7 +3411,7 @@ fn record_create_rejects_invalid_stdin_shape() {
     // Legacy revision-1 shape: array-of-pairs fieldValues is rejected by the
     // revision-2 input contract ([R9]).
     let invalid_payload = serde_json::json!({
-        "fieldValues": [{"fieldId": "field-title-001", "value": "x"}]
+        "fieldValues": [{"fieldId": "9c5aeef2-1bdf-54f7-bcce-3b56e8bd092c", "value": "x"}]
     })
     .to_string();
     let result = run_srs_stdin_in_dir(
@@ -3436,14 +3436,14 @@ fn relation_list_returns_relations() {
         (
             "eeeeeeee-0000-4000-8000-0000000000d1",
             "contains",
-            "note-1",
-            "note-2",
+            "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+            "bbdc2b7a-61d3-58d2-b297-8263ccf955de",
         ),
         (
             "eeeeeeee-0000-4000-8000-0000000000d2",
             "references",
-            "note-2",
-            "note-3",
+            "bbdc2b7a-61d3-58d2-b297-8263ccf955de",
+            "8e3a0a8a-e058-51d8-9eee-e43d02bdd7e0",
         ),
     ] {
         std::fs::write(
@@ -3628,20 +3628,20 @@ fn relation_list_filters_by_source_target_and_type() {
         (
             "eeeeeeee-0000-4000-8000-0000000000e1",
             "contains",
-            "note-1",
-            "note-2",
+            "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+            "bbdc2b7a-61d3-58d2-b297-8263ccf955de",
         ),
         (
             "eeeeeeee-0000-4000-8000-0000000000e2",
             "references",
-            "note-2",
-            "note-3",
+            "bbdc2b7a-61d3-58d2-b297-8263ccf955de",
+            "8e3a0a8a-e058-51d8-9eee-e43d02bdd7e0",
         ),
         (
             "eeeeeeee-0000-4000-8000-0000000000e3",
             "contains",
-            "note-1",
-            "note-4",
+            "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+            "93fbd29a-6588-5530-bda1-495b8e39c941",
         ),
     ] {
         std::fs::write(
@@ -3659,12 +3659,12 @@ fn relation_list_filters_by_source_target_and_type() {
         .unwrap();
     }
 
-    let by_source = run_srs_in_dir(temp.path(), &["relation", "list", "--source", "note-1"]);
+    let by_source = run_srs_in_dir(temp.path(), &["relation", "list", "--source", "8ab877bf-4676-5ae0-8e91-27868ebbaa20"]);
     let source_relations = by_source["payload"]["relations"].as_array().unwrap();
     assert_eq!(source_relations.len(), 2);
     assert!(source_relations
         .iter()
-        .all(|r| r["sourceInstanceId"] == "note-1"));
+        .all(|r| r["sourceInstanceId"] == "8ab877bf-4676-5ae0-8e91-27868ebbaa20"));
     // srs-rust#1697: endpoints carry the schema names, not sourceId/targetId.
     assert!(source_relations
         .iter()
@@ -3673,7 +3673,7 @@ fn relation_list_filters_by_source_target_and_type() {
         .iter()
         .all(|r| r["targetInstanceId"].is_string()));
 
-    let by_target = run_srs_in_dir(temp.path(), &["relation", "list", "--target", "note-2"]);
+    let by_target = run_srs_in_dir(temp.path(), &["relation", "list", "--target", "bbdc2b7a-61d3-58d2-b297-8263ccf955de"]);
     let target_relations = by_target["payload"]["relations"].as_array().unwrap();
     assert_eq!(target_relations.len(), 1);
     assert_eq!(
@@ -3702,8 +3702,8 @@ fn relation_get_returns_relation_by_id() {
             "$schema": "https://srs.semanticops.com/schema/2.0/relation.json",
             "relationId": rid,
             "relationType": "contains",
-            "sourceInstanceId": "note-1",
-            "targetInstanceId": "note-2",
+            "sourceInstanceId": "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+            "targetInstanceId": "bbdc2b7a-61d3-58d2-b297-8263ccf955de",
             "createdAt": "2026-01-01T00:00:00Z"
         }))
         .unwrap(),
@@ -3762,7 +3762,7 @@ fn note_delete_refuses_inbound_relations_unless_cascade() {
         &package_dir.join("package.json"),
         serde_json::json!({
             "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-            "id": "test-pkg",
+            "id": "31e62964-d37a-589f-aeee-af3a66522368",
             "namespace": "com.test",
             "name": "test",
             "version": "1.0.0",
@@ -3840,7 +3840,7 @@ fn relation_create_writes_standalone_object() {
     std::fs::create_dir_all(package_dir.join("relation-types")).unwrap();
     let relation_type_def = serde_json::json!({
         "$schema": "https://srs.semanticops.com/schema/2.0/relation-type.json",
-        "id": "rt-contains-001",
+        "id": "09340809-a719-514a-a0ce-df7fa521547e",
         "version": 1,
         "key": "contains",
         "namespace": "com.test",
@@ -3856,7 +3856,7 @@ fn relation_create_writes_standalone_object() {
     );
     let package_json = serde_json::json!({
         "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-        "id": "test-pkg",
+        "id": "31e62964-d37a-589f-aeee-af3a66522368",
         "namespace": "com.test",
         "name": "test",
         "version": "1.0.0",
@@ -3874,7 +3874,7 @@ fn relation_create_writes_standalone_object() {
     // instances — the manifest.instanceIndex entries above are inert bookkeeping.
     let notes_dir = temp.path().join("records/notes");
     std::fs::create_dir_all(&notes_dir).unwrap();
-    for id in ["note-1", "note-2"] {
+    for id in ["8ab877bf-4676-5ae0-8e91-27868ebbaa20", "bbdc2b7a-61d3-58d2-b297-8263ccf955de"] {
         std::fs::write(
             notes_dir.join(format!("{id}.json")),
             serde_json::json!({"instanceId": id, "sections": []}).to_string(),
@@ -3885,8 +3885,8 @@ fn relation_create_writes_standalone_object() {
     let relation = serde_json::json!({
         "relationId": "dcf00001-0000-4000-a000-000000000001",
         "relationType": "contains",
-        "sourceInstanceId": "note-1",
-        "targetInstanceId": "note-2",
+        "sourceInstanceId": "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+        "targetInstanceId": "bbdc2b7a-61d3-58d2-b297-8263ccf955de",
         "createdAt": "2026-01-01T00:00:00Z"
     })
     .to_string();
@@ -3943,7 +3943,7 @@ fn relation_create_accepts_canonical_schema_pointer() {
     std::fs::create_dir_all(package_dir.join("relation-types")).unwrap();
     let relation_type_def = serde_json::json!({
         "$schema": "https://srs.semanticops.com/schema/2.0/relation-type.json",
-        "id": "rt-contains-001",
+        "id": "09340809-a719-514a-a0ce-df7fa521547e",
         "version": 1,
         "key": "contains",
         "namespace": "com.test",
@@ -3959,7 +3959,7 @@ fn relation_create_accepts_canonical_schema_pointer() {
     );
     let package_json = serde_json::json!({
         "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-        "id": "test-pkg",
+        "id": "31e62964-d37a-589f-aeee-af3a66522368",
         "namespace": "com.test",
         "name": "test",
         "version": "1.0.0",
@@ -3975,7 +3975,7 @@ fn relation_create_accepts_canonical_schema_pointer() {
 
     let notes_dir = temp.path().join("records/notes");
     std::fs::create_dir_all(&notes_dir).unwrap();
-    for id in ["note-1", "note-2"] {
+    for id in ["8ab877bf-4676-5ae0-8e91-27868ebbaa20", "bbdc2b7a-61d3-58d2-b297-8263ccf955de"] {
         std::fs::write(
             notes_dir.join(format!("{id}.json")),
             serde_json::json!({"instanceId": id, "sections": []}).to_string(),
@@ -3989,8 +3989,8 @@ fn relation_create_accepts_canonical_schema_pointer() {
         "$schema": "https://srs.semanticops.com/schema/2.0/relation.json",
         "relationId": "dcf00002-0000-4000-a000-000000000002",
         "relationType": "contains",
-        "sourceInstanceId": "note-1",
-        "targetInstanceId": "note-2",
+        "sourceInstanceId": "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+        "targetInstanceId": "bbdc2b7a-61d3-58d2-b297-8263ccf955de",
         "createdAt": "2026-01-01T00:00:00Z"
     })
     .to_string();
@@ -4037,8 +4037,8 @@ fn relation_create_rejects_mismatched_schema_pointer() {
         "$schema": "https://srs.semanticops.com/schema/2.0/note.json",
         "relationId": "dcf00003-0000-4000-a000-000000000003",
         "relationType": "contains",
-        "sourceInstanceId": "note-1",
-        "targetInstanceId": "note-2"
+        "sourceInstanceId": "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+        "targetInstanceId": "bbdc2b7a-61d3-58d2-b297-8263ccf955de"
     })
     .to_string();
 
@@ -4065,14 +4065,14 @@ fn relation_delete_removes_relation() {
         (
             "eeeeeeee-0000-4000-8000-0000000000e1",
             "contains",
-            "note-1",
-            "note-2",
+            "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+            "bbdc2b7a-61d3-58d2-b297-8263ccf955de",
         ),
         (
             "eeeeeeee-0000-4000-8000-0000000000e2",
             "references",
-            "note-2",
-            "note-3",
+            "bbdc2b7a-61d3-58d2-b297-8263ccf955de",
+            "8e3a0a8a-e058-51d8-9eee-e43d02bdd7e0",
         ),
     ] {
         std::fs::write(
@@ -4142,7 +4142,7 @@ fn create_temp_repo_with_precedes_chain(ids: &[&str], edges: &[(&str, &str)]) ->
         &package_dir.join("package.json"),
         serde_json::json!({
             "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-            "id": "test-pkg",
+            "id": "31e62964-d37a-589f-aeee-af3a66522368",
             "namespace": "com.test",
             "name": "test",
             "version": "1.0.0",
@@ -4359,7 +4359,7 @@ fn minimal_protocol_json(id: &str, name: &str) -> String {
 #[test]
 fn protocol_list_returns_protocols() {
     let temp = create_temp_repo_with_protocol_package();
-    let stdin = minimal_protocol_json("com.test/test-protocol@1", "test-protocol");
+    let stdin = minimal_protocol_json("644820e3-06c1-5d9a-8e40-ae632a27f064", "test-protocol");
     let import = run_srs_stdin_in_dir(temp.path(), &["protocol", "import"], &stdin);
     assert_eq!(import["ok"], true, "import failed: {:?}", import);
 
@@ -4371,14 +4371,14 @@ fn protocol_list_returns_protocols() {
     );
     let protocols = result["payload"]["protocols"].as_array().unwrap();
     assert_eq!(protocols.len(), 1);
-    assert_eq!(protocols[0]["protocolId"], "com.test/test-protocol@1");
+    assert_eq!(protocols[0]["protocolId"], "644820e3-06c1-5d9a-8e40-ae632a27f064");
     assert_eq!(protocols[0]["stageCount"], 2);
 }
 
 #[test]
 fn protocol_find_by_target_type_carries_structured_diagnostics_list() {
     let temp = create_temp_repo_with_protocol_package();
-    let stdin = minimal_protocol_json("com.test/find-test@1", "find-test");
+    let stdin = minimal_protocol_json("b03ec5d2-bfb9-5c08-a9d8-2d55087f1973", "find-test");
     let import = run_srs_stdin_in_dir(temp.path(), &["protocol", "import"], &stdin);
     assert_eq!(import["ok"], true, "import failed: {:?}", import);
 
@@ -4393,7 +4393,7 @@ fn protocol_find_by_target_type_carries_structured_diagnostics_list() {
     );
     assert_eq!(result["ok"], true, "find failed: {:?}", result);
     let payload = &result["payload"];
-    assert_eq!(payload["protocolId"], "com.test/find-test@1");
+    assert_eq!(payload["protocolId"], "b03ec5d2-bfb9-5c08-a9d8-2d55087f1973");
     // The text list and the structured list agree entry for entry (ADR-057, #1339).
     assert_eq!(
         payload["diagnostics"].as_array().unwrap().len(),
@@ -4404,17 +4404,17 @@ fn protocol_find_by_target_type_carries_structured_diagnostics_list() {
 #[test]
 fn protocol_get_returns_protocol_by_id() {
     let temp = create_temp_repo_with_protocol_package();
-    let stdin = minimal_protocol_json("com.test/get-test@1", "get-test");
+    let stdin = minimal_protocol_json("8b3ee408-ffee-5d27-8c7a-899317750545", "get-test");
     let import = run_srs_stdin_in_dir(temp.path(), &["protocol", "import"], &stdin);
     assert_eq!(import["ok"], true, "import failed: {:?}", import);
 
-    let result = run_srs_in_dir(temp.path(), &["protocol", "get", "com.test/get-test@1"]);
+    let result = run_srs_in_dir(temp.path(), &["protocol", "get", "8b3ee408-ffee-5d27-8c7a-899317750545"]);
     assert_eq!(
         result["ok"], true,
         "get failed: {:?}",
         result["diagnostics"]
     );
-    assert_eq!(result["payload"]["protocol"]["id"], "com.test/get-test@1");
+    assert_eq!(result["payload"]["protocol"]["id"], "8b3ee408-ffee-5d27-8c7a-899317750545");
 }
 
 /// The core regression for #169: a Protocol stored as a Package definition satisfies BOTH
@@ -4422,11 +4422,11 @@ fn protocol_get_returns_protocol_by_id() {
 #[test]
 fn protocol_and_repo_validate_both_pass() {
     let temp = create_temp_repo_with_protocol_package();
-    let stdin = minimal_protocol_json("com.test/both@1", "both");
+    let stdin = minimal_protocol_json("234d7037-5539-5b39-9c4e-c999917ee163", "both");
     let import = run_srs_stdin_in_dir(temp.path(), &["protocol", "import"], &stdin);
     assert_eq!(import["ok"], true, "import failed: {:?}", import);
 
-    let pv = run_srs_in_dir(temp.path(), &["protocol", "validate", "com.test/both@1"]);
+    let pv = run_srs_in_dir(temp.path(), &["protocol", "validate", "234d7037-5539-5b39-9c4e-c999917ee163"]);
     assert_eq!(pv["ok"], true, "protocol validate failed: {:?}", pv);
     assert_eq!(pv["payload"]["valid"], true);
 
@@ -4444,7 +4444,7 @@ fn protocol_and_repo_validate_both_pass() {
 fn protocol_stages_returns_ordered_stages() {
     let temp = create_temp_repo_with_protocol_package();
     let stdin = serde_json::to_string(&serde_json::json!({
-        "id": "com.test/staged@1",
+        "id": "b06e925b-7e26-5735-a661-ea58404b137e",
         "namespace": "com.test",
         "name": "staged",
         "version": 1,
@@ -4553,7 +4553,7 @@ fn protocol_export_import_roundtrip() {
 
     // Import into source repo, including a stage field beyond the ProtocolStage struct.
     let stdin = serde_json::to_string(&serde_json::json!({
-        "id": "com.test/roundtrip@1",
+        "id": "6eff9cb9-606e-51be-bf57-abde01496233",
         "namespace": "com.test",
         "name": "roundtrip",
         "version": 1,
@@ -4602,13 +4602,13 @@ fn protocol_export_import_roundtrip() {
 #[test]
 fn protocol_update_replaces_definition() {
     let temp = create_temp_repo_with_protocol_package();
-    let stdin = minimal_protocol_json("com.test/upd@1", "upd");
+    let stdin = minimal_protocol_json("bc27ed91-c00b-5f60-8faf-b7990604c63a", "upd");
     let import = run_srs_stdin_in_dir(temp.path(), &["protocol", "import"], &stdin);
     assert_eq!(import["ok"], true);
 
     // Update is a full replace — send a complete, valid protocol with a new single stage.
     let update = serde_json::to_string(&serde_json::json!({
-        "id": "com.test/upd@1",
+        "id": "bc27ed91-c00b-5f60-8faf-b7990604c63a",
         "namespace": "com.test",
         "name": "upd",
         "version": 1,
@@ -4621,12 +4621,12 @@ fn protocol_update_replaces_definition() {
     .unwrap();
     let result = run_srs_stdin_in_dir(
         temp.path(),
-        &["protocol", "update", "com.test/upd@1"],
+        &["protocol", "update", "bc27ed91-c00b-5f60-8faf-b7990604c63a"],
         &update,
     );
     assert_eq!(result["ok"], true, "update failed: {:?}", result);
 
-    let stages = run_srs_in_dir(temp.path(), &["protocol", "stages", "com.test/upd@1"]);
+    let stages = run_srs_in_dir(temp.path(), &["protocol", "stages", "bc27ed91-c00b-5f60-8faf-b7990604c63a"]);
     let s = stages["payload"]["stages"].as_array().unwrap();
     assert_eq!(s.len(), 1);
     assert_eq!(s[0]["stageId"], "x");
@@ -4636,14 +4636,14 @@ fn protocol_update_replaces_definition() {
 #[test]
 fn protocol_update_preserves_created_at() {
     let temp = create_temp_repo_with_protocol_package();
-    let stdin = minimal_protocol_json("com.test/identity@1", "identity");
+    let stdin = minimal_protocol_json("6948916d-0520-5c7b-b984-90924e42a64d", "identity");
     let import = run_srs_stdin_in_dir(temp.path(), &["protocol", "import"], &stdin);
     assert_eq!(import["ok"], true);
 
     // Full replace that changes the mutable target type and tries a different createdAt.
     // createdAt is always preserved from the stored definition.
     let update = serde_json::to_string(&serde_json::json!({
-        "id": "com.test/identity@1",
+        "id": "6948916d-0520-5c7b-b984-90924e42a64d",
         "namespace": "com.test",
         "name": "identity",
         "version": 1,
@@ -4656,14 +4656,14 @@ fn protocol_update_preserves_created_at() {
     .unwrap();
     let result = run_srs_stdin_in_dir(
         temp.path(),
-        &["protocol", "update", "com.test/identity@1"],
+        &["protocol", "update", "6948916d-0520-5c7b-b984-90924e42a64d"],
         &update,
     );
     assert_eq!(result["ok"], true, "update failed: {:?}", result);
 
-    let got = run_srs_in_dir(temp.path(), &["protocol", "get", "com.test/identity@1"]);
+    let got = run_srs_in_dir(temp.path(), &["protocol", "get", "6948916d-0520-5c7b-b984-90924e42a64d"]);
     let p = &got["payload"]["protocol"];
-    assert_eq!(p["id"], "com.test/identity@1");
+    assert_eq!(p["id"], "6948916d-0520-5c7b-b984-90924e42a64d");
     // createdAt preserved despite the update payload trying to change it.
     assert_eq!(p["createdAt"], "2026-05-29T00:00:00Z");
     // The mutable field is updated.
@@ -4673,12 +4673,12 @@ fn protocol_update_preserves_created_at() {
 #[test]
 fn protocol_update_persists_and_repo_stays_valid() {
     let temp = create_temp_repo_with_protocol_package();
-    let stdin = minimal_protocol_json("com.test/cons@1", "cons");
+    let stdin = minimal_protocol_json("3c48793a-6a2f-5929-9df1-fd03f9ecc9db", "cons");
     let import = run_srs_stdin_in_dir(temp.path(), &["protocol", "import"], &stdin);
     assert_eq!(import["ok"], true);
 
     let update = serde_json::to_string(&serde_json::json!({
-        "id": "com.test/cons@1",
+        "id": "3c48793a-6a2f-5929-9df1-fd03f9ecc9db",
         "namespace": "com.test",
         "name": "cons",
         "version": 1,
@@ -4691,11 +4691,11 @@ fn protocol_update_persists_and_repo_stays_valid() {
     .unwrap();
     run_srs_stdin_in_dir(
         temp.path(),
-        &["protocol", "update", "com.test/cons@1"],
+        &["protocol", "update", "3c48793a-6a2f-5929-9df1-fd03f9ecc9db"],
         &update,
     );
 
-    let proto = run_srs_in_dir(temp.path(), &["protocol", "get", "com.test/cons@1"]);
+    let proto = run_srs_in_dir(temp.path(), &["protocol", "get", "3c48793a-6a2f-5929-9df1-fd03f9ecc9db"]);
     assert_eq!(proto["payload"]["protocol"]["targetType"], "meta.record");
 
     // The protocol is a package definition, not an instance Record.
@@ -4714,13 +4714,13 @@ fn protocol_update_persists_and_repo_stays_valid() {
 #[test]
 fn protocol_delete_removes_definition() {
     let temp = create_temp_repo_with_protocol_package();
-    let stdin = minimal_protocol_json("com.test/del@1", "del");
+    let stdin = minimal_protocol_json("3a0383fa-4bf7-5d88-8829-68c60b4aa266", "del");
     let import = run_srs_stdin_in_dir(temp.path(), &["protocol", "import"], &stdin);
     assert_eq!(import["ok"], true);
 
-    let del = run_srs_in_dir(temp.path(), &["protocol", "delete", "com.test/del@1"]);
+    let del = run_srs_in_dir(temp.path(), &["protocol", "delete", "3a0383fa-4bf7-5d88-8829-68c60b4aa266"]);
     assert_eq!(del["ok"], true, "delete failed: {:?}", del);
-    assert_eq!(del["payload"]["protocolId"], "com.test/del@1");
+    assert_eq!(del["payload"]["protocolId"], "3a0383fa-4bf7-5d88-8829-68c60b4aa266");
 
     // protocol list should be empty, and the package definition is gone.
     let list = run_srs_in_dir(temp.path(), &["protocol", "list"]);
@@ -5772,7 +5772,7 @@ fn container_scope_record_list_filters_to_members() {
     let package_dir = temp.path().join("package");
     std::fs::create_dir_all(package_dir.join("types")).unwrap();
     let record_type = serde_json::json!({
-        "id": "type-test-001",
+        "id": "ae58ce2f-e54e-5335-a268-94c907db62d6",
         "namespace": "com.test",
         "name": "test-item",
         "version": 1,
@@ -5781,7 +5781,7 @@ fn container_scope_record_list_filters_to_members() {
     });
     write_json(&package_dir.join("types/test-item.json"), record_type);
     let package_json = serde_json::json!({
-        "id": "test-pkg",
+        "id": "31e62964-d37a-589f-aeee-af3a66522368",
         "namespace": "com.test",
         "name": "test",
         "version": "1.0.0",
@@ -6072,7 +6072,7 @@ fn create_temp_repo_with_package() -> TempDir {
 
     let package_json = serde_json::json!({
         "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-        "id": "primary-pkg",
+        "id": "c9286403-93b2-5a92-8f28-07fbeddb09cc",
         "namespace": "com.test",
         "name": "primary",
         "version": "1.0.0",
@@ -6299,7 +6299,7 @@ fn field_create_in_sub_package() {
     );
 
     let new_field = serde_json::json!({
-        "id": "00000000-0000-0000-0000-sub000000001",
+        "id": "7d36ba36-d5bf-502a-8ddd-d432eb8bb31d",
         "namespace": "com.ext",
         "name": "ext-field",
         "version": 1,
@@ -6345,7 +6345,7 @@ fn field_list_with_package_filter() {
 
     // Seed primary package with one field
     let pkg_json = serde_json::json!({
-        "id": "primary-pkg",
+        "id": "c9286403-93b2-5a92-8f28-07fbeddb09cc",
         "namespace": "com.test",
         "name": "primary",
         "version": "1.0.0",
@@ -6382,7 +6382,7 @@ fn type_list_with_package_filter() {
 
     // Seed primary package with one type
     let pkg_json = serde_json::json!({
-        "id": "primary-pkg",
+        "id": "c9286403-93b2-5a92-8f28-07fbeddb09cc",
         "namespace": "com.test",
         "name": "primary",
         "version": "1.0.0",
@@ -6441,7 +6441,7 @@ fn create_temp_repo_with_views() -> TempDir {
     write_json(
         &package_dir.join("package.json"),
         serde_json::json!({
-            "id": "primary-pkg",
+            "id": "c9286403-93b2-5a92-8f28-07fbeddb09cc",
             "namespace": "com.test",
             "name": "primary",
             "version": "1.0.0",
@@ -6896,7 +6896,7 @@ fn minimal_field_json(id: &str, name: &str) -> String {
 #[test]
 fn field_create_without_package_flag_writes_to_primary() {
     let temp = create_temp_repo_with_package();
-    let field = minimal_field_json("00000000-0000-0000-0000-primary00001", "primary-field");
+    let field = minimal_field_json("558cfe78-617c-5814-b8e4-474e5ab7be31", "primary-field");
 
     let result = run_srs_stdin_in_dir(temp.path(), &["field", "create"], &field);
     assert_eq!(
@@ -6952,7 +6952,7 @@ fn field_create_with_undeclared_package_flag_errors() {
 #[test]
 fn field_create_in_sub_package_refuses_id_declared_in_primary() {
     let temp = make_repo_with_sub_package();
-    let field = minimal_field_json("00000000-0000-0000-0000-dup000000001", "dup-field");
+    let field = minimal_field_json("5a98a783-5110-5b95-96d9-588c9c3ecdcf", "dup-field");
     run_srs_stdin_in_dir(temp.path(), &["field", "create"], &field);
 
     let (_ok, result) = run_srs_stdin_any_status_in_dir(
@@ -7045,7 +7045,7 @@ fn composition_create_in_sub_package_refuses_id_declared_in_primary() {
 
 #[test]
 fn protocol_create_in_sub_package_refuses_id_declared_in_primary() {
-    let payload = minimal_protocol_json("com.test/dup-protocol@1", "dup-protocol");
+    let payload = minimal_protocol_json("2840ccdf-44da-56b9-a86b-003c18f5f923", "dup-protocol");
     assert_cross_boundary_duplicate_refused(
         "protocol",
         &payload,
@@ -7088,11 +7088,11 @@ fn field_list_includes_source_package() {
     let temp = make_repo_with_sub_package();
 
     // Create a field in the primary package
-    let primary_field = minimal_field_json("00000000-0000-0000-0000-primary00002", "p-field");
+    let primary_field = minimal_field_json("d363014c-71c6-5497-878a-167480960e3d", "p-field");
     run_srs_stdin_in_dir(temp.path(), &["field", "create"], &primary_field);
 
     // Create a field in the sub-package
-    let sub_field = minimal_field_json("00000000-0000-0000-0000-sub000000002", "s-field");
+    let sub_field = minimal_field_json("ebf143fb-1c96-5ba0-9910-0725cc8f3477", "s-field");
     run_srs_stdin_in_dir(
         temp.path(),
         &["field", "create", "--package", "package/sub"],
@@ -7139,7 +7139,7 @@ fn field_list_includes_source_package() {
 #[test]
 fn field_list_includes_field_type() {
     let temp = create_temp_repo_with_package();
-    let field = minimal_field_json("00000000-0000-0000-0000-primary00004", "typed-field");
+    let field = minimal_field_json("e32e252c-9b77-5cff-8cab-b920573e5657", "typed-field");
     run_srs_stdin_in_dir(temp.path(), &["field", "create"], &field);
 
     let result = run_srs_in_dir(temp.path(), &["field", "list"]);
@@ -7166,7 +7166,7 @@ fn field_list_includes_field_type() {
 fn type_list_includes_identity_field_id_and_lifecycle_ref() {
     let temp = create_temp_repo_with_package();
 
-    let field_id = "00000000-0000-0000-0000-primary00005";
+    let field_id = "7c23412d-00f6-5b83-90c0-a0f9a7f14501";
     let field = minimal_field_json(field_id, "identity-field");
     run_srs_stdin_in_dir(temp.path(), &["field", "create"], &field);
 
@@ -7211,7 +7211,7 @@ fn field_create_in_sub_package_file_lands_under_sub_path() {
     // and the primary package.json is unchanged.
     let temp = make_repo_with_sub_package();
 
-    let sub_field = minimal_field_json("00000000-0000-0000-0000-sub000000003", "sub-only-field");
+    let sub_field = minimal_field_json("f8be0bb9-e912-58c2-a56b-17efcb87e7f1", "sub-only-field");
     let result = run_srs_stdin_in_dir(
         temp.path(),
         &["field", "create", "--package", "package/sub"],
@@ -7278,7 +7278,7 @@ fn record_create_without_id_mints_uuid() {
 
     // Write a type
     let record_type = serde_json::json!({
-        "id": "type-auto-id-001",
+        "id": "d5351a51-1848-54b6-9c2c-fc7c5b722bdb",
         "namespace": "com.test",
         "name": "auto-id-item",
         "version": 1,
@@ -7288,7 +7288,7 @@ fn record_create_without_id_mints_uuid() {
     });
     write_json(&package_dir.join("types/auto-id-item.json"), record_type);
     let package_json = serde_json::json!({
-        "id": "test-pkg",
+        "id": "31e62964-d37a-589f-aeee-af3a66522368",
         "namespace": "com.test",
         "name": "test",
         "version": "1.0.0",
@@ -7388,7 +7388,7 @@ fn type_schema_emits_draft07_for_record_field_values() {
             "--namespace",
             "com.semanticops.schemademo",
             "--package-id",
-            "pkg-type-schema",
+            "7d776f3e-75ab-571c-8297-9e609c782931",
             "--package-name",
             "primary",
         ],
@@ -7509,7 +7509,7 @@ fn type_schema_honors_editor_hint_override() {
             "--namespace",
             "com.semanticops.editorhint",
             "--package-id",
-            "pkg-editor-hint",
+            "680e7523-154f-5c10-aac8-c7cfe6c59206",
             "--package-name",
             "primary",
         ],
@@ -7613,7 +7613,7 @@ fn type_schema_unknown_type_returns_error_envelope() {
             "--namespace",
             "com.semanticops.schemaerr",
             "--package-id",
-            "pkg-type-schema-err",
+            "b0797f02-5362-531e-90b2-7345bde36da4",
             "--package-name",
             "primary",
         ],
@@ -7654,7 +7654,7 @@ fn blueprint_schema_emits_nested_draft07() {
             "--namespace",
             "com.semanticops.bpschema",
             "--package-id",
-            "pkg-bp-schema",
+            "355043aa-fefa-5617-9d53-77dcf8df32e5",
             "--package-name",
             "primary",
         ],
@@ -8949,7 +8949,7 @@ fn repo_migrations_flags_revision_steps_on_revision_9_and_10_repos() {
             &temp.path().join("package/package.json"),
             serde_json::json!({
                 "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-                "id": "fixture-pkg", "namespace": "com.test", "name": "fixture",
+                "id": "037583d9-192f-53af-8303-04bfd6820ac3", "namespace": "com.test", "name": "fixture",
                 "version": "1.0.0", "title": "fixture", "description": "",
                 "status": "active", "createdAt": "2026-01-01T00:00:00Z",
                 "fields": [], "types": []
@@ -9415,7 +9415,7 @@ fn create_repo_with_tier0_identity() -> TempDir {
     write_json(
         &root.join("package/package.json"),
         serde_json::json!({
-            "id": "pkg-tier0-test",
+            "id": "76c46fac-5c8b-542d-918b-52277195fa9d",
             "namespace": "com.test",
             "name": "primary",
             "version": "1.0.0",
@@ -9612,7 +9612,7 @@ fn ladder_pending(dir: &std::path::Path, args: &[&str]) {
                 &index,
                 serde_json::json!({
                     "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-                    "id": "fixture-pkg", "namespace": "com.test", "name": "fixture",
+                    "id": "037583d9-192f-53af-8303-04bfd6820ac3", "namespace": "com.test", "name": "fixture",
                     "version": "1.0.0", "title": "fixture", "description": "",
                     "status": "active", "createdAt": "2026-01-01T00:00:00Z",
                     "fields": [], "types": []
@@ -9660,7 +9660,7 @@ fn find_field_filter_narrows_and_refuses_with_codes() {
     write_json(
         &package_dir.join("package.json"),
         serde_json::json!({
-            "id": "test-pkg", "namespace": "com.test", "name": "test", "version": "1.0.0",
+            "id": "31e62964-d37a-589f-aeee-af3a66522368", "namespace": "com.test", "name": "test", "version": "1.0.0",
             "fields": ["fields/status.json"], "types": ["types/item.json"]
         }),
     );

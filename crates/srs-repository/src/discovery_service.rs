@@ -1243,7 +1243,7 @@ mod tests {
 
     fn package() -> Package {
         Package {
-            id: "pkg-discovery".to_string(),
+            id: "bab6fc0b-28f8-50db-9f99-ac3361b99805".to_string(),
             namespace: "example".to_string(),
             name: "discovery".to_string(),
             version: "1.0.0".to_string(),

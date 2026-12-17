@@ -32,7 +32,7 @@ fn minimal_srsj() -> String {
         "data": {
             "package/package.json": {
                 "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-                "id": "pkg-migration-test",
+                "id": "88b3423e-7947-5230-8a7e-84915b07d405",
                 "title": "Test Package",
                 "description": "",
                 "status": "active",
@@ -168,7 +168,7 @@ fn apply_migration_via_registry_migrate_identity() {
         "data": {
             "package/package.json": {
                 "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-                "id": "pkg-migration-test",
+                "id": "88b3423e-7947-5230-8a7e-84915b07d405",
                 "title": "Test Package",
                 "description": "",
                 "status": "active",
@@ -238,7 +238,7 @@ fn tree_at_revision(revision: u64) -> std::collections::BTreeMap<String, Vec<u8>
         "data": {
             "package/package.json": {
                 "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-                "id": "pkg-migration-test", "title": "Test Package", "description": "",
+                "id": "88b3423e-7947-5230-8a7e-84915b07d405", "title": "Test Package", "description": "",
                 "status": "active", "createdAt": "2026-01-01T00:00:00Z",
                 "namespace": "com.test", "name": "primary", "version": "1.0.0",
                 "fields": [], "types": [], "relationTypes": [],

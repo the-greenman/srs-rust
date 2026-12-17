@@ -33,7 +33,7 @@ fn bound_view_srsj() -> String {
         "data": {
             "package/package.json": {
                 "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-                "id": "pkg-docviews-001",
+                "id": "ef7657d1-97ad-520a-8d60-a062d54504a3",
                 "title": "Test Package",
                 "description": "",
                 "status": "active",

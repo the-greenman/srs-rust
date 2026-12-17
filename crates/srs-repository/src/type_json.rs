@@ -187,7 +187,7 @@ mod tests {
         let snap: Snapshot = serde_json::from_str(
             r#"{"types": [{
                 "$schema": "https://srs.semanticops.com/schema/2.0/type.json",
-                "id": "t1", "namespace": "com.test", "name": "thing",
+                "id": "c51e481d-7aa6-5114-b4b2-64861f31029a", "namespace": "com.test", "name": "thing",
                 "version": 1, "fieldGroups": {"g": {}},
                 "fields": [{"fieldId": "f1", "order": 1, "repeatable": true}]
             }]}"#,
@@ -202,7 +202,7 @@ mod tests {
         // …and it is the same reader, so it is equally strict about keys the
         // schema never declared.
         let err = serde_json::from_str::<Snapshot>(
-            r#"{"types": [{"id": "t1", "namespace": "com.test", "name": "thing",
+            r#"{"types": [{"id": "c51e481d-7aa6-5114-b4b2-64861f31029a", "namespace": "com.test", "name": "thing",
                  "version": 1, "fields": [], "xUnknown": 1}]}"#,
         )
         .expect_err("unknown keys are rejected on this path too");
@@ -218,7 +218,7 @@ mod tests {
     fn field_assignment_default_value_is_rejected_not_carried() {
         let err = serde_json::from_str::<TypeJson>(
             r#"{
-                "id": "t1", "namespace": "com.test", "name": "thing",
+                "id": "c51e481d-7aa6-5114-b4b2-64861f31029a", "namespace": "com.test", "name": "thing",
                 "version": 1,
                 "fields": [{"fieldId": "f1", "order": 1, "defaultValue": "nope"}]
             }"#,
@@ -239,7 +239,7 @@ mod tests {
     fn semantic_object_type_is_rejected_as_unknown_at_rev_6() {
         let err = serde_json::from_str::<TypeJson>(
             r#"{
-                "id": "t1", "namespace": "com.test", "name": "thing",
+                "id": "c51e481d-7aa6-5114-b4b2-64861f31029a", "namespace": "com.test", "name": "thing",
                 "version": 1, "fields": [],
                 "semanticObjectType": "com.example/decision"
             }"#,
@@ -254,7 +254,7 @@ mod tests {
     fn unknown_key_is_rejected_and_named() {
         let err = serde_json::from_str::<TypeJson>(
             r#"{
-                "id": "t1", "namespace": "com.test", "name": "thing",
+                "id": "c51e481d-7aa6-5114-b4b2-64861f31029a", "namespace": "com.test", "name": "thing",
                 "version": 1, "fields": [], "xUnknown": "nope"
             }"#,
         )
@@ -269,7 +269,7 @@ mod tests {
     fn retired_constructs_load_and_are_dropped() {
         let tj: TypeJson = serde_json::from_str(
             r#"{
-                "id": "t1", "namespace": "com.test", "name": "thing",
+                "id": "c51e481d-7aa6-5114-b4b2-64861f31029a", "namespace": "com.test", "name": "thing",
                 "version": 1, "fieldGroups": {"g": {}},
                 "fields": [{"fieldId": "f1", "order": 1, "repeatable": true,
                             "minItems": 1, "maxItems": 3}]
@@ -289,7 +289,7 @@ mod tests {
         let tj: TypeJson = serde_json::from_str(
             r#"{
                 "$schema": "https://srs.semanticops.com/schema/2.0/type.json",
-                "id": "t1",
+                "id": "c51e481d-7aa6-5114-b4b2-64861f31029a",
                 "namespace": "com.test",
                 "name": "thing",
                 "version": 1,
@@ -321,14 +321,14 @@ mod tests {
     fn v1_1_0_metamodel_additions_round_trip() {
         let tj: TypeJson = serde_json::from_str(
             r#"{
-                "id": "t1",
+                "id": "c51e481d-7aa6-5114-b4b2-64861f31029a",
                 "namespace": "com.test",
                 "name": "thing",
                 "version": 1,
                 "fields": [
                     {"fieldId": "f1", "order": 1, "description": "context for f1"}
                 ],
-                "lineage": {"sourceDefinitionId": "src-1", "sourceVersion": 1},
+                "lineage": {"sourceDefinitionId": "3ce78e16-76b9-5c78-8f9f-9c7272b70e53", "sourceVersion": 1},
                 "provenance": {"publisher": "com.example"}
             }"#,
         )
@@ -344,7 +344,7 @@ mod tests {
             rt.lineage
                 .as_ref()
                 .and_then(|l| l.source_definition_id.as_deref()),
-            Some("src-1")
+            Some("3ce78e16-76b9-5c78-8f9f-9c7272b70e53")
         );
         assert_eq!(
             rt.provenance.as_ref().and_then(|p| p.publisher.as_deref()),
@@ -356,7 +356,7 @@ mod tests {
         // (srs-rust#863: the definition layer rejects unknown keys instead).
         let val = serde_json::to_value(&rt).unwrap();
         assert_eq!(val["fields"][0]["description"], "context for f1");
-        assert_eq!(val["lineage"]["sourceDefinitionId"], "src-1");
+        assert_eq!(val["lineage"]["sourceDefinitionId"], "3ce78e16-76b9-5c78-8f9f-9c7272b70e53");
         assert_eq!(val["provenance"]["publisher"], "com.example");
     }
 }

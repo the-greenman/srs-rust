@@ -187,7 +187,14 @@ impl CompiledEntry {
         self.validator.get_or_init(|| {
             let schema_value: Value = serde_json::from_str(self.src)
                 .unwrap_or_else(|e| panic!("srs-schema: failed to parse {}: {e}", self.schema_id));
-            jsonschema::validator_for(&schema_value)
+            // Under JSON Schema 2020-12 `format` is an annotation unless the
+            // validator opts in (srs-rust#1536). Assert `uuid` and `date-time`
+            // only; `date` and `uri` stay annotations, as before.
+            jsonschema::options()
+                .should_validate_formats(true)
+                .with_format("date", |_| true)
+                .with_format("uri", |_| true)
+                .build(&schema_value)
                 .unwrap_or_else(|e| panic!("srs-schema: failed to compile {}: {e}", self.schema_id))
         })
     }
@@ -382,6 +389,32 @@ mod tests {
             "sections": [{"name": "body", "content": "Hello"}]
         });
         reg.validate_by_id(NOTE_SCHEMA_ID, &note).unwrap();
+    }
+
+    #[test]
+    fn non_uuid_instance_id_is_an_error() {
+        // srs-rust#1536: `format: uuid` is asserted, not an annotation.
+        let reg = SchemaRegistry::global();
+        let note = json!({
+            "$schema": NOTE_SCHEMA_ID,
+            "instanceId": "f-1",
+            "sections": [{"name": "body", "content": "Hello"}]
+        });
+        let err = reg.validate_by_id(NOTE_SCHEMA_ID, &note).unwrap_err();
+        assert!(err.to_string().contains("uuid"), "got: {err}");
+    }
+
+    #[test]
+    fn non_date_time_value_is_an_error() {
+        let reg = SchemaRegistry::global();
+        let note = json!({
+            "$schema": NOTE_SCHEMA_ID,
+            "instanceId": "00000000-0000-4000-8000-000000000001",
+            "sections": [{"name": "body", "content": "Hello"}],
+            "createdAt": "yesterday"
+        });
+        let err = reg.validate_by_id(NOTE_SCHEMA_ID, &note).unwrap_err();
+        assert!(err.to_string().contains("date-time"), "got: {err}");
     }
 
     #[test]

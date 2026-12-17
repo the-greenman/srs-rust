@@ -3958,7 +3958,7 @@ pub mod memory {
                 root: PathBuf::from("/memory"),
             };
             let package = Package {
-                id: "test-pkg".to_string(),
+                id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
                 namespace: "com.test".to_string(),
                 name: "test".to_string(),
                 version: "1.0.0".to_string(),
@@ -5168,7 +5168,7 @@ mod tests {
 
     fn empty_package(repo_root: &std::path::Path) -> Package {
         Package {
-            id: "test-pkg".to_string(),
+            id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),
@@ -5204,7 +5204,7 @@ mod tests {
         .unwrap();
 
         let package_json = serde_json::json!({
-            "id": "test-pkg",
+            "id": "31e62964-d37a-589f-aeee-af3a66522368",
             "namespace": "com.test",
             "name": "test",
             "version": "1.0.0",
@@ -5382,7 +5382,7 @@ mod tests {
 
         // Update package.json to reference the conflicting field
         let package_json = serde_json::json!({
-            "id": "test-pkg",
+            "id": "31e62964-d37a-589f-aeee-af3a66522368",
             "namespace": "com.test",
             "name": "test",
             "version": "1.0.0",
@@ -5782,7 +5782,7 @@ mod tests {
             created_by: None,
             field_meta: None,
             instance_id: id.to_string(),
-            type_id: "type-xyz-0001".to_string(),
+            type_id: "76d74c97-7d23-508c-a3f8-ce81a04a755c".to_string(),
             type_version: 1,
             type_namespace: "com.example".to_string(),
             type_name: type_name.to_string(),
@@ -6482,7 +6482,7 @@ mod tests {
         )
         .unwrap();
         let primary_pkg = serde_json::json!({
-            "id": "primary-pkg",
+            "id": "c9286403-93b2-5a92-8f28-07fbeddb09cc",
             "namespace": "com.test",
             "name": "primary",
             "version": "1.0.0",
@@ -6562,7 +6562,7 @@ mod tests {
         )
         .unwrap();
         let primary_pkg = serde_json::json!({
-            "id": "primary-pkg",
+            "id": "c9286403-93b2-5a92-8f28-07fbeddb09cc",
             "namespace": "com.test",
             "name": "primary",
             "version": "1.0.0",
@@ -6878,7 +6878,7 @@ mod tests {
     fn catalog_ready_package_json() -> serde_json::Value {
         serde_json::json!({
             "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-            "id": "test-pkg",
+            "id": "31e62964-d37a-589f-aeee-af3a66522368",
             "namespace": "com.test",
             "name": "test",
             "title": "Test Package",

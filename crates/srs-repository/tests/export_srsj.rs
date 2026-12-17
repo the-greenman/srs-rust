@@ -123,7 +123,7 @@ fn copy_into_a_srsj_session_preserves_vocabularies_and_lifecycles() {
     src.save_text_file(
         "package/vocabularies/test-vocab.json",
         &serde_json::json!({
-            "id": "3b3d5b0c-0000-4000-8000-0000000v0c01",
+            "id": "5dc864ec-7187-5c4c-8ec9-39de98b3184c",
             "version": 1,
             "namespace": "com.semanticops.json",
             "name": "test-vocab",
@@ -137,13 +137,13 @@ fn copy_into_a_srsj_session_preserves_vocabularies_and_lifecycles() {
     src.save_text_file(
         "package/lifecycles/test-lifecycle.json",
         &serde_json::json!({
-            "id": "3b3d5b0c-0000-4000-8000-00000000lc01",
+            "id": "8cea978d-e113-50b0-9c83-226aea60c6c2",
             "version": 1,
             "namespace": "com.semanticops.json",
             "name": "test-lifecycle",
             "states": [
-                {"id": "s1", "version": 1, "namespace": "com.semanticops.json", "key": "draft", "isInitial": true},
-                {"id": "s2", "version": 1, "namespace": "com.semanticops.json", "key": "active", "isFinal": true}
+                {"id": "392aa22e-d557-526e-84c0-290f918ffa44", "version": 1, "namespace": "com.semanticops.json", "key": "draft", "isInitial": true},
+                {"id": "49d0b7a4-3ae0-5569-bbf8-982e279c02cf", "version": 1, "namespace": "com.semanticops.json", "key": "active", "isFinal": true}
             ],
             "transitions": [{"name": "publish", "from": "draft", "to": "active"}],
             "initialState": "draft",

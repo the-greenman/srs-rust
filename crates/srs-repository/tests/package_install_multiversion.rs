@@ -51,7 +51,7 @@ fn repo() -> (tempfile::TempDir, FileStore) {
                 description: None,
             },
             primary_package: PrimaryPackageMetadata {
-                id: "multiver-primary".to_string(),
+                id: "2c7d2c93-c844-5f70-ab9e-4db57d064c14".to_string(),
                 namespace: "com.test.multiver".to_string(),
                 name: "primary".to_string(),
                 version: "1.0.0".to_string(),

@@ -1286,7 +1286,7 @@ mod tests {
                 description: Some("I build SRS.".to_string()),
             },
             primary_package: PrimaryPackageMetadata {
-                id: "pkg-1".to_string(),
+                id: "0ea8d09d-f7ad-59a7-8489-d1cb23178805".to_string(),
                 namespace: "com.semanticops.test".to_string(),
                 name: "primary".to_string(),
                 version: "1.0.0".to_string(),

@@ -84,7 +84,7 @@ fn repo() -> (tempfile::TempDir, FileStore) {
                 description: None,
             },
             primary_package: PrimaryPackageMetadata {
-                id: "upg-primary".to_string(),
+                id: "4803981f-d96f-5650-a2ad-251a59842919".to_string(),
                 namespace: "com.test.upg".to_string(),
                 name: "primary".to_string(),
                 version: "1.0.0".to_string(),

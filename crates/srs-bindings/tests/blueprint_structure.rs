@@ -44,7 +44,7 @@ fn blueprint_srsj() -> String {
             },
             "package/fields/title.json": {
                 "$schema": "https://srs.semanticops.com/schema/2.0/field.json",
-                "id": "field-title-001",
+                "id": "9c5aeef2-1bdf-54f7-bcce-3b56e8bd092c",
                 "namespace": "com.test",
                 "name": "title",
                 "version": 1,
@@ -61,7 +61,7 @@ fn blueprint_srsj() -> String {
                 "version": 1,
                 "description": "A guide root",
                 "fields": [
-                    {"fieldId": "field-title-001", "order": 0, "required": true}
+                    {"fieldId": "9c5aeef2-1bdf-54f7-bcce-3b56e8bd092c", "order": 0, "required": true}
                 ],
                 "createdAt": "2026-01-01T00:00:00Z"
             },
@@ -73,7 +73,7 @@ fn blueprint_srsj() -> String {
                 "version": 1,
                 "description": "A guide section",
                 "fields": [
-                    {"fieldId": "field-title-001", "order": 0, "required": true}
+                    {"fieldId": "9c5aeef2-1bdf-54f7-bcce-3b56e8bd092c", "order": 0, "required": true}
                 ],
                 "createdAt": "2026-01-01T00:00:00Z"
             },

@@ -660,7 +660,7 @@ mod substrate_properties_to_meta_tests {
         std::fs::write(
             temp.path().join("package/package.json"),
             serde_json::json!({
-                "id": "pkg",
+                "id": "a7c8f92b-d119-5b1d-b7c0-c09033941a93",
                 "namespace": "com.test",
                 "name": "test",
                 "version": "1.0.0",
@@ -707,7 +707,7 @@ mod substrate_properties_to_meta_tests {
         std::fs::write(
             temp.path().join("package/package.json"),
             serde_json::json!({
-                "id": "pkg", "namespace": "com.test", "name": "test", "version": "1.0.0",
+                "id": "a7c8f92b-d119-5b1d-b7c0-c09033941a93", "namespace": "com.test", "name": "test", "version": "1.0.0",
                 "fields": [], "types": []
             })
             .to_string(),
@@ -829,7 +829,7 @@ mod assignment_repeatable_tests {
             &temp,
             "package/package.json",
             serde_json::json!({
-                "id": "pkg", "namespace": "com.test", "name": "test", "version": "1.0.0",
+                "id": "a7c8f92b-d119-5b1d-b7c0-c09033941a93", "namespace": "com.test", "name": "test", "version": "1.0.0",
                 "fields": ["fields/tags.json", "fields/title.json"],
                 "types": ["types/doc.json"]
             }),

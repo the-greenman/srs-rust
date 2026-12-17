@@ -2488,7 +2488,7 @@ pub(crate) mod tests {
 
         let name_field = Field {
             schema: None,
-            id: "field-name-001".to_string(),
+            id: "5cbaf03a-34bf-5753-8a92-7c967d2ccb51".to_string(),
             namespace: "com.test".to_string(),
             name: "test-name".to_string(),
             version: 1,
@@ -2507,7 +2507,7 @@ pub(crate) mod tests {
         };
         let status_field = Field {
             schema: None,
-            id: "field-status-001".to_string(),
+            id: "d3c61ae4-c18c-5f4f-b160-8b12130a071a".to_string(),
             namespace: "com.test".to_string(),
             name: "test-status".to_string(),
             version: 1,
@@ -2528,21 +2528,21 @@ pub(crate) mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "type-test-001".to_string(),
+            id: "ae58ce2f-e54e-5335-a268-94c907db62d6".to_string(),
             namespace: "com.test".to_string(),
             name: "test-type".to_string(),
             version: 1,
             description: "Test type".to_string(),
             fields: vec![
                 FieldAssignment {
-                    field_id: "field-name-001".to_string(),
+                    field_id: "5cbaf03a-34bf-5753-8a92-7c967d2ccb51".to_string(),
                     order: 0,
                     required: true,
                     display_label: Some("Name".to_string()),
                     description: None,
                 },
                 FieldAssignment {
-                    field_id: "field-status-001".to_string(),
+                    field_id: "d3c61ae4-c18c-5f4f-b160-8b12130a071a".to_string(),
                     order: 1,
                     required: false,
                     display_label: Some("Status".to_string()),
@@ -2570,7 +2570,7 @@ pub(crate) mod tests {
             root: PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "test-package-001".to_string(),
+            id: "22d7e9fb-c855-572b-9b88-5da7d76388c0".to_string(),
             namespace: "com.test".to_string(),
             name: "test-package".to_string(),
             version: "1.0.0".to_string(),
@@ -2631,14 +2631,14 @@ pub(crate) mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "type-labeled-0001".to_string(),
+            id: "37d857ab-c3aa-593a-9366-445250ade96f".to_string(),
             namespace: "com.test".to_string(),
             name: "labeled-type".to_string(),
             version: 1,
             description: "Type with a title field".to_string(),
             fields: vec![
-                assignment("field-title-0001", 0),
-                assignment("field-summary-0001", 1),
+                assignment("f5e41269-b5be-5d08-a93f-c80557045fa2", 0),
+                assignment("9af6bb96-d07c-5721-8356-edd74801a6de", 1),
             ],
             extends_type_id: None,
             extends_type_version: None,
@@ -2661,13 +2661,13 @@ pub(crate) mod tests {
             root: PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "package-labeled-0001".to_string(),
+            id: "31485af6-868c-5ca0-ab13-88f0c932c4a8".to_string(),
             namespace: "com.test".to_string(),
             name: "labeled-package".to_string(),
             version: "1.0.0".to_string(),
             fields: vec![
-                plain_field("field-title-0001", "title"),
-                plain_field("field-summary-0001", "summary"),
+                plain_field("f5e41269-b5be-5d08-a93f-c80557045fa2", "title"),
+                plain_field("9af6bb96-d07c-5721-8356-edd74801a6de", "summary"),
             ],
             record_types: vec![labeled_type],
             relation_type_definitions: vec![],
@@ -2701,7 +2701,7 @@ pub(crate) mod tests {
         let store = make_store_with_title_field();
         let record = create_record(
             &store,
-            "type-labeled-0001",
+            "37d857ab-c3aa-593a-9366-445250ade96f",
             1,
             fv("title", "My Title"),
             None,
@@ -2725,7 +2725,7 @@ pub(crate) mod tests {
         // so the label falls back to the record's type_name.
         create_record(
             &store,
-            "type-labeled-0001",
+            "37d857ab-c3aa-593a-9366-445250ade96f",
             1,
             fv("summary", "just a summary"),
             None,
@@ -2742,8 +2742,8 @@ pub(crate) mod tests {
     #[test]
     fn list_record_summaries_respects_filter() {
         let store = make_store_with_title_field();
-        create_record(&store, "type-labeled-0001", 1, fv("title", "A"), None, None).unwrap();
-        create_record(&store, "type-labeled-0001", 1, fv("title", "B"), None, None).unwrap();
+        create_record(&store, "37d857ab-c3aa-593a-9366-445250ade96f", 1, fv("title", "A"), None, None).unwrap();
+        create_record(&store, "37d857ab-c3aa-593a-9366-445250ade96f", 1, fv("title", "B"), None, None).unwrap();
 
         // Matching type filter returns both; the same instance_ids list_records_filtered yields.
         let filter = RecordListFilter {
@@ -2767,7 +2767,7 @@ pub(crate) mod tests {
             &store,
             RecordListFilter {
                 type_namespace: Some("com.test".to_string()),
-                type_name: Some("nonexistent-type".to_string()),
+                type_name: Some("9f0315d2-5ec8-5ce1-a3ff-128337efdefe".to_string()),
                 container_id: None,
                 tag: None,
             },
@@ -2783,7 +2783,7 @@ pub(crate) mod tests {
         let store = make_store_with_title_field();
         create_record(
             &store,
-            "type-labeled-0001",
+            "37d857ab-c3aa-593a-9366-445250ade96f",
             1,
             fv("title", "Roundtrip One"),
             None,
@@ -2792,7 +2792,7 @@ pub(crate) mod tests {
         .unwrap();
         create_record(
             &store,
-            "type-labeled-0001",
+            "37d857ab-c3aa-593a-9366-445250ade96f",
             1,
             fv("summary", "no title here"),
             None,
@@ -2822,7 +2822,7 @@ pub(crate) mod tests {
         let store = make_store_with_title_field();
         let record = create_record(
             &store,
-            "type-labeled-0001",
+            "37d857ab-c3aa-593a-9366-445250ade96f",
             1,
             fv("title", "My Summary Title"),
             None,
@@ -2850,7 +2850,7 @@ pub(crate) mod tests {
         let store = make_store_with_title_field();
         let record = create_record(
             &store,
-            "type-labeled-0001",
+            "37d857ab-c3aa-593a-9366-445250ade96f",
             1,
             fv("title", "Roundtrip Title"),
             None,
@@ -2943,11 +2943,11 @@ pub(crate) mod tests {
             ("test-status", json!("active")),
         ]);
 
-        let record = create_record(&store, "type-test-001", 1, field_values, None, None)
+        let record = create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, field_values, None, None)
             .expect("should create record");
 
         assert!(!record.instance_id.is_empty());
-        assert_eq!(record.type_id, "type-test-001");
+        assert_eq!(record.type_id, "ae58ce2f-e54e-5335-a268-94c907db62d6");
 
         // Record stored under slug-id8 path in the default dir
         let key = format!("records/tier-2/test-type-{}.json", &record.instance_id[..8]);
@@ -2967,7 +2967,7 @@ pub(crate) mod tests {
         let store = make_store_with_package();
         let record = create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             fvs(vec![("test-name", json!("Default Dir Test"))]),
             None,
@@ -2993,7 +2993,7 @@ pub(crate) mod tests {
         let store = make_store_with_package();
         let field_values = fvs(vec![("test-status", json!("active"))]);
 
-        let result = create_record(&store, "type-test-001", 1, field_values, None, None);
+        let result = create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, field_values, None, None);
         assert!(result.is_err());
         assert!(matches!(
             result.unwrap_err(),
@@ -3012,7 +3012,7 @@ pub(crate) mod tests {
             ("test-status", json!("pending")),
         ]);
 
-        let result = create_record(&store, "type-test-001", 1, field_values, None, None);
+        let result = create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, field_values, None, None);
         assert!(result.is_err(), "{result:?}");
         assert!(matches!(
             result.unwrap_err(),
@@ -3025,7 +3025,7 @@ pub(crate) mod tests {
         let store = make_store_with_package();
         let field_values = fvs(vec![("test-name", json!("Test Record"))]);
 
-        let record = create_record(&store, "type-test-001", 1, field_values, None, None)
+        let record = create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, field_values, None, None)
             .expect("should create with only required field");
         assert_eq!(record.field_values.len(), 1);
     }
@@ -3037,7 +3037,7 @@ pub(crate) mod tests {
             &store,
             ValidateRecordInput {
                 field_meta: None,
-                type_id: "type-test-001".to_string(),
+                type_id: "ae58ce2f-e54e-5335-a268-94c907db62d6".to_string(),
                 type_version: 1,
                 field_values: fvs(vec![("test-name", json!("Valid Name"))]),
                 tags: None,
@@ -3056,7 +3056,7 @@ pub(crate) mod tests {
             &store,
             ValidateRecordInput {
                 field_meta: None,
-                type_id: "type-test-001".to_string(),
+                type_id: "ae58ce2f-e54e-5335-a268-94c907db62d6".to_string(),
                 type_version: 1,
                 field_values: fvs(vec![("test-status", json!("active"))]),
                 tags: None,
@@ -3074,7 +3074,7 @@ pub(crate) mod tests {
             &store,
             ValidateRecordInput {
                 field_meta: None,
-                type_id: "type-test-001".to_string(),
+                type_id: "ae58ce2f-e54e-5335-a268-94c907db62d6".to_string(),
                 type_version: 1,
                 field_values: fvs(vec![
                     ("test-name", json!("Valid Name")),
@@ -3090,14 +3090,14 @@ pub(crate) mod tests {
 
     #[test]
     fn validate_record_input_collects_multiple_diagnostics() {
-        // Input both omits the required "field-name-001" AND carries an unknown
+        // Input both omits the required "5cbaf03a-34bf-5753-8a92-7c967d2ccb51" AND carries an unknown
         // field id. validate must report BOTH problems, not just the first (#111).
         let store = make_store_with_package();
         let report = validate_record_input(
             &store,
             ValidateRecordInput {
                 field_meta: None,
-                type_id: "type-test-001".to_string(),
+                type_id: "ae58ce2f-e54e-5335-a268-94c907db62d6".to_string(),
                 type_version: 1,
                 // required "test-name" omitted; "nonexistent-field" is unknown
                 field_values: fvs(vec![
@@ -3124,7 +3124,7 @@ pub(crate) mod tests {
             &store,
             ValidateRecordInput {
                 field_meta: None,
-                type_id: "type-does-not-exist".to_string(),
+                type_id: "6c61bf8b-cdf5-5802-a7b9-015e5fa28498".to_string(),
                 type_version: 1,
                 field_values: FieldValues::new(),
                 tags: None,
@@ -3149,7 +3149,7 @@ pub(crate) mod tests {
             &store,
             ValidateRecordInput {
                 field_meta: None,
-                type_id: "type-test-001".to_string(),
+                type_id: "ae58ce2f-e54e-5335-a268-94c907db62d6".to_string(),
                 type_version: 1,
                 field_values: fvs(vec![("test-status", json!("active"))]),
                 tags: None,
@@ -3162,7 +3162,7 @@ pub(crate) mod tests {
             &store,
             ValidateRecordInput {
                 field_meta: None,
-                type_id: "type-test-001".to_string(),
+                type_id: "ae58ce2f-e54e-5335-a268-94c907db62d6".to_string(),
                 type_version: 1,
                 field_values: fvs(vec![("test-name", json!("Valid Name"))]),
                 tags: None,
@@ -3185,7 +3185,7 @@ pub(crate) mod tests {
             ("test-status", json!("active")),
         ]);
 
-        let record = create_record(&store, "type-test-001", 1, initial_values, None, None).unwrap();
+        let record = create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, initial_values, None, None).unwrap();
         let instance_id = record.instance_id.clone();
 
         let updated_values = fvs(vec![
@@ -3241,7 +3241,7 @@ pub(crate) mod tests {
 
         let record_a = create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             fvs(vec![("test-name", json!("Record A"))]),
             None,
@@ -3251,7 +3251,7 @@ pub(crate) mod tests {
 
         let record_b = create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             fvs(vec![("test-name", json!("Record B"))]),
             None,
@@ -3330,7 +3330,7 @@ pub(crate) mod tests {
 
         let record = create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             fvs(vec![("test-name", json!("Isolated Record"))]),
             None,
@@ -3349,7 +3349,7 @@ pub(crate) mod tests {
             ("test-status", json!("active")),
         ]);
 
-        let record = create_record(&store, "type-test-001", 1, field_values, None, None).unwrap();
+        let record = create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, field_values, None, None).unwrap();
         let instance_id = record.instance_id.clone();
         let key = format!("records/tier-2/test-type-{}.json", &instance_id[..8]);
 
@@ -3377,7 +3377,7 @@ pub(crate) mod tests {
         let store = make_store_with_package();
         let original = create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             fvs(vec![("test-name", json!("Original"))]),
             None,
@@ -3386,7 +3386,7 @@ pub(crate) mod tests {
         .unwrap();
         let successor = create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             fvs(vec![("test-name", json!("Successor"))]),
             None,
@@ -3522,7 +3522,7 @@ pub(crate) mod tests {
 
         let title_field = Field {
             schema: None,
-            id: "field-title-lc".to_string(),
+            id: "c5699966-d1e1-52ed-808b-650d034fb5d9".to_string(),
             namespace: "com.test".to_string(),
             name: "title".to_string(),
             version: 1,
@@ -3544,13 +3544,13 @@ pub(crate) mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "type-lc-001".to_string(),
+            id: "9e1bc30f-2d5a-5297-a1cc-74cee3520492".to_string(),
             namespace: "com.test".to_string(),
             name: "lifecycle-type".to_string(),
             version: 1,
             description: "Type with lifecycle".to_string(),
             fields: vec![FieldAssignment {
-                field_id: "field-title-lc".to_string(),
+                field_id: "c5699966-d1e1-52ed-808b-650d034fb5d9".to_string(),
                 order: 0,
                 required: true,
                 display_label: None,
@@ -3692,9 +3692,9 @@ pub(crate) mod tests {
             root: PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "test-package-lc".to_string(),
+            id: "6a01c02e-509a-534a-ae0a-b08aca0fd012".to_string(),
             namespace: "com.test".to_string(),
-            name: "test-package-lc".to_string(),
+            name: "6a01c02e-509a-534a-ae0a-b08aca0fd012".to_string(),
             version: "1.0.0".to_string(),
             fields: vec![title_field],
             record_types: vec![lc_type],
@@ -3715,7 +3715,7 @@ pub(crate) mod tests {
     pub(crate) fn create_lc_record(store: &MemoryStore) -> Record {
         create_record(
             store,
-            "type-lc-001",
+            "9e1bc30f-2d5a-5297-a1cc-74cee3520492",
             1,
             fvs(vec![("title", json!("Test Item"))]),
             None,
@@ -3916,7 +3916,7 @@ pub(crate) mod tests {
 
         let title_field = Field {
             schema: None,
-            id: "field-title-lc".to_string(),
+            id: "c5699966-d1e1-52ed-808b-650d034fb5d9".to_string(),
             namespace: "com.test".to_string(),
             name: "title".to_string(),
             version: 1,
@@ -3938,13 +3938,13 @@ pub(crate) mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "type-lc-001".to_string(),
+            id: "9e1bc30f-2d5a-5297-a1cc-74cee3520492".to_string(),
             namespace: "com.test".to_string(),
             name: "lifecycle-type".to_string(),
             version: 1,
             description: "Type with lifecycle".to_string(),
             fields: vec![FieldAssignment {
-                field_id: "field-title-lc".to_string(),
+                field_id: "c5699966-d1e1-52ed-808b-650d034fb5d9".to_string(),
                 order: 0,
                 required: true,
                 display_label: None,
@@ -4030,9 +4030,9 @@ pub(crate) mod tests {
             root: PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "test-package-lc".to_string(),
+            id: "6a01c02e-509a-534a-ae0a-b08aca0fd012".to_string(),
             namespace: "com.test".to_string(),
-            name: "test-package-lc".to_string(),
+            name: "6a01c02e-509a-534a-ae0a-b08aca0fd012".to_string(),
             version: "1.0.0".to_string(),
             fields: vec![title_field],
             record_types: vec![lc_type],
@@ -4287,7 +4287,7 @@ pub(crate) mod tests {
         let field_values = fvs(vec![("test-name", json!("Record With Meta"))]);
         let record = create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             field_values,
             Some(meta_for("test-name", "human")),
@@ -4310,7 +4310,7 @@ pub(crate) mod tests {
         let fv = fvs(vec![("test-name", json!("Initial"))]);
         let record = create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             fv,
             Some(meta_for("test-name", "human")),
@@ -4346,7 +4346,7 @@ pub(crate) mod tests {
         let fv = fvs(vec![("test-name", json!("With Meta"))]);
         let record = create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             fv,
             Some(meta_for("test-name", "human")),
@@ -4389,7 +4389,7 @@ pub(crate) mod tests {
     fn update_record_persists_meta_round_trip() {
         let store = make_store_with_package();
         let fv = fvs(vec![("test-name", json!("Initial"))]);
-        let record = create_record(&store, "type-test-001", 1, fv, None, None).expect("create");
+        let record = create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).expect("create");
         let id = record.instance_id.clone();
 
         let mut extra = std::collections::BTreeMap::new();
@@ -4419,7 +4419,7 @@ pub(crate) mod tests {
     fn update_record_without_extra_preserves_stored_meta() {
         let store = make_store_with_package();
         let fv = fvs(vec![("test-name", json!("Initial"))]);
-        let record = create_record(&store, "type-test-001", 1, fv, None, None).expect("create");
+        let record = create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).expect("create");
         let id = record.instance_id.clone();
 
         let mut extra = std::collections::BTreeMap::new();
@@ -4498,7 +4498,7 @@ pub(crate) mod tests {
         let store = make_store_with_package();
         let fv = fvs(vec![("test-name", json!("Predecessor"))]);
         let predecessor =
-            create_record(&store, "type-test-001", 1, fv, None, None).expect("create");
+            create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).expect("create");
 
         let mut extra = std::collections::BTreeMap::new();
         extra.insert(
@@ -4609,7 +4609,7 @@ pub(crate) mod tests {
     fn update_record_rejects_reserved_envelope_key() {
         let store = make_store_with_package();
         let fv = fvs(vec![("test-name", json!("Initial"))]);
-        let record = create_record(&store, "type-test-001", 1, fv, None, None).expect("create");
+        let record = create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).expect("create");
         let id = record.instance_id.clone();
 
         let mut extra = std::collections::BTreeMap::new();
@@ -4652,7 +4652,7 @@ pub(crate) mod tests {
     fn update_record_rejects_lifecycle_state_null_on_no_lifecycle_type() {
         let store = make_store_with_package();
         let fv = fvs(vec![("test-name", json!("Initial"))]);
-        let record = create_record(&store, "type-test-001", 1, fv, None, None).expect("create");
+        let record = create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).expect("create");
         let id = record.instance_id.clone();
 
         let body = json!({
@@ -4681,7 +4681,7 @@ pub(crate) mod tests {
     fn update_record_accepts_get_shape_round_trip() {
         let store = make_store_with_package();
         let fv = fvs(vec![("test-name", json!("Initial"))]);
-        let record = create_record(&store, "type-test-001", 1, fv, None, None).expect("create");
+        let record = create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).expect("create");
         let id = record.instance_id.clone();
 
         let mut body = serde_json::to_value(&record).unwrap();
@@ -4705,7 +4705,7 @@ pub(crate) mod tests {
             ("test-name", json!("Initial")),
             ("test-status", json!("active")),
         ]);
-        let id = create_record(&store, "type-test-001", 1, fv, None, None)
+        let id = create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None)
             .expect("create")
             .instance_id;
         let update = |body: serde_json::Value| {
@@ -4807,7 +4807,7 @@ pub(crate) mod tests {
         let store = make_store_with_package();
         let fv = fvs(vec![("test-name", json!("Predecessor"))]);
         let predecessor =
-            create_record(&store, "type-test-001", 1, fv, None, None).expect("create");
+            create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).expect("create");
 
         let mut extra = std::collections::BTreeMap::new();
         extra.insert(
@@ -4837,7 +4837,7 @@ pub(crate) mod tests {
 
     fn make_record_in_store(store: &MemoryStore) -> String {
         let fv = fvs(vec![("test-name", json!("Tagged Record"))]);
-        create_record(store, "type-test-001", 1, fv, None, None)
+        create_record(store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None)
             .expect("create")
             .instance_id
     }
@@ -4993,7 +4993,7 @@ pub(crate) mod tests {
 
         let record = create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             fv,
             None,
@@ -5044,7 +5044,7 @@ pub(crate) mod tests {
 
         let record = create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             fv,
             None,
@@ -5266,7 +5266,7 @@ pub(crate) mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "type-lc-ref-001".to_string(),
+            id: "f2bd1ba0-bcf0-5771-939b-9c3856abeab1".to_string(),
             namespace: "com.test".to_string(),
             name: "lifecycle-ref-type".to_string(),
             version: 1,
@@ -5319,9 +5319,9 @@ pub(crate) mod tests {
             root: PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "test-package-lcref".to_string(),
+            id: "27245b61-c073-5a64-9a64-8f12f28f5bfb".to_string(),
             namespace: "com.test".to_string(),
-            name: "test-package-lcref".to_string(),
+            name: "27245b61-c073-5a64-9a64-8f12f28f5bfb".to_string(),
             version: "1.0.0".to_string(),
             fields: vec![title_field],
             record_types: vec![lcref_type],
@@ -5342,7 +5342,7 @@ pub(crate) mod tests {
     fn create_lc_ref_record(store: &MemoryStore) -> Record {
         create_record(
             store,
-            "type-lc-ref-001",
+            "f2bd1ba0-bcf0-5771-939b-9c3856abeab1",
             1,
             fvs(vec![("title", json!("Test Item"))]),
             None,
@@ -5431,7 +5431,7 @@ pub(crate) mod tests {
 
         let title_field = Field {
             schema: None,
-            id: "field-title-rfc022".to_string(),
+            id: "5d1b2936-6995-52d8-9846-f7f1136b1a26".to_string(),
             namespace: "com.test".to_string(),
             name: "title".to_string(),
             version: 1,
@@ -5471,7 +5471,7 @@ pub(crate) mod tests {
         let gov_lc = Lifecycle {
             schema: None,
             tags: None,
-            id: "lc-rfc022-001".to_string(),
+            id: "9bd4133c-99ab-5280-bd4c-529260f6389f".to_string(),
             version: 1,
             namespace: "com.test".to_string(),
             name: "governance-lifecycle".to_string(),
@@ -5492,13 +5492,13 @@ pub(crate) mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "type-rfc022-001".to_string(),
+            id: "126e693f-e415-5f12-827c-a25542cbcdab".to_string(),
             namespace: "com.test".to_string(),
             name: "decision".to_string(),
             version: 1,
             description: "Type with relational superseded state".to_string(),
             fields: vec![FieldAssignment {
-                field_id: "field-title-rfc022".to_string(),
+                field_id: "5d1b2936-6995-52d8-9846-f7f1136b1a26".to_string(),
                 order: 0,
                 required: true,
                 display_label: None,
@@ -5510,7 +5510,7 @@ pub(crate) mod tests {
             field_assignment_overrides: None,
             identity_field_id: None,
             lifecycle: None,
-            lifecycle_ref: Some("lc-rfc022-001".to_string()),
+            lifecycle_ref: Some("9bd4133c-99ab-5280-bd4c-529260f6389f".to_string()),
             validation_rules: None,
             created_at: "2026-01-01T00:00:00Z".to_string(),
             lineage: None,
@@ -5544,7 +5544,7 @@ pub(crate) mod tests {
             root: PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "test-package-rfc022".to_string(),
+            id: "45bdf7d4-357f-5b4c-aac4-dd0e6fe1b798".to_string(),
             namespace: "com.test".to_string(),
             name: "test-package-rfc022".to_string(),
             version: "1.0.0".to_string(),
@@ -5567,7 +5567,7 @@ pub(crate) mod tests {
     fn create_rfc022_record(store: &dyn RepositoryStore, title: &str) -> Record {
         create_record(
             store,
-            "type-rfc022-001",
+            "126e693f-e415-5f12-827c-a25542cbcdab",
             1,
             fvs(vec![("title", json!(title))]),
             None,
@@ -6344,7 +6344,7 @@ pub(crate) mod tests {
         let store = make_store_with_relational_state();
         let mut package = store.load_package().unwrap();
         edit(&mut package.lifecycles[0].states);
-        let record_type = package.resolve_type("type-rfc022-001", 1).unwrap();
+        let record_type = package.resolve_type("126e693f-e415-5f12-827c-a25542cbcdab", 1).unwrap();
         derive_successor_relation_type(&package, record_type)
     }
 
@@ -6486,10 +6486,10 @@ pub(crate) mod tests {
     // UpdateRecordInput / type-version migration tests
     // -------------------------------------------------------------------------
 
-    /// Returns a store whose package contains type "type-test-001" at **both**
+    /// Returns a store whose package contains type "ae58ce2f-e54e-5335-a268-94c907db62d6" at **both**
     /// version 1 (namespace "com.test", name "test-type") and version 2
     /// (namespace "com.test.v2", name "test-type-v2").  Both versions share the
-    /// same "field-name-001" required field, so the same field_values are valid
+    /// same "5cbaf03a-34bf-5753-8a92-7c967d2ccb51" required field, so the same field_values are valid
     /// against either version.
     fn make_store_with_two_type_versions() -> MemoryStore {
         use crate::package::Package;
@@ -6498,7 +6498,7 @@ pub(crate) mod tests {
 
         let name_field = Field {
             schema: None,
-            id: "field-name-001".to_string(),
+            id: "5cbaf03a-34bf-5753-8a92-7c967d2ccb51".to_string(),
             namespace: "com.test".to_string(),
             name: "test-name".to_string(),
             version: 1,
@@ -6516,7 +6516,7 @@ pub(crate) mod tests {
             created_at: "2026-01-01T00:00:00Z".to_string(),
         };
         let field_assignment = FieldAssignment {
-            field_id: "field-name-001".to_string(),
+            field_id: "5cbaf03a-34bf-5753-8a92-7c967d2ccb51".to_string(),
             order: 0,
             required: true,
             display_label: Some("Name".to_string()),
@@ -6526,7 +6526,7 @@ pub(crate) mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "type-test-001".to_string(),
+            id: "ae58ce2f-e54e-5335-a268-94c907db62d6".to_string(),
             namespace: "com.test".to_string(),
             name: "test-type".to_string(),
             version: 1,
@@ -6549,7 +6549,7 @@ pub(crate) mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "type-test-001".to_string(),
+            id: "ae58ce2f-e54e-5335-a268-94c907db62d6".to_string(),
             namespace: "com.test.v2".to_string(),
             name: "test-type-v2".to_string(),
             version: 2,
@@ -6576,7 +6576,7 @@ pub(crate) mod tests {
             root: PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "test-package-001".to_string(),
+            id: "22d7e9fb-c855-572b-9b88-5da7d76388c0".to_string(),
             namespace: "com.test".to_string(),
             name: "test-package".to_string(),
             version: "1.0.0".to_string(),
@@ -6600,7 +6600,7 @@ pub(crate) mod tests {
     fn record_update_allows_type_version_migration() {
         let store = make_store_with_two_type_versions();
         let fv = fvs(vec![("test-name", json!("Original Name"))]);
-        let record = create_record(&store, "type-test-001", 1, fv, None, None).unwrap();
+        let record = create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).unwrap();
         let id = record.instance_id.clone();
 
         assert_eq!(record.type_version, 1);
@@ -6640,7 +6640,7 @@ pub(crate) mod tests {
             ("test-name", json!("Original")),
             ("test-status", json!("active")),
         ]);
-        let record = create_record(&store, "type-test-001", 1, fv, None, None).unwrap();
+        let record = create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).unwrap();
         let id = record.instance_id.clone();
 
         let new_fv = fvs(vec![
@@ -6675,7 +6675,7 @@ pub(crate) mod tests {
             ("test-name", json!("Name")),
             ("test-status", json!("active")),
         ]);
-        let record = create_record(&store, "type-test-001", 1, fv, None, None).unwrap();
+        let record = create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).unwrap();
 
         let new_fv = fvs(vec![
             ("test-name", json!("Updated")),
@@ -6706,7 +6706,7 @@ pub(crate) mod tests {
     fn record_update_type_version_migration_roundtrip_stores() {
         let store = make_store_with_two_type_versions();
         let fv = fvs(vec![("test-name", json!("Initial"))]);
-        let record = create_record(&store, "type-test-001", 1, fv, None, None).unwrap();
+        let record = create_record(&store, "ae58ce2f-e54e-5335-a268-94c907db62d6", 1, fv, None, None).unwrap();
         let id = record.instance_id.clone();
 
         let new_fv = fvs(vec![("test-name", json!("Migrated"))]);
@@ -6974,7 +6974,7 @@ pub(crate) mod tests {
                 extra: Default::default(),
                 field_meta: None,
                 container_id: container_id.clone(),
-                type_id: "type-test-001".to_string(),
+                type_id: "ae58ce2f-e54e-5335-a268-94c907db62d6".to_string(),
                 type_version: 1,
                 field_values: fvs(vec![("test-name", json!("My Decision"))]),
                 tags: None,
@@ -7003,7 +7003,7 @@ pub(crate) mod tests {
                 extra: Default::default(),
                 field_meta: None,
                 container_id: "does-not-exist".to_string(),
-                type_id: "type-test-001".to_string(),
+                type_id: "ae58ce2f-e54e-5335-a268-94c907db62d6".to_string(),
                 type_version: 1,
                 field_values: fvs(vec![("test-name", json!("Should Not Exist"))]),
                 tags: None,
@@ -7034,7 +7034,7 @@ pub(crate) mod tests {
                 extra: Default::default(),
                 field_meta: None,
                 container_id: container_id.clone(),
-                type_id: "type-does-not-exist".to_string(),
+                type_id: "6c61bf8b-cdf5-5802-a7b9-015e5fa28498".to_string(),
                 type_version: 1,
                 field_values: FieldValues::new(),
                 tags: None,
@@ -7061,7 +7061,7 @@ pub(crate) mod tests {
                 extra: Default::default(),
                 field_meta: None,
                 container_id: container_id.clone(),
-                type_id: "type-test-001".to_string(),
+                type_id: "ae58ce2f-e54e-5335-a268-94c907db62d6".to_string(),
                 type_version: 1,
                 field_values: fvs(vec![("test-name", json!("Roundtrip Decision"))]),
                 tags: None,
@@ -7078,7 +7078,7 @@ pub(crate) mod tests {
             .expect("record must exist in file store")
             .expect("record must be Some");
         assert_eq!(reloaded.instance_id, result.record.instance_id);
-        assert_eq!(reloaded.type_id, "type-test-001");
+        assert_eq!(reloaded.type_id, "ae58ce2f-e54e-5335-a268-94c907db62d6");
 
         let members = crate::container_service::list_members(&file_store, &container_id)
             .expect("members loaded from file store");
@@ -7106,7 +7106,7 @@ pub(crate) mod tests {
 
         let record = create_record_at_dir(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             fvs(vec![("test-name", json!("Rollback Test"))]),
             None,
@@ -7387,7 +7387,7 @@ pub(crate) mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "type-cfr-test-001".to_string(),
+            id: "974e6f41-0834-5f29-8cda-836733ee9a48".to_string(),
             namespace: "com.test".to_string(),
             name: "cfr-test-type".to_string(),
             version: 1,
@@ -7413,7 +7413,7 @@ pub(crate) mod tests {
             root: PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "test-cfr-package-001".to_string(),
+            id: "1c50974a-3e01-5d1a-a4b8-835d37b4a788".to_string(),
             namespace: "com.test".to_string(),
             name: "cfr-test-package".to_string(),
             version: "1.0.0".to_string(),
@@ -7439,7 +7439,7 @@ pub(crate) mod tests {
         let store = make_store_with_cfr_package();
         let result = create_record_at_dir(
             &store,
-            "type-cfr-test-001",
+            "974e6f41-0834-5f29-8cda-836733ee9a48",
             1,
             fvs(vec![("trigger", json!("active"))]),
             None,
@@ -7459,7 +7459,7 @@ pub(crate) mod tests {
         let store = make_store_with_cfr_package();
         let result = create_record_at_dir(
             &store,
-            "type-cfr-test-001",
+            "974e6f41-0834-5f29-8cda-836733ee9a48",
             1,
             fvs(vec![("trigger", json!("active")), ("target", json!("x"))]),
             None,
@@ -7479,7 +7479,7 @@ pub(crate) mod tests {
         let store = make_store_with_cfr_package();
         let result = create_record_at_dir(
             &store,
-            "type-cfr-test-001",
+            "974e6f41-0834-5f29-8cda-836733ee9a48",
             1,
             FieldValues::new(),
             None,
@@ -7499,7 +7499,7 @@ pub(crate) mod tests {
         let store = make_store_with_cfr_package();
         let created = create_record_at_dir(
             &store,
-            "type-cfr-test-001",
+            "974e6f41-0834-5f29-8cda-836733ee9a48",
             1,
             FieldValues::new(),
             None,
@@ -7533,7 +7533,7 @@ pub(crate) mod tests {
         let store = make_store_with_cfr_rules(true);
         let err = create_record_at_dir(
             &store,
-            "type-cfr-test-001",
+            "974e6f41-0834-5f29-8cda-836733ee9a48",
             1,
             fvs(vec![("trigger", json!("active"))]),
             None,
@@ -7547,7 +7547,7 @@ pub(crate) mod tests {
 
         let created = create_record_at_dir(
             &store,
-            "type-cfr-test-001",
+            "974e6f41-0834-5f29-8cda-836733ee9a48",
             1,
             FieldValues::new(),
             None,
@@ -7581,7 +7581,7 @@ pub(crate) mod tests {
             &store,
             ValidateRecordInput {
                 field_meta: None,
-                type_id: "type-cfr-test-001".to_string(),
+                type_id: "974e6f41-0834-5f29-8cda-836733ee9a48".to_string(),
                 type_version: 1,
                 field_values: fvs(vec![("trigger", json!("active"))]),
                 tags: None,
@@ -7624,7 +7624,7 @@ pub(crate) mod tests {
         let store = make_store_with_package();
         let record = create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             minimal_field_values(),
             None,
@@ -7662,7 +7662,7 @@ pub(crate) mod tests {
         let store = make_store_with_package();
         let record = create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             minimal_field_values(),
             None,
@@ -7712,7 +7712,7 @@ pub(crate) mod tests {
         let store = make_store_with_package();
         let record = create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             fv("test-name", "Hello World"),
             None,
@@ -7741,7 +7741,7 @@ pub(crate) mod tests {
         let store = make_store_with_package();
         let record = create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             fv("test-name", "Hello"),
             None,
@@ -7790,7 +7790,7 @@ pub(crate) mod tests {
         let store = make_store_with_package();
         let record = create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             fv("test-name", "Hello"),
             None,
@@ -7820,7 +7820,7 @@ pub(crate) mod tests {
         let store = make_store_with_package();
         let record = create_record(
             &store,
-            "type-test-001",
+            "ae58ce2f-e54e-5335-a268-94c907db62d6",
             1,
             fv("test-name", "Roundtrip Value"),
             None,
@@ -7872,7 +7872,7 @@ pub(crate) mod tests {
             created_by: None,
             field_meta: None,
             instance_id: "aaaabbbb-0000-4000-8000-000000000001".to_string(),
-            type_id: "type-test-001".to_string(),
+            type_id: "ae58ce2f-e54e-5335-a268-94c907db62d6".to_string(),
             type_version: 1,
             type_namespace: "com.test".to_string(),
             type_name: "test-type".to_string(),

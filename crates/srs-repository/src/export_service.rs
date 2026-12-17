@@ -180,7 +180,7 @@ mod tests {
             created_at: "2026-01-01T00:00:00Z".to_string(),
         };
         Package {
-            id: "test-pkg".to_string(),
+            id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),
@@ -249,7 +249,7 @@ mod tests {
     fn test_export_bundle_with_attachments() {
         let instance_id = "aaaa0101-0000-4000-8000-000000000003".to_string();
         let view_id = "view-att01-0000-4000-8000-000000000003".to_string();
-        let doc_id = "doc-att01-001";
+        let doc_id = "db8d0994-ca1a-5ca8-a41c-6fea77ddf92d";
         let content_path = "report.pdf";
         let pdf_bytes: &[u8] = b"fake pdf content";
 
@@ -338,7 +338,7 @@ mod tests {
 
         let instance_id = "aaaa5701-0000-4000-8000-000000000004".to_string();
         let view_id = "view-xst01-0000-4000-8000-000000000004".to_string();
-        let doc_id = "doc-xst01-001";
+        let doc_id = "649d74e2-a97a-59ca-979e-6054cb693953";
         let content_path = "evidence.pdf";
         let pdf_bytes: &[u8] = b"cross-store evidence bytes";
 
@@ -499,7 +499,7 @@ mod tests {
         };
 
         let package = Package {
-            id: "golden-bundle-pkg".to_string(),
+            id: "3b7e7870-ef24-501b-ba33-32cf1f4774c3".to_string(),
             namespace: "com.example.golden".to_string(),
             name: "golden-bundle".to_string(),
             version: "1.0.0".to_string(),
@@ -637,8 +637,8 @@ mod tests {
     fn test_export_bundle_determinism_shared_basenames() {
         let instance_id = "5b0de100-0000-4000-8000-000000000099".to_string();
         let view_id = "view-sbn-0000-4000-8000-000000000099".to_string();
-        let doc_id_1 = "sbn-q1-report";
-        let doc_id_2 = "sbn-q2-report";
+        let doc_id_1 = "162453ae-6ed9-5057-a8b8-9a833ed20822";
+        let doc_id_2 = "93aa69f8-fb89-5830-b16c-356c798213f3";
         let pdf_bytes_1: &[u8] = b"q1 report bytes";
         let pdf_bytes_2: &[u8] = b"q2 report bytes";
 

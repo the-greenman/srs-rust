@@ -527,7 +527,7 @@ fn declared_vocabulary_with_schema_pointer_validates() {
         "pkg/vocabularies/entry.json",
         r#"{
             "$schema": "https://srs.semanticops.com/schema/2.0/vocabulary.json",
-            "id": "00000000-0000-4000-8000-0000000000v1",
+            "id": "31fb0c06-7ba9-54ad-af31-76915663f363",
             "version": 1,
             "namespace": "com.test",
             "name": "test-vocab",
@@ -553,7 +553,7 @@ fn declared_vocabulary_with_schema_pointer_validates() {
         "pkg/vocabularies/entry.json",
         r#"{
             "$schema": "https://srs.semanticops.com/schema/2.0/vocabulary.json",
-            "id": "00000000-0000-4000-8000-0000000000v1",
+            "id": "31fb0c06-7ba9-54ad-af31-76915663f363",
             "version": 1,
             "namespace": "com.test",
             "name": "test-vocab",
@@ -592,11 +592,11 @@ fn declared_lifecycle_with_schema_pointer_validates() {
         "pkg/lifecycles/entry.json",
         r#"{
             "$schema": "https://srs.semanticops.com/schema/2.0/lifecycle.json",
-            "id": "00000000-0000-4000-8000-0000000000l1",
+            "id": "9c2faf03-e9b8-532b-98dc-6583b3d8aefa",
             "version": 1,
             "namespace": "com.test",
             "name": "test-lifecycle",
-            "states": [{"id": "00000000-0000-4000-8000-0000000000s1", "version": 1, "namespace": "com.test", "key": "draft", "isInitial": true}],
+            "states": [{"id": "d7d8c5f1-762c-5e6c-9c55-9bdd7bab8427", "version": 1, "namespace": "com.test", "key": "draft", "isInitial": true}],
             "transitions": [],
             "initialState": "draft",
             "createdAt": "2026-01-01T00:00:00Z"

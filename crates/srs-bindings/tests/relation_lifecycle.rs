@@ -57,7 +57,7 @@ fn lifecycle_srsj() -> String {
             },
             "package/fields/title-lc.json": {
                 "$schema": "https://srs.semanticops.com/schema/2.0/field.json",
-                "id": "field-title-lc",
+                "id": "c5699966-d1e1-52ed-808b-650d034fb5d9",
                 "namespace": "com.test.lc",
                 "name": "title",
                 "version": 1,
@@ -75,7 +75,7 @@ fn lifecycle_srsj() -> String {
                 "description": "A proposal with lifecycle",
                 "fields": [
                     {
-                        "fieldId": "field-title-lc",
+                        "fieldId": "c5699966-d1e1-52ed-808b-650d034fb5d9",
                         "order": 1,
                         "required": true
                     }
@@ -128,7 +128,7 @@ fn lifecycle_srsj() -> String {
                 "createdAt": "2026-01-01T00:00:00Z"
             },
             "records/tier-2/rec-lc-001.json": {
-                "instanceId": "rec-lc-001",
+                "instanceId": "6047a24c-d79a-507c-8097-261400cc5f10",
                 "typeId": "c1000001-0000-4000-a000-000000000001",
                 "typeName": "proposal",
                 "typeNamespace": "com.test.lc",
@@ -274,7 +274,7 @@ fn set_lifecycle_state_transitions_record() {
     // draft → active
     let result = record_store::transition_record_lifecycle(
         &store,
-        "rec-lc-001",
+        "6047a24c-d79a-507c-8097-261400cc5f10",
         TransitionLifecycleInput {
             to: Some("active".to_string()),
             by_transition: None,
@@ -305,7 +305,7 @@ fn transition_without_exactly_one_target_is_invalid_input() {
     ] {
         let err = record_store::transition_record_lifecycle(
             &store,
-            "rec-lc-001",
+            "6047a24c-d79a-507c-8097-261400cc5f10",
             TransitionLifecycleInput {
                 to,
                 by_transition: by,
@@ -327,7 +327,7 @@ fn set_lifecycle_state_full_chain_to_final() {
     // draft → active
     record_store::transition_record_lifecycle(
         &store,
-        "rec-lc-001",
+        "6047a24c-d79a-507c-8097-261400cc5f10",
         TransitionLifecycleInput {
             to: Some("active".to_string()),
             by_transition: None,
@@ -339,7 +339,7 @@ fn set_lifecycle_state_full_chain_to_final() {
     // active → archived (final state — should succeed with a warning)
     let result = record_store::transition_record_lifecycle(
         &store,
-        "rec-lc-001",
+        "6047a24c-d79a-507c-8097-261400cc5f10",
         TransitionLifecycleInput {
             to: Some("archived".to_string()),
             by_transition: None,
@@ -374,7 +374,7 @@ fn set_lifecycle_state_result_includes_warnings_field() {
     // Transition to a final state (active → archived) so warnings is non-empty.
     record_store::transition_record_lifecycle(
         &store,
-        "rec-lc-001",
+        "6047a24c-d79a-507c-8097-261400cc5f10",
         TransitionLifecycleInput {
             to: Some("active".to_string()),
             by_transition: None,
@@ -385,7 +385,7 @@ fn set_lifecycle_state_result_includes_warnings_field() {
 
     let result = record_store::transition_record_lifecycle(
         &store,
-        "rec-lc-001",
+        "6047a24c-d79a-507c-8097-261400cc5f10",
         TransitionLifecycleInput {
             to: Some("archived".to_string()),
             by_transition: None,
@@ -425,7 +425,7 @@ fn create_record_successor_supersedes() {
 
     let result = record_store::create_record_successor(
         &store,
-        "rec-lc-001",
+        "6047a24c-d79a-507c-8097-261400cc5f10",
         CreateRecordSuccessorInput {
             relation_type: Some("supersedes".to_string()),
             field_values: FieldValues(
@@ -441,7 +441,7 @@ fn create_record_successor_supersedes() {
     .expect("create_record_successor with supersedes should succeed");
 
     assert_ne!(
-        result.record.instance_id, "rec-lc-001",
+        result.record.instance_id, "6047a24c-d79a-507c-8097-261400cc5f10",
         "successor must be a new record, not the predecessor"
     );
     assert_eq!(
@@ -453,7 +453,7 @@ fn create_record_successor_supersedes() {
         "relation source must be the successor"
     );
     assert_eq!(
-        result.relation.target_instance_id, "rec-lc-001",
+        result.relation.target_instance_id, "6047a24c-d79a-507c-8097-261400cc5f10",
         "relation target must be the predecessor"
     );
 }
@@ -467,7 +467,7 @@ fn create_record_successor_refines() {
 
     let result = record_store::create_record_successor(
         &store,
-        "rec-lc-001",
+        "6047a24c-d79a-507c-8097-261400cc5f10",
         CreateRecordSuccessorInput {
             relation_type: Some("refines".to_string()),
             field_values: FieldValues(
@@ -491,7 +491,7 @@ fn create_record_successor_refines() {
         "relation source must be the successor"
     );
     assert_eq!(
-        result.relation.target_instance_id, "rec-lc-001",
+        result.relation.target_instance_id, "6047a24c-d79a-507c-8097-261400cc5f10",
         "relation target must be the predecessor"
     );
 }
@@ -509,7 +509,7 @@ fn create_relation_depends_on() {
         created_by: None,
         relation_id: "b1000003-0000-4000-a000-000000000003".to_string(),
         relation_type: "depends-on".to_string(),
-        source_instance_id: "rec-lc-001".to_string(),
+        source_instance_id: "6047a24c-d79a-507c-8097-261400cc5f10".to_string(),
         target_instance_id: "rec-lc-002".to_string(),
         created_at: Some("2026-06-25T00:00:00Z".to_string()),
         notes: None,
@@ -523,7 +523,7 @@ fn create_relation_depends_on() {
     assert_eq!(created.relation.relation_type, "depends-on");
 
     let filter = ListRelationsFilter {
-        source: Some("rec-lc-001".to_string()),
+        source: Some("6047a24c-d79a-507c-8097-261400cc5f10".to_string()),
         target: None,
         relation_type: Some("depends-on".to_string()),
         container_id: None,

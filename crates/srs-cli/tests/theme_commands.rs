@@ -17,7 +17,7 @@ fn create_temp_repo_with_themes() -> TempDir {
     std::fs::write(
         package_dir.join("package.json"),
         serde_json::to_string_pretty(&serde_json::json!({
-            "id": "primary-pkg",
+            "id": "c9286403-93b2-5a92-8f28-07fbeddb09cc",
             "namespace": "com.test",
             "name": "primary",
             "version": "1.0.0",
@@ -274,7 +274,7 @@ fn theme_delete_blocked_when_composition_references_it() {
     let package_dir = temp.path().join("package");
     std::fs::create_dir_all(package_dir.join("compositions")).unwrap();
     let pkg = serde_json::json!({
-        "id": "primary-pkg",
+        "id": "c9286403-93b2-5a92-8f28-07fbeddb09cc",
         "namespace": "com.test",
         "name": "primary",
         "version": "1.0.0",

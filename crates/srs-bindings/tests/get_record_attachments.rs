@@ -65,7 +65,7 @@ fn ladder_open(
 fn package_json() -> serde_json::Value {
     serde_json::json!({
         "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-        "id": "fixture-pkg", "namespace": "com.test", "name": "primary",
+        "id": "037583d9-192f-53af-8303-04bfd6820ac3", "namespace": "com.test", "name": "primary",
         "version": "1.0.0", "title": "primary", "description": "", "status": "active",
         "createdAt": "2026-01-01T00:00:00Z", "fields": [], "types": []
     })

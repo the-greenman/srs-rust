@@ -279,7 +279,7 @@ mod tests {
         std::fs::write(
             root.join("package/package.json"),
             serde_json::json!({
-                "id": "pkg",
+                "id": "a7c8f92b-d119-5b1d-b7c0-c09033941a93",
                 "namespace": "com.test",
                 "name": "test",
                 "version": "1.0.0",

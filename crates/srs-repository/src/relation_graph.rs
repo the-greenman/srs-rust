@@ -813,7 +813,7 @@ mod tests {
 
     fn minimal_package() -> Package {
         Package {
-            id: "pkg-test".to_string(),
+            id: "78bb6117-9201-533f-b76d-439d4522fa10".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),

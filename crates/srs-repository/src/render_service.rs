@@ -5917,7 +5917,7 @@ mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "t-text".to_string(),
+            id: "2a74ff88-ec34-5d69-89e6-11f88dc60a98".to_string(),
             namespace: "com.test".to_string(),
             name: "section.text".to_string(),
             version: 1,
@@ -5955,7 +5955,7 @@ mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "t-table".to_string(),
+            id: "d19b5369-bd4b-567d-8a70-8054d9a5b1d6".to_string(),
             namespace: "com.test".to_string(),
             name: "section.table".to_string(),
             version: 1,
@@ -6076,7 +6076,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "pkg-hetero".to_string(),
+            id: "516b5b8f-b28c-5f51-a86e-a4e89ddbced5".to_string(),
             namespace: "com.test".to_string(),
             name: "hetero-package".to_string(),
             version: "1.0.0".to_string(),
@@ -6142,14 +6142,14 @@ mod tests {
         let mut fv_text = srs_core::types::record::FieldValues::new();
         fv_text.insert("heading", serde_json::json!("Introduction"));
         fv_text.insert("body", serde_json::json!("The introduction body."));
-        let text_record = create_record(&store, "t-text", 1, fv_text, None, None).unwrap();
+        let text_record = create_record(&store, "2a74ff88-ec34-5d69-89e6-11f88dc60a98", 1, fv_text, None, None).unwrap();
         let text_id = text_record.instance_id.clone();
 
         // Create a table record (follows the text)
         let mut fv_table = srs_core::types::record::FieldValues::new();
         fv_table.insert("heading", serde_json::json!("Summary Table"));
         fv_table.insert("caption", serde_json::json!("Table caption here"));
-        let table_record = create_record(&store, "t-table", 1, fv_table, None, None).unwrap();
+        let table_record = create_record(&store, "d19b5369-bd4b-567d-8a70-8054d9a5b1d6", 1, fv_table, None, None).unwrap();
         let table_id = table_record.instance_id.clone();
 
         // Add both to container
@@ -6290,7 +6290,7 @@ mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "t-leaf".to_string(),
+            id: "17fe6c80-318d-5fea-bc89-71794a2e7f1a".to_string(),
             namespace: "com.test".to_string(),
             name: "leaf".to_string(),
             version: 1,
@@ -6370,7 +6370,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "pkg-nested".to_string(),
+            id: "a4fdc6e8-04a3-5748-87da-c2350753b0f6".to_string(),
             namespace: "com.test".to_string(),
             name: "nested-package".to_string(),
             version: "1.0.0".to_string(),
@@ -6433,19 +6433,19 @@ mod tests {
 
         let mut fv_root = srs_core::types::record::FieldValues::new();
         fv_root.insert("heading", serde_json::json!("Root Heading"));
-        let root_id = create_record(&store, "t-leaf", 1, fv_root, None, None)
+        let root_id = create_record(&store, "17fe6c80-318d-5fea-bc89-71794a2e7f1a", 1, fv_root, None, None)
             .unwrap()
             .instance_id;
 
         let mut fv_child = srs_core::types::record::FieldValues::new();
         fv_child.insert("heading", serde_json::json!("Child Heading"));
-        let child_id = create_record(&store, "t-leaf", 1, fv_child, None, None)
+        let child_id = create_record(&store, "17fe6c80-318d-5fea-bc89-71794a2e7f1a", 1, fv_child, None, None)
             .unwrap()
             .instance_id;
 
         let mut fv_grandchild = srs_core::types::record::FieldValues::new();
         fv_grandchild.insert("heading", serde_json::json!("Grandchild Heading"));
-        let grandchild_id = create_record(&store, "t-leaf", 1, fv_grandchild, None, None)
+        let grandchild_id = create_record(&store, "17fe6c80-318d-5fea-bc89-71794a2e7f1a", 1, fv_grandchild, None, None)
             .unwrap()
             .instance_id;
 
@@ -6628,7 +6628,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = crate::package::Package {
-            id: "pkg-contains-note".to_string(),
+            id: "de8b9944-1a47-543f-b403-2e958c95ebae".to_string(),
             namespace: "com.test".to_string(),
             name: "contains-note-package".to_string(),
             version: "1.0.0".to_string(),
@@ -6691,7 +6691,7 @@ mod tests {
 
         let mut fv_root = srs_core::types::record::FieldValues::new();
         fv_root.insert("heading", serde_json::json!("Concept Heading"));
-        let root_id = create_record(&store, "t-item", 1, fv_root, None, None)
+        let root_id = create_record(&store, "201d7db3-9446-53d2-8dc2-d43635c49710", 1, fv_root, None, None)
             .unwrap()
             .instance_id;
 
@@ -6975,7 +6975,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "pkg-rfc".to_string(),
+            id: "f1d68700-b993-5bc7-b002-580b3f6a0918".to_string(),
             namespace: "com.test".to_string(),
             name: "rfc-package".to_string(),
             version: "1.0.0".to_string(),
@@ -7004,7 +7004,7 @@ mod tests {
         let record = srs_core::types::record::Record {
             created_by: None,
             instance_id: record_id.clone(),
-            type_id: "t-rfc".to_string(),
+            type_id: "8dc637b6-411c-5508-ac86-e7092d726349".to_string(),
             type_version: 1,
             type_namespace: "com.test".to_string(),
             type_name: "rfc".to_string(),
@@ -7348,7 +7348,7 @@ mod tests {
             .save_record(&srs_core::types::record::Record {
                 created_by: None,
                 instance_id: target_id.clone(),
-                type_id: "t-rfc".to_string(),
+                type_id: "8dc637b6-411c-5508-ac86-e7092d726349".to_string(),
                 type_version: 1,
                 type_namespace: "com.test".to_string(),
                 type_name: "rfc".to_string(),
@@ -7648,7 +7648,7 @@ mod tests {
                 "f-rows",
                 "rows",
                 FieldType::inline_ref(ExactTypeRef {
-                    type_id: "t-row".to_string(),
+                    type_id: "1db7fe63-d020-5139-bffd-61f8c2c62567".to_string(),
                     type_version: 1,
                 })
                 .into_list(),
@@ -7664,7 +7664,7 @@ mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "t-row".to_string(),
+            id: "1db7fe63-d020-5139-bffd-61f8c2c62567".to_string(),
             namespace: "com.test".to_string(),
             name: "table-row".to_string(),
             version: 1,
@@ -7693,7 +7693,7 @@ mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "t-table-rec".to_string(),
+            id: "acffa517-5d43-5b57-8135-a0a9c2a4103d".to_string(),
             namespace: "com.test".to_string(),
             name: "table-record".to_string(),
             version: 1,
@@ -7842,7 +7842,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "pkg-table".to_string(),
+            id: "411a5f0f-6682-5587-b999-a305236f49ab".to_string(),
             namespace: "com.test".to_string(),
             name: "table-package".to_string(),
             version: "1.0.0".to_string(),
@@ -7869,7 +7869,7 @@ mod tests {
         if let Some(label) = label {
             fv.insert("label", label);
         }
-        create_record(&store, "t-table-rec", 1, fv, None, None).unwrap();
+        create_record(&store, "acffa517-5d43-5b57-8135-a0a9c2a4103d", 1, fv, None, None).unwrap();
         store
     }
 
@@ -8210,7 +8210,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "pkg-field-sort".to_string(),
+            id: "1c0a6a90-f495-54bd-9d2e-bef31cead85c".to_string(),
             namespace: "com.test".to_string(),
             name: "field-sort-package".to_string(),
             version: "1.0.0".to_string(),
@@ -8492,7 +8492,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "pkg-member-order".to_string(),
+            id: "00cf34e0-c874-5ad9-a265-aec6d03eb7f2".to_string(),
             namespace: "com.test".to_string(),
             name: "member-order-package".to_string(),
             version: "1.0.0".to_string(),
@@ -9028,7 +9028,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "pkg-rfc042".to_string(),
+            id: "83067a0c-b2d9-51e0-b9e3-1fa83b2726a3".to_string(),
             namespace: "com.test".to_string(),
             name: "rfc042-package".to_string(),
             version: "1.0.0".to_string(),
@@ -9661,7 +9661,7 @@ mod tests {
             created_at: "2026-01-01T00:00:00Z".to_string(),
         };
         let package = Package {
-            id: "pkg-rfc042-h6".to_string(),
+            id: "6dd4d49c-df69-53e6-a982-8f35650d1c70".to_string(),
             namespace: "com.test".to_string(),
             name: "rfc042-h6-package".to_string(),
             version: "1.0.0".to_string(),
@@ -10061,7 +10061,7 @@ mod tests {
         };
 
         let package = crate::package::Package {
-            id: "00000000-0000-4000-8000-000000000p01".to_string(),
+            id: "b0d228ba-f257-5a31-84f3-ace42d0f4301".to_string(),
             namespace: "com.test".to_string(),
             name: "test-pkg".to_string(),
             version: "1.0.0".to_string(),
@@ -10398,7 +10398,7 @@ mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "t-text".to_string(),
+            id: "2a74ff88-ec34-5d69-89e6-11f88dc60a98".to_string(),
             namespace: "com.test".to_string(),
             name: "section.text".to_string(),
             version: 1,
@@ -10436,7 +10436,7 @@ mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "t-table".to_string(),
+            id: "d19b5369-bd4b-567d-8a70-8054d9a5b1d6".to_string(),
             namespace: "com.test".to_string(),
             name: "section.table".to_string(),
             version: 1,
@@ -10508,7 +10508,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "pkg-rfc008".to_string(),
+            id: "f7d24568-1c06-5bc7-a751-a5538c25b231".to_string(),
             namespace: "com.test".to_string(),
             name: "rfc008-package".to_string(),
             version: "1.0.0".to_string(),
@@ -10591,7 +10591,7 @@ mod tests {
 
         let text_record = create_record(
             &store,
-            "t-text",
+            "2a74ff88-ec34-5d69-89e6-11f88dc60a98",
             1,
             {
                 let mut fv = srs_core::types::record::FieldValues::new();
@@ -10607,7 +10607,7 @@ mod tests {
 
         let table_record = create_record(
             &store,
-            "t-table",
+            "d19b5369-bd4b-567d-8a70-8054d9a5b1d6",
             1,
             {
                 let mut fv = srs_core::types::record::FieldValues::new();
@@ -10740,7 +10740,7 @@ mod tests {
         let (store, text_id, table_id) = make_rfc008_store(view);
         let promoted = create_record(
             &store,
-            "t-text",
+            "2a74ff88-ec34-5d69-89e6-11f88dc60a98",
             1,
             {
                 let mut fv = srs_core::types::record::FieldValues::new();
@@ -11084,7 +11084,7 @@ mod tests {
         // Add a second text record ("Conclusion") after the table in the precedes chain.
         let text2_record = create_record(
             &store,
-            "t-text",
+            "2a74ff88-ec34-5d69-89e6-11f88dc60a98",
             1,
             {
                 let mut fv = srs_core::types::record::FieldValues::new();
@@ -11218,7 +11218,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "rfc011-test-pkg".to_string(),
+            id: "84b28b0b-9f21-5006-8aed-c0c1576e9ac1".to_string(),
             namespace: "com.test".to_string(),
             name: "rfc011-test".to_string(),
             version: "1.0.0".to_string(),
@@ -11372,7 +11372,7 @@ mod tests {
                 root: std::path::PathBuf::from("/memory"),
             };
             let package = Package {
-                id: "ff-test-pkg".to_string(),
+                id: "a3dee31b-1afb-5a8d-8ec2-f27d2d27ec19".to_string(),
                 namespace: "com.test".to_string(),
                 name: "ff-test".to_string(),
                 version: "1.0.0".to_string(),
@@ -11391,9 +11391,9 @@ mod tests {
             };
             let store = crate::store::memory::MemoryStore::new(manifest, package);
             for (id, status) in [
-                ("r-draft", Some("draft")),
-                ("r-pub", Some("published")),
-                ("r-none", None),
+                ("b70c0222-2b22-5cdb-9ca0-c489eb9e096f", Some("draft")),
+                ("9e98d4e6-f3d3-5c05-a97f-822be1bbf934", Some("published")),
+                ("ac5ed12b-e0e8-5c73-bf00-3a4f17c8e244", None),
             ] {
                 let mut values = json!({});
                 if let Some(s) = status {
@@ -11430,7 +11430,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             rfc011_instance_ids_in_result(&narrowed),
-            vec!["r-pub".to_string()]
+            vec!["9e98d4e6-f3d3-5c05-a97f-822be1bbf934".to_string()]
         );
 
         let unknown = render(&store_with(json!([{"fieldId": "f-nope", "missing": true}]))).unwrap();
@@ -11461,8 +11461,8 @@ mod tests {
         let store = make_rfc011_store(
             dv,
             &[
-                ("r-active", Some("active")),
-                ("r-superseded", Some("superseded")),
+                ("6356994b-2980-53f3-8742-ed0bfc55cd83", Some("active")),
+                ("09f8d398-0293-597f-9eab-b64babb64de8", Some("superseded")),
             ],
         );
         let result = render_composition(RenderCompositionOptions {
@@ -11479,11 +11479,11 @@ mod tests {
         .unwrap();
         let ids = rfc011_instance_ids_in_result(&result);
         assert!(
-            ids.contains(&"r-active".to_string()),
+            ids.contains(&"6356994b-2980-53f3-8742-ed0bfc55cd83".to_string()),
             "active record should be present: {ids:?}"
         );
         assert!(
-            !ids.contains(&"r-superseded".to_string()),
+            !ids.contains(&"09f8d398-0293-597f-9eab-b64babb64de8".to_string()),
             "superseded record should be excluded: {ids:?}"
         );
         assert_eq!(ids.len(), 1);
@@ -11502,9 +11502,9 @@ mod tests {
         let store = make_rfc011_store(
             dv,
             &[
-                ("r-draft", Some("draft")),
-                ("r-active", Some("active")),
-                ("r-superseded", Some("superseded")),
+                ("b70c0222-2b22-5cdb-9ca0-c489eb9e096f", Some("draft")),
+                ("6356994b-2980-53f3-8742-ed0bfc55cd83", Some("active")),
+                ("09f8d398-0293-597f-9eab-b64babb64de8", Some("superseded")),
             ],
         );
         let result = render_composition(RenderCompositionOptions {
@@ -11522,7 +11522,7 @@ mod tests {
         let ids = rfc011_instance_ids_in_result(&result);
         assert_eq!(
             ids,
-            vec!["r-active"],
+            vec!["6356994b-2980-53f3-8742-ed0bfc55cd83"],
             "only active record should be included: {ids:?}"
         );
     }
@@ -11539,11 +11539,11 @@ mod tests {
         let store = make_rfc011_store(
             dv,
             &[
-                ("r-echo", None),
-                ("r-alpha", None),
-                ("r-delta", None),
-                ("r-charlie", None),
-                ("r-bravo", None),
+                ("ff3a0e76-8467-5bdf-ad60-3d9baccb0767", None),
+                ("bb887eaf-471b-5241-aa74-2627184d45d5", None),
+                ("4bc11849-ba74-5663-a8f2-389097052ff3", None),
+                ("113534f9-f963-5f7d-80d6-c7c357434f3e", None),
+                ("7de73c47-90a6-57ce-9a7c-43b02a4a7bb2", None),
             ],
         );
 
@@ -11580,7 +11580,7 @@ mod tests {
         // All created_at are absent here, so pure instance_id order applies.
         assert_eq!(
             ids1,
-            vec!["r-alpha", "r-bravo", "r-charlie", "r-delta", "r-echo"],
+            vec!["bb887eaf-471b-5241-aa74-2627184d45d5", "7de73c47-90a6-57ce-9a7c-43b02a4a7bb2", "113534f9-f963-5f7d-80d6-c7c357434f3e", "4bc11849-ba74-5663-a8f2-389097052ff3", "ff3a0e76-8467-5bdf-ad60-3d9baccb0767"],
             "records without precedes/created_at must order by instance_id"
         );
     }
@@ -11598,7 +11598,7 @@ mod tests {
         );
         let store = make_rfc011_store(
             dv,
-            &[("r-none", None), ("r-superseded", Some("superseded"))],
+            &[("ac5ed12b-e0e8-5c73-bf00-3a4f17c8e244", None), ("09f8d398-0293-597f-9eab-b64babb64de8", Some("superseded"))],
         );
         let result = render_composition(RenderCompositionOptions {
             store: &store,
@@ -11614,11 +11614,11 @@ mod tests {
         .unwrap();
         let ids = rfc011_instance_ids_in_result(&result);
         assert!(
-            ids.contains(&"r-none".to_string()),
+            ids.contains(&"ac5ed12b-e0e8-5c73-bf00-3a4f17c8e244".to_string()),
             "record with no lifecycleState must not be excluded: {ids:?}"
         );
         assert!(
-            !ids.contains(&"r-superseded".to_string()),
+            !ids.contains(&"09f8d398-0293-597f-9eab-b64babb64de8".to_string()),
             "superseded must be excluded: {ids:?}"
         );
     }
@@ -11634,7 +11634,7 @@ mod tests {
             None,
             None,
         );
-        let store = make_rfc011_store(dv, &[("r-none", None), ("r-active", Some("active"))]);
+        let store = make_rfc011_store(dv, &[("ac5ed12b-e0e8-5c73-bf00-3a4f17c8e244", None), ("6356994b-2980-53f3-8742-ed0bfc55cd83", Some("active"))]);
         let result = render_composition(RenderCompositionOptions {
             store: &store,
             view_id: "dv-no-state-excluded-by-include",
@@ -11649,11 +11649,11 @@ mod tests {
         .unwrap();
         let ids = rfc011_instance_ids_in_result(&result);
         assert!(
-            !ids.contains(&"r-none".to_string()),
+            !ids.contains(&"ac5ed12b-e0e8-5c73-bf00-3a4f17c8e244".to_string()),
             "record with no lifecycleState must be excluded by inclusion filter: {ids:?}"
         );
         assert!(
-            ids.contains(&"r-active".to_string()),
+            ids.contains(&"6356994b-2980-53f3-8742-ed0bfc55cd83".to_string()),
             "active record must be included: {ids:?}"
         );
     }
@@ -11792,7 +11792,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "rfc034-subtree-test-pkg".to_string(),
+            id: "03090b52-5536-57c5-aa1a-6f2d1f34f6d8".to_string(),
             namespace: "com.test".to_string(),
             name: "rfc034-subtree-test".to_string(),
             version: "1.0.0".to_string(),
@@ -11927,7 +11927,7 @@ mod tests {
         );
         let store = make_rfc011_store(
             dv,
-            &[("r-active", Some("active")), ("r-draft", Some("draft"))],
+            &[("6356994b-2980-53f3-8742-ed0bfc55cd83", Some("active")), ("b70c0222-2b22-5cdb-9ca0-c489eb9e096f", Some("draft"))],
         );
         let result = render_composition(RenderCompositionOptions {
             store: &store,
@@ -11944,7 +11944,7 @@ mod tests {
         let ids = rfc011_instance_ids_in_result(&result);
         assert_eq!(
             ids,
-            vec!["r-active"],
+            vec!["6356994b-2980-53f3-8742-ed0bfc55cd83"],
             "only active record should be included via backcompat filter: {ids:?}"
         );
     }
@@ -11965,9 +11965,9 @@ mod tests {
         );
 
         let records: &[(&str, Option<&str>)] = &[
-            ("rr-active", Some("active")),
-            ("rr-superseded", Some("superseded")),
-            ("rr-none", None),
+            ("2b77d4f6-1e81-5eaa-9a17-537eab092f47", Some("active")),
+            ("89e32cc2-7a11-541b-b930-b7fcd6402498", Some("superseded")),
+            ("002e5447-530c-5603-a172-c694402610c6", None),
         ];
 
         // ── MemoryStore result ──────────────────────────────────────────
@@ -12068,9 +12068,9 @@ mod tests {
             "MemoryStore and FileStore must return the same instance IDs for the same lifecycle filter"
         );
         // Both should have active + none, not superseded
-        assert!(mem_ids.contains(&"rr-active".to_string()));
-        assert!(mem_ids.contains(&"rr-none".to_string()));
-        assert!(!mem_ids.contains(&"rr-superseded".to_string()));
+        assert!(mem_ids.contains(&"2b77d4f6-1e81-5eaa-9a17-537eab092f47".to_string()));
+        assert!(mem_ids.contains(&"002e5447-530c-5603-a172-c694402610c6".to_string()));
+        assert!(!mem_ids.contains(&"89e32cc2-7a11-541b-b930-b7fcd6402498".to_string()));
     }
 
     #[test]
@@ -12095,7 +12095,7 @@ mod tests {
         );
         let store = make_rfc011_store(
             dv,
-            &[("r-active", Some("active")), ("r-draft", Some("draft"))],
+            &[("6356994b-2980-53f3-8742-ed0bfc55cd83", Some("active")), ("b70c0222-2b22-5cdb-9ca0-c489eb9e096f", Some("draft"))],
         );
         let result = render_composition(RenderCompositionOptions {
             store: &store,
@@ -12554,7 +12554,7 @@ mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "t-identity".to_string(),
+            id: "db0f3b1f-53ce-53e6-9ee1-8167dfca78ba".to_string(),
             namespace: "com.test".to_string(),
             name: "identity-type".to_string(),
             version: 1,
@@ -12600,7 +12600,7 @@ mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "t-plain".to_string(),
+            id: "e4922100-b277-5646-b5a3-56eaf8d5e765".to_string(),
             namespace: "com.test".to_string(),
             name: "plain-type".to_string(),
             version: 1,
@@ -12719,7 +12719,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "pkg-identity".to_string(),
+            id: "5f695121-3f28-50c1-ab60-eeb47226a38e".to_string(),
             namespace: "com.test".to_string(),
             name: "identity-package".to_string(),
             version: "1.0.0".to_string(),
@@ -12751,14 +12751,14 @@ mod tests {
             fv.insert("closed", serde_json::json!("Closed Value"));
             fv
         };
-        create_record(&store, "t-identity", 1, fv_identity, None, None).unwrap();
+        create_record(&store, "db0f3b1f-53ce-53e6-9ee1-8167dfca78ba", 1, fv_identity, None, None).unwrap();
 
         let fv_plain = {
             let mut fv = srs_core::types::record::FieldValues::new();
             fv.insert("heading", serde_json::json!("Plain Record"));
             fv
         };
-        create_record(&store, "t-plain", 1, fv_plain, None, None).unwrap();
+        create_record(&store, "e4922100-b277-5646-b5a3-56eaf8d5e765", 1, fv_plain, None, None).unwrap();
 
         (
             store,
@@ -12949,7 +12949,7 @@ mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "t-h".to_string(),
+            id: "47f66070-3ddc-5bfe-8335-a42ccd0b0572".to_string(),
             namespace: "com.test".to_string(),
             name: "h".to_string(),
             version: 1,
@@ -12977,7 +12977,7 @@ mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "t-h-identity".to_string(),
+            id: "be03054b-d31a-5229-a146-f2f49a040538".to_string(),
             namespace: "com.test".to_string(),
             name: "h-identity".to_string(),
             version: 1,
@@ -13045,7 +13045,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "pkg-n38".to_string(),
+            id: "13c100c8-d725-59e5-b233-9ba824734cbb".to_string(),
             namespace: "com.test".to_string(),
             name: "n38-package".to_string(),
             version: "1.0.0".to_string(),
@@ -13066,7 +13066,7 @@ mod tests {
 
         for (type_id, type_namespace, type_name, instance_id, heading, tags) in [
             (
-                "t-h",
+                "47f66070-3ddc-5bfe-8335-a42ccd0b0572",
                 "com.test",
                 "h",
                 "00000000-0000-4000-8000-0000000000a1",
@@ -13074,7 +13074,7 @@ mod tests {
                 &["n38-a1", "n38-pair"][..],
             ),
             (
-                "t-h",
+                "47f66070-3ddc-5bfe-8335-a42ccd0b0572",
                 "com.test",
                 "h",
                 "00000000-0000-4000-8000-0000000000a2",
@@ -13082,7 +13082,7 @@ mod tests {
                 &["n38-pair"][..],
             ),
             (
-                "t-h-identity",
+                "be03054b-d31a-5229-a146-f2f49a040538",
                 "com.test",
                 "h-identity",
                 "00000000-0000-4000-8000-0000000000a3",
@@ -13362,7 +13362,7 @@ mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "t-carries".to_string(),
+            id: "bee017f6-2b3b-58c8-98dd-196fadc8c981".to_string(),
             namespace: "com.test".to_string(),
             name: "carries-type".to_string(),
             version: 1,
@@ -13399,7 +13399,7 @@ mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "t-lacks".to_string(),
+            id: "ee34c9d8-78f5-5112-aee6-bf7c3d6062fb".to_string(),
             namespace: "com.test".to_string(),
             name: "lacks-type".to_string(),
             version: 1,
@@ -13551,7 +13551,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "pkg-carriage".to_string(),
+            id: "d86835e7-f8f8-5e01-ab89-7ad6608c6673".to_string(),
             namespace: "com.test".to_string(),
             name: "carriage-package".to_string(),
             version: "1.0.0".to_string(),
@@ -13577,7 +13577,7 @@ mod tests {
             fv.insert("alt_id", serde_json::json!("Alt Identity Value"));
             fv
         };
-        create_record(&store, "t-carries", 1, fv_present, None, None).unwrap();
+        create_record(&store, "bee017f6-2b3b-58c8-98dd-196fadc8c981", 1, fv_present, None, None).unwrap();
 
         // r-empty: carries f-head (effective_fields has it) but leaves it empty — must
         // omit the heading, and must NOT fall through to f-alt-id's identityFieldId.
@@ -13586,7 +13586,7 @@ mod tests {
             fv.insert("alt_id", serde_json::json!("Alt Identity Value"));
             fv
         };
-        create_record(&store, "t-carries", 1, fv_empty, None, None).unwrap();
+        create_record(&store, "bee017f6-2b3b-58c8-98dd-196fadc8c981", 1, fv_empty, None, None).unwrap();
 
         // r-fallback: does not carry f-head at all → falls back to its own identityFieldId.
         let fv_fallback = {
@@ -13594,7 +13594,7 @@ mod tests {
             fv.insert("own_id", serde_json::json!("Own Identity Value"));
             fv
         };
-        create_record(&store, "t-lacks", 1, fv_fallback, None, None).unwrap();
+        create_record(&store, "ee34c9d8-78f5-5112-aee6-bf7c3d6062fb", 1, fv_fallback, None, None).unwrap();
 
         (
             store,
@@ -13980,7 +13980,7 @@ mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "t-item".to_string(),
+            id: "201d7db3-9446-53d2-8dc2-d43635c49710".to_string(),
             namespace: "com.test".to_string(),
             name: "item".to_string(),
             version: 1,
@@ -14091,7 +14091,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "pkg-degrade".to_string(),
+            id: "db89fa6f-99cc-55b6-b419-fa25e5c342f8".to_string(),
             namespace: "com.test".to_string(),
             name: "degrade-package".to_string(),
             version: "1.0.0".to_string(),
@@ -14137,7 +14137,7 @@ mod tests {
             fv.insert("heading", serde_json::json!("Alpha Record"));
             fv
         };
-        let record = create_record(&store, "t-item", 1, fv, None, None).unwrap();
+        let record = create_record(&store, "201d7db3-9446-53d2-8dc2-d43635c49710", 1, fv, None, None).unwrap();
         container_service::add_member(&store, GOOD_CONTAINER_ID, &record.instance_id, None, None)
             .unwrap();
 
@@ -14294,7 +14294,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "pkg-notes".to_string(),
+            id: "46539e94-3b14-5a52-9067-4144088ebe99".to_string(),
             namespace: "com.test".to_string(),
             name: "notes-package".to_string(),
             version: "1.0.0".to_string(),
@@ -14368,7 +14368,7 @@ mod tests {
             fv.insert("heading", serde_json::json!("Typed Member"));
             fv
         };
-        let record = create_record(&store, "t-item", 1, fv, None, None).unwrap();
+        let record = create_record(&store, "201d7db3-9446-53d2-8dc2-d43635c49710", 1, fv, None, None).unwrap();
         container_service::add_member(&store, GOOD_CONTAINER_ID, &record.instance_id, None, None)
             .unwrap();
 
@@ -14581,7 +14581,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = crate::package::Package {
-            id: "test-rp-pkg".to_string(),
+            id: "ec581c53-ea4c-5a44-907d-32f5dc998b33".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),
@@ -14738,20 +14738,20 @@ mod tests {
                 test_rel(
                     "eeeeeeee-0000-4000-8000-0000000000a1",
                     "links-to",
-                    "rec-src",
-                    "rec-a",
+                    "546eee69-ce48-59b6-935d-fd48fc2be699",
+                    "d507ada8-0237-5a9c-9e28-9658162c7dbc",
                 ),
                 test_rel(
                     "eeeeeeee-0000-4000-8000-0000000000a2",
                     "links-to",
-                    "rec-src",
-                    "rec-b",
+                    "546eee69-ce48-59b6-935d-fd48fc2be699",
+                    "76bc2bcd-fc61-5b78-ab99-969c731466f5",
                 ),
             ],
         );
-        add_rp_record(&store, "rec-src", None);
-        add_rp_record(&store, "rec-a", None);
-        add_rp_record(&store, "rec-b", None);
+        add_rp_record(&store, "546eee69-ce48-59b6-935d-fd48fc2be699", None);
+        add_rp_record(&store, "d507ada8-0237-5a9c-9e28-9658162c7dbc", None);
+        add_rp_record(&store, "76bc2bcd-fc61-5b78-ab99-969c731466f5", None);
 
         let section = rp_section_for(vec![RelationPresentationEntry {
             relation_type: "links-to".to_string(),
@@ -14759,20 +14759,20 @@ mod tests {
             forward_label: None,
             inverse_label: None,
         }]);
-        let record = src_rec("rec-src");
+        let record = src_rec("546eee69-ce48-59b6-935d-fd48fc2be699");
         let package = store.load_package().unwrap();
         let relations = vec![
             test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000a1",
                 "links-to",
-                "rec-src",
-                "rec-a",
+                "546eee69-ce48-59b6-935d-fd48fc2be699",
+                "d507ada8-0237-5a9c-9e28-9658162c7dbc",
             ),
             test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000a2",
                 "links-to",
-                "rec-src",
-                "rec-b",
+                "546eee69-ce48-59b6-935d-fd48fc2be699",
+                "76bc2bcd-fc61-5b78-ab99-969c731466f5",
             ),
         ];
         let mut diag = Diagnostics::new();
@@ -14780,8 +14780,8 @@ mod tests {
             &store, &section, &record, &relations, &package, "markdown", &mut diag,
         )
         .unwrap();
-        assert!(out.contains("rec-a"), "forward target rec-a not in: {out}");
-        assert!(out.contains("rec-b"), "forward target rec-b not in: {out}");
+        assert!(out.contains("d507ada8-0237-5a9c-9e28-9658162c7dbc"), "forward target rec-a not in: {out}");
+        assert!(out.contains("76bc2bcd-fc61-5b78-ab99-969c731466f5"), "forward target rec-b not in: {out}");
         assert!(diag.is_empty(), "unexpected diagnostics: {diag:?}");
     }
 
@@ -14793,11 +14793,11 @@ mod tests {
                 "eeeeeeee-0000-4000-8000-0000000000a1",
                 "links-to",
                 "00000000-0000-4000-8000-0000000000a2",
-                "rec-src",
+                "546eee69-ce48-59b6-935d-fd48fc2be699",
             )],
         );
         add_rp_record(&store, "00000000-0000-4000-8000-0000000000a2", None);
-        add_rp_record(&store, "rec-src", None);
+        add_rp_record(&store, "546eee69-ce48-59b6-935d-fd48fc2be699", None);
 
         let section = rp_section_for(vec![RelationPresentationEntry {
             relation_type: "links-to".to_string(),
@@ -14805,13 +14805,13 @@ mod tests {
             forward_label: None,
             inverse_label: None,
         }]);
-        let record = src_rec("rec-src");
+        let record = src_rec("546eee69-ce48-59b6-935d-fd48fc2be699");
         let package = store.load_package().unwrap();
         let relations = vec![test_rel(
             "eeeeeeee-0000-4000-8000-0000000000a1",
             "links-to",
             "00000000-0000-4000-8000-0000000000a2",
-            "rec-src",
+            "546eee69-ce48-59b6-935d-fd48fc2be699",
         )];
         let mut diag = Diagnostics::new();
         let out = render_relations_block(
@@ -14841,20 +14841,20 @@ mod tests {
                 test_rel(
                     "eeeeeeee-0000-4000-8000-0000000000a1",
                     "links-to",
-                    "rec-src",
-                    "rec-fwd",
+                    "546eee69-ce48-59b6-935d-fd48fc2be699",
+                    "d4e20924-6843-542a-9a33-d1cec913da5f",
                 ),
                 test_rel(
                     "eeeeeeee-0000-4000-8000-0000000000a2",
                     "links-to",
-                    "rec-inv",
-                    "rec-src",
+                    "1bb32279-01e5-5705-a2b0-36f3ee21aa12",
+                    "546eee69-ce48-59b6-935d-fd48fc2be699",
                 ),
             ],
         );
-        add_rp_record(&store, "rec-src", None);
-        add_rp_record(&store, "rec-fwd", None);
-        add_rp_record(&store, "rec-inv", None);
+        add_rp_record(&store, "546eee69-ce48-59b6-935d-fd48fc2be699", None);
+        add_rp_record(&store, "d4e20924-6843-542a-9a33-d1cec913da5f", None);
+        add_rp_record(&store, "1bb32279-01e5-5705-a2b0-36f3ee21aa12", None);
 
         let section = rp_section_for(vec![RelationPresentationEntry {
             relation_type: "links-to".to_string(),
@@ -14862,20 +14862,20 @@ mod tests {
             forward_label: None,
             inverse_label: None,
         }]);
-        let record = src_rec("rec-src");
+        let record = src_rec("546eee69-ce48-59b6-935d-fd48fc2be699");
         let package = store.load_package().unwrap();
         let relations = vec![
             test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000a1",
                 "links-to",
-                "rec-src",
-                "rec-fwd",
+                "546eee69-ce48-59b6-935d-fd48fc2be699",
+                "d4e20924-6843-542a-9a33-d1cec913da5f",
             ),
             test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000a2",
                 "links-to",
-                "rec-inv",
-                "rec-src",
+                "1bb32279-01e5-5705-a2b0-36f3ee21aa12",
+                "546eee69-ce48-59b6-935d-fd48fc2be699",
             ),
         ];
         let mut diag = Diagnostics::new();
@@ -14912,12 +14912,12 @@ mod tests {
             &[test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000a1",
                 "links-to",
-                "rec-src",
-                "rec-a",
+                "546eee69-ce48-59b6-935d-fd48fc2be699",
+                "d507ada8-0237-5a9c-9e28-9658162c7dbc",
             )],
         );
-        add_rp_record(&store, "rec-a", None);
-        add_rp_record(&store, "rec-src", None);
+        add_rp_record(&store, "d507ada8-0237-5a9c-9e28-9658162c7dbc", None);
+        add_rp_record(&store, "546eee69-ce48-59b6-935d-fd48fc2be699", None);
 
         let section = rp_section_for(vec![RelationPresentationEntry {
             relation_type: "links-to".to_string(),
@@ -14925,13 +14925,13 @@ mod tests {
             forward_label: Some("Custom Forward Label".to_string()),
             inverse_label: None,
         }]);
-        let record = src_rec("rec-src");
+        let record = src_rec("546eee69-ce48-59b6-935d-fd48fc2be699");
         let package = store.load_package().unwrap();
         let relations = vec![test_rel(
             "eeeeeeee-0000-4000-8000-0000000000a1",
             "links-to",
-            "rec-src",
-            "rec-a",
+            "546eee69-ce48-59b6-935d-fd48fc2be699",
+            "d507ada8-0237-5a9c-9e28-9658162c7dbc",
         )];
         let mut diag = Diagnostics::new();
         let out = render_relations_block(
@@ -14955,12 +14955,12 @@ mod tests {
             &[test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000a1",
                 "links-to",
-                "rec-src",
-                "rec-a",
+                "546eee69-ce48-59b6-935d-fd48fc2be699",
+                "d507ada8-0237-5a9c-9e28-9658162c7dbc",
             )],
         );
-        add_rp_record(&store, "rec-a", None);
-        add_rp_record(&store, "rec-src", None);
+        add_rp_record(&store, "d507ada8-0237-5a9c-9e28-9658162c7dbc", None);
+        add_rp_record(&store, "546eee69-ce48-59b6-935d-fd48fc2be699", None);
 
         let section = rp_section_for(vec![RelationPresentationEntry {
             relation_type: "links-to".to_string(),
@@ -14968,13 +14968,13 @@ mod tests {
             forward_label: None,
             inverse_label: None,
         }]);
-        let record = src_rec("rec-src");
+        let record = src_rec("546eee69-ce48-59b6-935d-fd48fc2be699");
         let package = store.load_package().unwrap();
         let relations = vec![test_rel(
             "eeeeeeee-0000-4000-8000-0000000000a1",
             "links-to",
-            "rec-src",
-            "rec-a",
+            "546eee69-ce48-59b6-935d-fd48fc2be699",
+            "d507ada8-0237-5a9c-9e28-9658162c7dbc",
         )];
         let mut diag = Diagnostics::new();
         let out = render_relations_block(
@@ -14994,12 +14994,12 @@ mod tests {
             &[test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000a1",
                 "depends-on",
-                "rec-src",
-                "rec-a",
+                "546eee69-ce48-59b6-935d-fd48fc2be699",
+                "d507ada8-0237-5a9c-9e28-9658162c7dbc",
             )],
         );
-        add_rp_record(&store, "rec-a", None);
-        add_rp_record(&store, "rec-src", None);
+        add_rp_record(&store, "d507ada8-0237-5a9c-9e28-9658162c7dbc", None);
+        add_rp_record(&store, "546eee69-ce48-59b6-935d-fd48fc2be699", None);
 
         let section = rp_section_for(vec![RelationPresentationEntry {
             relation_type: "depends-on".to_string(),
@@ -15007,13 +15007,13 @@ mod tests {
             forward_label: None,
             inverse_label: None,
         }]);
-        let record = src_rec("rec-src");
+        let record = src_rec("546eee69-ce48-59b6-935d-fd48fc2be699");
         let package = store.load_package().unwrap();
         let relations = vec![test_rel(
             "eeeeeeee-0000-4000-8000-0000000000a1",
             "depends-on",
-            "rec-src",
-            "rec-a",
+            "546eee69-ce48-59b6-935d-fd48fc2be699",
+            "d507ada8-0237-5a9c-9e28-9658162c7dbc",
         )];
         let mut diag = Diagnostics::new();
         let out = render_relations_block(
@@ -15036,7 +15036,7 @@ mod tests {
             forward_label: None,
             inverse_label: None,
         }]);
-        let record = src_rec("rec-src");
+        let record = src_rec("546eee69-ce48-59b6-935d-fd48fc2be699");
         let package = store.load_package().unwrap();
         let mut diag = Diagnostics::new();
         let out = render_relations_block(
@@ -15061,19 +15061,19 @@ mod tests {
                 test_rel(
                     "eeeeeeee-0000-4000-8000-0000000000a1",
                     "links-to",
-                    "rec-src",
-                    "rec-a",
+                    "546eee69-ce48-59b6-935d-fd48fc2be699",
+                    "d507ada8-0237-5a9c-9e28-9658162c7dbc",
                 ),
                 test_rel(
                     "eeeeeeee-0000-4000-8000-0000000000a2",
                     "links-to",
-                    "rec-src",
-                    "rec-a",
+                    "546eee69-ce48-59b6-935d-fd48fc2be699",
+                    "d507ada8-0237-5a9c-9e28-9658162c7dbc",
                 ),
             ],
         );
-        add_rp_record(&store, "rec-a", None);
-        add_rp_record(&store, "rec-src", None);
+        add_rp_record(&store, "d507ada8-0237-5a9c-9e28-9658162c7dbc", None);
+        add_rp_record(&store, "546eee69-ce48-59b6-935d-fd48fc2be699", None);
 
         let section = rp_section_for(vec![RelationPresentationEntry {
             relation_type: "links-to".to_string(),
@@ -15081,20 +15081,20 @@ mod tests {
             forward_label: None,
             inverse_label: None,
         }]);
-        let record = src_rec("rec-src");
+        let record = src_rec("546eee69-ce48-59b6-935d-fd48fc2be699");
         let package = store.load_package().unwrap();
         let relations = vec![
             test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000a1",
                 "links-to",
-                "rec-src",
-                "rec-a",
+                "546eee69-ce48-59b6-935d-fd48fc2be699",
+                "d507ada8-0237-5a9c-9e28-9658162c7dbc",
             ),
             test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000a2",
                 "links-to",
-                "rec-src",
-                "rec-a",
+                "546eee69-ce48-59b6-935d-fd48fc2be699",
+                "d507ada8-0237-5a9c-9e28-9658162c7dbc",
             ),
         ];
         let mut diag = Diagnostics::new();
@@ -15102,7 +15102,7 @@ mod tests {
             &store, &section, &record, &relations, &package, "markdown", &mut diag,
         )
         .unwrap();
-        let count = out.matches("rec-a").count();
+        let count = out.matches("d507ada8-0237-5a9c-9e28-9658162c7dbc").count();
         assert_eq!(
             count, 1,
             "rec-a should appear exactly once (deduped); got: {out}"
@@ -15171,7 +15171,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = crate::package::Package {
-            id: "test-rp-pkg".to_string(),
+            id: "ec581c53-ea4c-5a44-907d-32f5dc998b33".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),
@@ -15189,16 +15189,16 @@ mod tests {
             lifecycles: vec![],
         };
         let store = crate::store::memory::MemoryStore::new(manifest, package);
-        add_rp_record(&store, "rec-src", None);
+        add_rp_record(&store, "546eee69-ce48-59b6-935d-fd48fc2be699", None);
         let relations_coll = serde_json::json!({
-            "relations": [serde_json::to_value(test_rel("eeeeeeee-0000-4000-8000-0000000000a1", "links-to", "rec-src", "rec-named")).unwrap()]
+            "relations": [serde_json::to_value(test_rel("eeeeeeee-0000-4000-8000-0000000000a1", "links-to", "546eee69-ce48-59b6-935d-fd48fc2be699", "089bd988-333a-5627-9abc-a8484cfece43")).unwrap()]
         });
         crate::store::write_relations_standalone_for_test(&store, &relations_coll);
 
         let target = Record {
             created_by: None,
             field_meta: None,
-            instance_id: "rec-named".to_string(),
+            instance_id: "089bd988-333a-5627-9abc-a8484cfece43".to_string(),
             type_id: "t-named".to_string(),
             type_version: 1,
             type_namespace: "com.test".to_string(),
@@ -15227,13 +15227,13 @@ mod tests {
             forward_label: None,
             inverse_label: None,
         }]);
-        let record = src_rec("rec-src");
+        let record = src_rec("546eee69-ce48-59b6-935d-fd48fc2be699");
         let package2 = store.load_package().unwrap();
         let relations = vec![test_rel(
             "eeeeeeee-0000-4000-8000-0000000000a1",
             "links-to",
-            "rec-src",
-            "rec-named",
+            "546eee69-ce48-59b6-935d-fd48fc2be699",
+            "089bd988-333a-5627-9abc-a8484cfece43",
         )];
         let mut diag = Diagnostics::new();
         let out = render_relations_block(
@@ -15245,7 +15245,7 @@ mod tests {
             "identityFieldId value must be used as display label; got: {out}"
         );
         assert!(
-            !out.contains("rec-named"),
+            !out.contains("089bd988-333a-5627-9abc-a8484cfece43"),
             "instanceId fallback must not appear when identity field is set; got: {out}"
         );
     }
@@ -15259,16 +15259,16 @@ mod tests {
             &[test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000a1",
                 "links-to",
-                "rec-src",
-                "rec-titled",
+                "546eee69-ce48-59b6-935d-fd48fc2be699",
+                "8fed37f8-7f21-5187-88a9-357c9b805df8",
             )],
         );
-        add_rp_record(&store, "rec-src", None);
+        add_rp_record(&store, "546eee69-ce48-59b6-935d-fd48fc2be699", None);
 
         let target = Record {
             created_by: None,
             field_meta: None,
-            instance_id: "rec-titled".to_string(),
+            instance_id: "8fed37f8-7f21-5187-88a9-357c9b805df8".to_string(),
             type_id: "t-test".to_string(),
             type_version: 1,
             type_namespace: "com.test".to_string(),
@@ -15299,13 +15299,13 @@ mod tests {
         }]);
         section.title_field_id = Some("f-title".to_string());
 
-        let record = src_rec("rec-src");
+        let record = src_rec("546eee69-ce48-59b6-935d-fd48fc2be699");
         let package = store.load_package().unwrap();
         let relations = vec![test_rel(
             "eeeeeeee-0000-4000-8000-0000000000a1",
             "links-to",
-            "rec-src",
-            "rec-titled",
+            "546eee69-ce48-59b6-935d-fd48fc2be699",
+            "8fed37f8-7f21-5187-88a9-357c9b805df8",
         )];
         let mut diag = Diagnostics::new();
         let out = render_relations_block(
@@ -15325,12 +15325,12 @@ mod tests {
             &[test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000a1",
                 "links-to",
-                "rec-src",
-                "rec-no-label",
+                "546eee69-ce48-59b6-935d-fd48fc2be699",
+                "90749935-3099-5edd-9510-d9f7cb6bd824",
             )],
         );
-        add_rp_record(&store, "rec-no-label", None);
-        add_rp_record(&store, "rec-src", None);
+        add_rp_record(&store, "90749935-3099-5edd-9510-d9f7cb6bd824", None);
+        add_rp_record(&store, "546eee69-ce48-59b6-935d-fd48fc2be699", None);
 
         let section = rp_section_for(vec![RelationPresentationEntry {
             relation_type: "links-to".to_string(),
@@ -15338,13 +15338,13 @@ mod tests {
             forward_label: None,
             inverse_label: None,
         }]);
-        let record = src_rec("rec-src");
+        let record = src_rec("546eee69-ce48-59b6-935d-fd48fc2be699");
         let package = store.load_package().unwrap();
         let relations = vec![test_rel(
             "eeeeeeee-0000-4000-8000-0000000000a1",
             "links-to",
-            "rec-src",
-            "rec-no-label",
+            "546eee69-ce48-59b6-935d-fd48fc2be699",
+            "90749935-3099-5edd-9510-d9f7cb6bd824",
         )];
         let mut diag = Diagnostics::new();
         let out = render_relations_block(
@@ -15352,7 +15352,7 @@ mod tests {
         )
         .unwrap();
         assert!(
-            out.contains("rec-no-label"),
+            out.contains("90749935-3099-5edd-9510-d9f7cb6bd824"),
             "instanceId must be the last-resort display label; got: {out}"
         );
     }
@@ -15364,11 +15364,11 @@ mod tests {
             &[test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000a1",
                 "old-type",
-                "rec-src",
-                "rec-a",
+                "546eee69-ce48-59b6-935d-fd48fc2be699",
+                "d507ada8-0237-5a9c-9e28-9658162c7dbc",
             )],
         );
-        add_rp_record(&store, "rec-a", None);
+        add_rp_record(&store, "d507ada8-0237-5a9c-9e28-9658162c7dbc", None);
 
         let section = rp_section_for(vec![RelationPresentationEntry {
             relation_type: "old-type".to_string(),
@@ -15376,13 +15376,13 @@ mod tests {
             forward_label: None,
             inverse_label: None,
         }]);
-        let record = src_rec("rec-src");
+        let record = src_rec("546eee69-ce48-59b6-935d-fd48fc2be699");
         let package = store.load_package().unwrap();
         let relations = vec![test_rel(
             "eeeeeeee-0000-4000-8000-0000000000a1",
             "old-type",
-            "rec-src",
-            "rec-a",
+            "546eee69-ce48-59b6-935d-fd48fc2be699",
+            "d507ada8-0237-5a9c-9e28-9658162c7dbc",
         )];
         let mut diag = Diagnostics::new();
         let out = render_relations_block(
@@ -15468,7 +15468,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = crate::package::Package {
-            id: "test-rp-pkg".to_string(),
+            id: "ec581c53-ea4c-5a44-907d-32f5dc998b33".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),
@@ -15507,7 +15507,7 @@ mod tests {
     fn project_record_json_relations_populated() {
         let store = make_rp_doc_store(
             vec![test_rtd("links-to", "Links To", None, false)],
-            "rec-src",
+            "546eee69-ce48-59b6-935d-fd48fc2be699",
             vec![RelationPresentationEntry {
                 relation_type: "links-to".to_string(),
                 directions: None,
@@ -15517,11 +15517,11 @@ mod tests {
             &[test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000a1",
                 "links-to",
-                "rec-src",
-                "rec-tgt",
+                "546eee69-ce48-59b6-935d-fd48fc2be699",
+                "14ef18c9-dbc6-56ec-a554-ededef039bb3",
             )],
         );
-        add_rp_record(&store, "rec-tgt", None);
+        add_rp_record(&store, "14ef18c9-dbc6-56ec-a554-ededef039bb3", None);
 
         let result = render_composition(RenderCompositionOptions {
             store: &store,
@@ -15544,7 +15544,7 @@ mod tests {
         assert_eq!(relations.len(), 1, "expected 1 relation row");
         assert_eq!(relations[0].label, "Links To");
         assert_eq!(relations[0].targets.len(), 1);
-        assert_eq!(relations[0].targets[0].instance_id, "rec-tgt");
+        assert_eq!(relations[0].targets[0].instance_id, "14ef18c9-dbc6-56ec-a554-ededef039bb3");
         // srs-rust#817: relationType and direction must serialise onto the
         // row — the canonical document-view-output.json requires both.
         assert_eq!(
@@ -15563,7 +15563,7 @@ mod tests {
     fn project_record_json_relation_row_inverse_direction() {
         let store = make_rp_doc_store(
             vec![test_rtd("links-to", "Links To", Some("linked-from"), false)],
-            "rec-tgt",
+            "14ef18c9-dbc6-56ec-a554-ededef039bb3",
             vec![RelationPresentationEntry {
                 relation_type: "links-to".to_string(),
                 directions: Some(PresentationDirection::Inverse),
@@ -15573,11 +15573,11 @@ mod tests {
             &[test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000a1",
                 "links-to",
-                "rec-src",
-                "rec-tgt",
+                "546eee69-ce48-59b6-935d-fd48fc2be699",
+                "14ef18c9-dbc6-56ec-a554-ededef039bb3",
             )],
         );
-        add_rp_record(&store, "rec-src", None);
+        add_rp_record(&store, "546eee69-ce48-59b6-935d-fd48fc2be699", None);
 
         let result = render_composition(RenderCompositionOptions {
             store: &store,
@@ -15611,7 +15611,7 @@ mod tests {
     fn json_projection_both_entry_emits_forward_and_inverse_rows() {
         let store = make_rp_doc_store(
             vec![test_rtd("links-to", "Links To", Some("linked-from"), false)],
-            "rec-src",
+            "546eee69-ce48-59b6-935d-fd48fc2be699",
             vec![RelationPresentationEntry {
                 relation_type: "links-to".to_string(),
                 directions: Some(PresentationDirection::Both),
@@ -15622,19 +15622,19 @@ mod tests {
                 test_rel(
                     "eeeeeeee-0000-4000-8000-0000000000a1",
                     "links-to",
-                    "rec-src",
-                    "rec-fwd",
+                    "546eee69-ce48-59b6-935d-fd48fc2be699",
+                    "d4e20924-6843-542a-9a33-d1cec913da5f",
                 ),
                 test_rel(
                     "eeeeeeee-0000-4000-8000-0000000000a2",
                     "links-to",
-                    "rec-inv",
-                    "rec-src",
+                    "1bb32279-01e5-5705-a2b0-36f3ee21aa12",
+                    "546eee69-ce48-59b6-935d-fd48fc2be699",
                 ),
             ],
         );
-        add_rp_record(&store, "rec-fwd", None);
-        add_rp_record(&store, "rec-inv", None);
+        add_rp_record(&store, "d4e20924-6843-542a-9a33-d1cec913da5f", None);
+        add_rp_record(&store, "1bb32279-01e5-5705-a2b0-36f3ee21aa12", None);
 
         let result = render_composition(RenderCompositionOptions {
             store: &store,
@@ -15661,13 +15661,13 @@ mod tests {
             "forward row must come first (Change C rule 4)"
         );
         assert_eq!(relations[0].label, "Links To");
-        assert_eq!(relations[0].targets[0].instance_id, "rec-fwd");
+        assert_eq!(relations[0].targets[0].instance_id, "d4e20924-6843-542a-9a33-d1cec913da5f");
         assert!(
             matches!(relations[1].direction, ProjectedRelationDirection::Inverse),
             "inverse row must come second (Change C rule 4)"
         );
         assert_eq!(relations[1].label, "Linked from");
-        assert_eq!(relations[1].targets[0].instance_id, "rec-inv");
+        assert_eq!(relations[1].targets[0].instance_id, "1bb32279-01e5-5705-a2b0-36f3ee21aa12");
     }
 
     /// srs-rust#1013 — the shared-`seen` bug: a genuine mutual pair (A links
@@ -15678,7 +15678,7 @@ mod tests {
     fn both_entry_preserves_mutual_pair_of_same_type() {
         let store = make_rp_doc_store(
             vec![test_rtd("links-to", "Links To", Some("linked-from"), false)],
-            "rec-a",
+            "d507ada8-0237-5a9c-9e28-9658162c7dbc",
             vec![RelationPresentationEntry {
                 relation_type: "links-to".to_string(),
                 directions: Some(PresentationDirection::Both),
@@ -15689,18 +15689,18 @@ mod tests {
                 test_rel(
                     "eeeeeeee-0000-4000-8000-0000000000a1",
                     "links-to",
-                    "rec-a",
-                    "rec-b",
+                    "d507ada8-0237-5a9c-9e28-9658162c7dbc",
+                    "76bc2bcd-fc61-5b78-ab99-969c731466f5",
                 ),
                 test_rel(
                     "eeeeeeee-0000-4000-8000-0000000000a2",
                     "links-to",
-                    "rec-b",
-                    "rec-a",
+                    "76bc2bcd-fc61-5b78-ab99-969c731466f5",
+                    "d507ada8-0237-5a9c-9e28-9658162c7dbc",
                 ),
             ],
         );
-        add_rp_record(&store, "rec-b", None);
+        add_rp_record(&store, "76bc2bcd-fc61-5b78-ab99-969c731466f5", None);
 
         let result = render_composition(RenderCompositionOptions {
             store: &store,
@@ -15727,7 +15727,7 @@ mod tests {
             ProjectedRelationDirection::Forward
         ));
         assert_eq!(
-            relations[0].targets[0].instance_id, "rec-b",
+            relations[0].targets[0].instance_id, "76bc2bcd-fc61-5b78-ab99-969c731466f5",
             "A's forward row must list B"
         );
         assert!(matches!(
@@ -15735,7 +15735,7 @@ mod tests {
             ProjectedRelationDirection::Inverse
         ));
         assert_eq!(
-            relations[1].targets[0].instance_id, "rec-b",
+            relations[1].targets[0].instance_id, "76bc2bcd-fc61-5b78-ab99-969c731466f5",
             "A's inverse row must also list B — a seen-set shared across \
              directions must not swallow this side of the mutual pair"
         );
@@ -15746,7 +15746,7 @@ mod tests {
     /// omitted it entirely.
     #[test]
     fn project_record_json_carries_type_version() {
-        let store = make_rp_doc_store(vec![], "rec-src", vec![], &[]);
+        let store = make_rp_doc_store(vec![], "546eee69-ce48-59b6-935d-fd48fc2be699", vec![], &[]);
 
         let result = render_composition(RenderCompositionOptions {
             store: &store,
@@ -15772,16 +15772,16 @@ mod tests {
     fn project_record_json_no_relations_when_absent() {
         let store = make_rp_doc_store(
             vec![test_rtd("links-to", "Links To", None, false)],
-            "rec-src",
+            "546eee69-ce48-59b6-935d-fd48fc2be699",
             vec![],
             &[test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000a1",
                 "links-to",
-                "rec-src",
-                "rec-tgt",
+                "546eee69-ce48-59b6-935d-fd48fc2be699",
+                "14ef18c9-dbc6-56ec-a554-ededef039bb3",
             )],
         );
-        add_rp_record(&store, "rec-tgt", None);
+        add_rp_record(&store, "14ef18c9-dbc6-56ec-a554-ededef039bb3", None);
 
         let result = render_composition(RenderCompositionOptions {
             store: &store,
@@ -15811,8 +15811,8 @@ mod tests {
 
         let dv_id = "dv-rp-roundtrip";
         let rtype = "links-to";
-        let src_id = "rec-rr-src";
-        let tgt_id = "rec-rr-tgt";
+        let src_id = "2757bd1d-c005-58a4-ab83-576bee82a6c8";
+        let tgt_id = "d577d350-86f4-5c8e-90b7-7a5d7ee9de82";
 
         let rp_entry = RelationPresentationEntry {
             relation_type: rtype.to_string(),
@@ -15882,7 +15882,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = crate::package::Package {
-            id: "test-rp-pkg".to_string(),
+            id: "ec581c53-ea4c-5a44-907d-32f5dc998b33".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),
@@ -16048,7 +16048,7 @@ mod tests {
             forward_label: None,
             inverse_label: None,
         }]);
-        let record = src_rec("rec-src");
+        let record = src_rec("546eee69-ce48-59b6-935d-fd48fc2be699");
         let package = store.load_package().unwrap();
         let relations = vec![];
         let mut diag = Diagnostics::new();
@@ -16870,7 +16870,7 @@ mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "t-row".to_string(),
+            id: "1db7fe63-d020-5139-bffd-61f8c2c62567".to_string(),
             namespace: "com.test".to_string(),
             name: "row-record".to_string(),
             version: 1,
@@ -17006,7 +17006,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "pkg-row".to_string(),
+            id: "1b171203-fd69-594d-9d23-2efca44f9494".to_string(),
             namespace: "com.test".to_string(),
             name: "row-package".to_string(),
             version: "1.0.0".to_string(),
@@ -17034,7 +17034,7 @@ mod tests {
             fv.insert("summary", summary_value);
             fv
         };
-        create_record(&store, "t-row", 1, values, None, None).unwrap();
+        create_record(&store, "1db7fe63-d020-5139-bffd-61f8c2c62567", 1, values, None, None).unwrap();
         store
     }
 
@@ -17260,7 +17260,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = crate::package::Package {
-            id: "test-children-pkg".to_string(),
+            id: "3fda1998-6b70-5632-85dd-d963aad1a273".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),
@@ -17284,28 +17284,28 @@ mod tests {
         };
         let store = crate::store::memory::MemoryStore::new(manifest, package);
 
-        add_rp_record_of_type(&store, "rec-root", Some(("title", "Root")), RP_SOURCE_TYPE);
-        add_rp_record(&store, "rec-child-a", Some(("title", "Child A")));
-        add_rp_record(&store, "rec-child-b", Some(("title", "Child B")));
+        add_rp_record_of_type(&store, "101d0446-4941-584e-82e0-8ac743eb7e6f", Some(("title", "Root")), RP_SOURCE_TYPE);
+        add_rp_record(&store, "91c097fa-85e1-54ac-b032-dfa7f8865250", Some(("title", "Child A")));
+        add_rp_record(&store, "94defadb-1b14-5168-95ca-42410426d311", Some(("title", "Child B")));
 
         let relations = [
             test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000c1",
                 "contains",
-                "rec-root",
-                "rec-child-b",
+                "101d0446-4941-584e-82e0-8ac743eb7e6f",
+                "94defadb-1b14-5168-95ca-42410426d311",
             ),
             test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000c2",
                 "contains",
-                "rec-root",
-                "rec-child-a",
+                "101d0446-4941-584e-82e0-8ac743eb7e6f",
+                "91c097fa-85e1-54ac-b032-dfa7f8865250",
             ),
             test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000c3",
                 "precedes",
-                "rec-child-a",
-                "rec-child-b",
+                "91c097fa-85e1-54ac-b032-dfa7f8865250",
+                "94defadb-1b14-5168-95ca-42410426d311",
             ),
         ];
         let coll = serde_json::json!({
@@ -17396,7 +17396,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = crate::package::Package {
-            id: "test-part-anchor-pkg".to_string(),
+            id: "0c7050cf-2256-5a28-b3d8-6c7c428ae6a2".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),
@@ -17420,28 +17420,28 @@ mod tests {
         };
         let store = crate::store::memory::MemoryStore::new(manifest, package);
 
-        add_rp_record(&store, "rec-root", Some(("title", "Root")));
-        add_rp_record(&store, "rec-child-a", Some(("title", "Child A")));
-        add_rp_record(&store, "rec-child-b", Some(("title", "Child B")));
+        add_rp_record(&store, "101d0446-4941-584e-82e0-8ac743eb7e6f", Some(("title", "Root")));
+        add_rp_record(&store, "91c097fa-85e1-54ac-b032-dfa7f8865250", Some(("title", "Child A")));
+        add_rp_record(&store, "94defadb-1b14-5168-95ca-42410426d311", Some(("title", "Child B")));
 
         let relations = [
             test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000d1",
                 "contains",
-                "rec-root",
-                "rec-child-b",
+                "101d0446-4941-584e-82e0-8ac743eb7e6f",
+                "94defadb-1b14-5168-95ca-42410426d311",
             ),
             test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000d2",
                 "contains",
-                "rec-root",
-                "rec-child-a",
+                "101d0446-4941-584e-82e0-8ac743eb7e6f",
+                "91c097fa-85e1-54ac-b032-dfa7f8865250",
             ),
             test_rel(
                 "eeeeeeee-0000-4000-8000-0000000000d3",
                 "precedes",
-                "rec-child-a",
-                "rec-child-b",
+                "91c097fa-85e1-54ac-b032-dfa7f8865250",
+                "94defadb-1b14-5168-95ca-42410426d311",
             ),
         ];
         let coll = serde_json::json!({
@@ -17459,13 +17459,13 @@ mod tests {
                 description: None,
                 container_type: Some("part".to_string()),
                 identity_instance_id: None,
-                anchor_instance_id: Some("rec-root".to_string()),
+                anchor_instance_id: Some("101d0446-4941-584e-82e0-8ac743eb7e6f".to_string()),
                 // What the RFC-043 migration freezes `memberOrder: [b, a]` into: listed
                 // entries first, then the rest.
                 member_instance_ids: Some(srs_core::types::container::entries(vec![
-                    "rec-child-b".to_string(),
-                    "rec-child-a".to_string(),
-                    "rec-root".to_string(),
+                    "94defadb-1b14-5168-95ca-42410426d311".to_string(),
+                    "91c097fa-85e1-54ac-b032-dfa7f8865250".to_string(),
+                    "101d0446-4941-584e-82e0-8ac743eb7e6f".to_string(),
                 ])),
                 child_container_ids: None,
                 tags: None,
@@ -17510,7 +17510,7 @@ mod tests {
             result.diagnostics
         );
         let root = &result.projection.unwrap().sections[0].records[0];
-        assert_eq!(root.instance_id, "rec-root");
+        assert_eq!(root.instance_id, "101d0446-4941-584e-82e0-8ac743eb7e6f");
         assert_eq!(
             root.children.len(),
             2,
@@ -17518,13 +17518,13 @@ mod tests {
             root.children
         );
         assert_eq!(
-            root.children[0].instance_id, "rec-child-b",
+            root.children[0].instance_id, "94defadb-1b14-5168-95ca-42410426d311",
             "memberOrder ([b, a]) must reorder the anchor's own contains \
              children, overriding the precedes-chain fallback (a precedes b); \
              got: {:?}",
             root.children
         );
-        assert_eq!(root.children[1].instance_id, "rec-child-a");
+        assert_eq!(root.children[1].instance_id, "91c097fa-85e1-54ac-b032-dfa7f8865250");
     }
 
     /// srs-rust#1130: markdown-engine counterpart of the JSON test above —
@@ -17646,7 +17646,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = crate::package::Package {
-            id: "test-flat-contains-overlap-pkg".to_string(),
+            id: "a665b5f9-68c6-5bb2-a1fb-637270bf0981".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),
@@ -17670,14 +17670,14 @@ mod tests {
         };
         let store = crate::store::memory::MemoryStore::new(manifest, package);
 
-        add_rp_record(&store, "rec-a", Some(("title", "Entry A")));
-        add_rp_record(&store, "rec-b", Some(("title", "Entry B")));
+        add_rp_record(&store, "d507ada8-0237-5a9c-9e28-9658162c7dbc", Some(("title", "Entry A")));
+        add_rp_record(&store, "76bc2bcd-fc61-5b78-ab99-969c731466f5", Some(("title", "Entry B")));
 
         let relations = [test_rel(
             "eeeeeeee-0000-4000-8000-0000000000e1",
             "contains",
-            "rec-a",
-            "rec-b",
+            "d507ada8-0237-5a9c-9e28-9658162c7dbc",
+            "76bc2bcd-fc61-5b78-ab99-969c731466f5",
         )];
         let coll = serde_json::json!({
             "relations": relations.iter().map(|r| serde_json::to_value(r).unwrap()).collect::<Vec<_>>()
@@ -17696,8 +17696,8 @@ mod tests {
                 identity_instance_id: None,
                 anchor_instance_id: None,
                 member_instance_ids: Some(srs_core::types::container::entries(vec![
-                    "rec-a".to_string(),
-                    "rec-b".to_string(),
+                    "d507ada8-0237-5a9c-9e28-9658162c7dbc".to_string(),
+                    "76bc2bcd-fc61-5b78-ab99-969c731466f5".to_string(),
                 ])),
                 child_container_ids: None,
                 tags: None,
@@ -17736,7 +17736,7 @@ mod tests {
         let ids: Vec<&str> = records.iter().map(|r| r.instance_id.as_str()).collect();
         assert_eq!(
             ids,
-            vec!["rec-a", "rec-b"],
+            vec!["d507ada8-0237-5a9c-9e28-9658162c7dbc", "76bc2bcd-fc61-5b78-ab99-969c731466f5"],
             "every declared container entry must render — a `contains` edge between \
              two of a set's own members is not membership evidence and must not drop \
              an entry when nothing recurses it back in, got: {ids:?}"
@@ -17800,7 +17800,7 @@ mod tests {
              nest under root.children — got: {top_level:?}"
         );
         let root = &top_level[0];
-        assert_eq!(root.instance_id, "rec-root");
+        assert_eq!(root.instance_id, "101d0446-4941-584e-82e0-8ac743eb7e6f");
         assert_eq!(
             root.children.len(),
             2,
@@ -17808,13 +17808,13 @@ mod tests {
             root.children
         );
         assert_eq!(
-            root.children[0].instance_id, "rec-child-a",
+            root.children[0].instance_id, "91c097fa-85e1-54ac-b032-dfa7f8865250",
             "children must be ordered by their own precedes chain (A precedes \
              B), not by contains-relation declaration order (B was declared \
              first); got: {:?}",
             root.children
         );
-        assert_eq!(root.children[1].instance_id, "rec-child-b");
+        assert_eq!(root.children[1].instance_id, "94defadb-1b14-5168-95ca-42410426d311");
         assert!(
             root.children[0].children.is_empty(),
             "a leaf child with no contains children of its own must omit children, got: {:?}",
@@ -17832,30 +17832,30 @@ mod tests {
         // Chain (diamond): a -> b, a -> c, b -> d, c -> d. Loose, unchained: x (oldest),
         // y and z (same createdAt, so instanceId decides).
         for (id, created) in [
-            ("rec-child-d", "2026-01-04T00:00:00Z"),
-            ("rec-child-c", "2026-01-03T00:00:00Z"),
-            ("rec-loose-z", "2026-01-02T00:00:00Z"),
-            ("rec-loose-y", "2026-01-02T00:00:00Z"),
-            ("rec-loose-x", "2026-01-01T00:00:00Z"),
+            ("9fa3bc1d-77c7-5af4-ac98-9c05ca2bb790", "2026-01-04T00:00:00Z"),
+            ("c31166e6-b3d0-530f-82d2-11a627ae0ed8", "2026-01-03T00:00:00Z"),
+            ("497c8954-af6f-5e76-9e05-06e9b17be02b", "2026-01-02T00:00:00Z"),
+            ("e874e97f-809d-58c6-a128-d4b49073b12a", "2026-01-02T00:00:00Z"),
+            ("c35eea22-9e20-50aa-a00d-8cc7805d752a", "2026-01-01T00:00:00Z"),
         ] {
             add_rp_record_created_at(&store, id, Some(("title", id)), "t-test", Some(created));
         }
         let mut edges: Vec<(&str, &str, &str)> = Vec::new();
         for child in [
-            "rec-loose-z",
-            "rec-child-d",
-            "rec-loose-x",
-            "rec-child-b",
-            "rec-child-c",
-            "rec-loose-y",
-            "rec-child-a",
+            "497c8954-af6f-5e76-9e05-06e9b17be02b",
+            "9fa3bc1d-77c7-5af4-ac98-9c05ca2bb790",
+            "c35eea22-9e20-50aa-a00d-8cc7805d752a",
+            "94defadb-1b14-5168-95ca-42410426d311",
+            "c31166e6-b3d0-530f-82d2-11a627ae0ed8",
+            "e874e97f-809d-58c6-a128-d4b49073b12a",
+            "91c097fa-85e1-54ac-b032-dfa7f8865250",
         ] {
-            edges.push(("contains", "rec-root", child));
+            edges.push(("contains", "101d0446-4941-584e-82e0-8ac743eb7e6f", child));
         }
-        edges.push(("precedes", "rec-child-a", "rec-child-b"));
-        edges.push(("precedes", "rec-child-a", "rec-child-c"));
-        edges.push(("precedes", "rec-child-b", "rec-child-d"));
-        edges.push(("precedes", "rec-child-c", "rec-child-d"));
+        edges.push(("precedes", "91c097fa-85e1-54ac-b032-dfa7f8865250", "94defadb-1b14-5168-95ca-42410426d311"));
+        edges.push(("precedes", "91c097fa-85e1-54ac-b032-dfa7f8865250", "c31166e6-b3d0-530f-82d2-11a627ae0ed8"));
+        edges.push(("precedes", "94defadb-1b14-5168-95ca-42410426d311", "9fa3bc1d-77c7-5af4-ac98-9c05ca2bb790"));
+        edges.push(("precedes", "c31166e6-b3d0-530f-82d2-11a627ae0ed8", "9fa3bc1d-77c7-5af4-ac98-9c05ca2bb790"));
         let render_with = |edges: &[(&str, &str, &str)]| -> Vec<String> {
             let relations: Vec<_> = edges
                 .iter()
@@ -17901,12 +17901,12 @@ mod tests {
             "every contains child renders once, got: {ids:?}"
         );
         for (before, after) in [
-            ("rec-child-a", "rec-child-b"),
-            ("rec-child-a", "rec-child-c"),
-            ("rec-child-b", "rec-child-d"),
-            ("rec-child-c", "rec-child-d"),
-            ("rec-loose-x", "rec-loose-y"),
-            ("rec-loose-y", "rec-loose-z"),
+            ("91c097fa-85e1-54ac-b032-dfa7f8865250", "94defadb-1b14-5168-95ca-42410426d311"),
+            ("91c097fa-85e1-54ac-b032-dfa7f8865250", "c31166e6-b3d0-530f-82d2-11a627ae0ed8"),
+            ("94defadb-1b14-5168-95ca-42410426d311", "9fa3bc1d-77c7-5af4-ac98-9c05ca2bb790"),
+            ("c31166e6-b3d0-530f-82d2-11a627ae0ed8", "9fa3bc1d-77c7-5af4-ac98-9c05ca2bb790"),
+            ("c35eea22-9e20-50aa-a00d-8cc7805d752a", "e874e97f-809d-58c6-a128-d4b49073b12a"),
+            ("e874e97f-809d-58c6-a128-d4b49073b12a", "497c8954-af6f-5e76-9e05-06e9b17be02b"),
         ] {
             assert!(
                 pos(before) < pos(after),
@@ -17969,7 +17969,7 @@ mod tests {
             format: Some("json"),
             theme_variant: None,
             container_id: None,
-            instance_id_filter: Some("rec-root"),
+            instance_id_filter: Some("101d0446-4941-584e-82e0-8ac743eb7e6f"),
             exclude_instance_ids: &[],
             section: None,
             emit_ids: false,
@@ -17977,7 +17977,7 @@ mod tests {
         .unwrap();
         let proj = result.projection.unwrap();
         let root = &proj.sections[0].records[0];
-        assert_eq!(root.instance_id, "rec-root");
+        assert_eq!(root.instance_id, "101d0446-4941-584e-82e0-8ac743eb7e6f");
         assert_eq!(
             root.children.len(),
             2,

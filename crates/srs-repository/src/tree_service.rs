@@ -544,7 +544,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "pkg-test".to_string(),
+            id: "78bb6117-9201-533f-b76d-439d4522fa10".to_string(),
             namespace: "com.test".to_string(),
             name: "test-package".to_string(),
             version: "1.0.0".to_string(),
@@ -608,10 +608,10 @@ mod tests {
     fn build_tree_auto_detects_roots_and_children() {
         let store = make_store(
             vec![make_field("f-title", "title")],
-            vec![make_type("t-node", "node", &["f-title"])],
+            vec![make_type("04477aae-35af-54b1-859a-230d1e45c26e", "node", &["f-title"])],
         );
-        let root_id = add_record(&store, "t-node", "title", "Root");
-        let child_id = add_record(&store, "t-node", "title", "Child");
+        let root_id = add_record(&store, "04477aae-35af-54b1-859a-230d1e45c26e", "title", "Root");
+        let child_id = add_record(&store, "04477aae-35af-54b1-859a-230d1e45c26e", "title", "Child");
         create_relation_auto(&store, make_relation("contains", &root_id, &child_id)).unwrap();
 
         let result = build_tree(&store, TreeOptions::default()).unwrap();
@@ -627,11 +627,11 @@ mod tests {
     fn build_tree_respects_max_depth() {
         let store = make_store(
             vec![make_field("f-title", "title")],
-            vec![make_type("t-node", "node", &["f-title"])],
+            vec![make_type("04477aae-35af-54b1-859a-230d1e45c26e", "node", &["f-title"])],
         );
-        let root_id = add_record(&store, "t-node", "title", "Root");
-        let child_id = add_record(&store, "t-node", "title", "Child");
-        let grandchild_id = add_record(&store, "t-node", "title", "Grandchild");
+        let root_id = add_record(&store, "04477aae-35af-54b1-859a-230d1e45c26e", "title", "Root");
+        let child_id = add_record(&store, "04477aae-35af-54b1-859a-230d1e45c26e", "title", "Child");
+        let grandchild_id = add_record(&store, "04477aae-35af-54b1-859a-230d1e45c26e", "title", "Grandchild");
         create_relation_auto(&store, make_relation("contains", &root_id, &child_id)).unwrap();
         create_relation_auto(&store, make_relation("contains", &child_id, &grandchild_id)).unwrap();
 
@@ -655,10 +655,10 @@ mod tests {
     fn build_tree_cycle_produces_pruned_node() {
         let store = make_store(
             vec![make_field("f-title", "title")],
-            vec![make_type("t-node", "node", &["f-title"])],
+            vec![make_type("04477aae-35af-54b1-859a-230d1e45c26e", "node", &["f-title"])],
         );
-        let a_id = add_record(&store, "t-node", "title", "A");
-        let b_id = add_record(&store, "t-node", "title", "B");
+        let a_id = add_record(&store, "04477aae-35af-54b1-859a-230d1e45c26e", "title", "A");
+        let b_id = add_record(&store, "04477aae-35af-54b1-859a-230d1e45c26e", "title", "B");
         create_relation_auto(&store, make_relation("contains", &a_id, &b_id)).unwrap();
         create_relation_auto(&store, make_relation("contains", &b_id, &a_id)).unwrap();
 
@@ -688,10 +688,10 @@ mod tests {
         // ensures cycle_pruned:true is returned instead.
         let store = make_store(
             vec![make_field("f-title", "title")],
-            vec![make_type("t-node", "node", &["f-title"])],
+            vec![make_type("04477aae-35af-54b1-859a-230d1e45c26e", "node", &["f-title"])],
         );
-        let a_id = add_record(&store, "t-node", "title", "A");
-        let b_id = add_record(&store, "t-node", "title", "B");
+        let a_id = add_record(&store, "04477aae-35af-54b1-859a-230d1e45c26e", "title", "A");
+        let b_id = add_record(&store, "04477aae-35af-54b1-859a-230d1e45c26e", "title", "B");
         create_relation_auto(&store, make_relation("contains", &a_id, &b_id)).unwrap();
         create_relation_auto(&store, make_relation("contains", &b_id, &a_id)).unwrap();
 
@@ -722,7 +722,7 @@ mod tests {
     fn build_tree_mutually_exclusive_options_returns_error() {
         let store = make_store(
             vec![make_field("f-title", "title")],
-            vec![make_type("t-node", "node", &["f-title"])],
+            vec![make_type("04477aae-35af-54b1-859a-230d1e45c26e", "node", &["f-title"])],
         );
         let err = build_tree(
             &store,
@@ -740,13 +740,13 @@ mod tests {
         let store = make_store(
             vec![make_field("f-title", "title")],
             vec![
-                make_type("t-section", "section", &["f-title"]),
-                make_type("t-note", "note", &["f-title"]),
+                make_type("336a5519-9b59-56ea-82cd-c1d3d1f322d9", "section", &["f-title"]),
+                make_type("d2969927-5d30-5e09-bdde-c804d7a47f15", "note", &["f-title"]),
             ],
         );
 
-        let sec_id = add_record(&store, "t-section", "title", "A Section");
-        let _note_id = add_record(&store, "t-note", "title", "A Note");
+        let sec_id = add_record(&store, "336a5519-9b59-56ea-82cd-c1d3d1f322d9", "title", "A Section");
+        let _note_id = add_record(&store, "d2969927-5d30-5e09-bdde-c804d7a47f15", "title", "A Note");
 
         let result = build_tree(
             &store,
@@ -769,11 +769,11 @@ mod tests {
     fn build_tree_surfaces_container_direct_membership_with_no_contains_relations() {
         let store = make_store(
             vec![make_field("f-title", "title")],
-            vec![make_type("t-node", "node", &["f-title"])],
+            vec![make_type("04477aae-35af-54b1-859a-230d1e45c26e", "node", &["f-title"])],
         );
-        let section_id = add_record(&store, "t-node", "title", "The Case");
-        let member_1 = add_record(&store, "t-node", "title", "Evidence Item 1");
-        let member_2 = add_record(&store, "t-node", "title", "Evidence Item 2");
+        let section_id = add_record(&store, "04477aae-35af-54b1-859a-230d1e45c26e", "title", "The Case");
+        let member_1 = add_record(&store, "04477aae-35af-54b1-859a-230d1e45c26e", "title", "Evidence Item 1");
+        let member_2 = add_record(&store, "04477aae-35af-54b1-859a-230d1e45c26e", "title", "Evidence Item 2");
 
         // No `contains` relation anywhere — membership is declared only via the
         // Container's `rootInstanceIds`/`memberInstanceIds`, per container.json.
@@ -831,12 +831,12 @@ mod tests {
     fn build_tree_dag_node_expanded_once_second_occurrence_is_stub() {
         let store = make_store(
             vec![make_field("f-title", "title")],
-            vec![make_type("t-node", "node", &["f-title"])],
+            vec![make_type("04477aae-35af-54b1-859a-230d1e45c26e", "node", &["f-title"])],
         );
-        let p1_id = add_record(&store, "t-node", "title", "P1");
-        let p2_id = add_record(&store, "t-node", "title", "P2");
-        let c_id = add_record(&store, "t-node", "title", "C");
-        let d_id = add_record(&store, "t-node", "title", "D");
+        let p1_id = add_record(&store, "04477aae-35af-54b1-859a-230d1e45c26e", "title", "P1");
+        let p2_id = add_record(&store, "04477aae-35af-54b1-859a-230d1e45c26e", "title", "P2");
+        let c_id = add_record(&store, "04477aae-35af-54b1-859a-230d1e45c26e", "title", "C");
+        let d_id = add_record(&store, "04477aae-35af-54b1-859a-230d1e45c26e", "title", "D");
         create_relation_auto(&store, make_relation("contains", &p1_id, &c_id)).unwrap();
         create_relation_auto(&store, make_relation("contains", &p2_id, &c_id)).unwrap();
         create_relation_auto(&store, make_relation("contains", &c_id, &d_id)).unwrap();
@@ -883,10 +883,10 @@ mod tests {
     fn build_tree_container_membership_cycle_terminates_and_cycle_pruned_wins() {
         let store = make_store(
             vec![make_field("f-title", "title")],
-            vec![make_type("t-node", "node", &["f-title"])],
+            vec![make_type("04477aae-35af-54b1-859a-230d1e45c26e", "node", &["f-title"])],
         );
-        let a_id = add_record(&store, "t-node", "title", "A");
-        let b_id = add_record(&store, "t-node", "title", "B");
+        let a_id = add_record(&store, "04477aae-35af-54b1-859a-230d1e45c26e", "title", "A");
+        let b_id = add_record(&store, "04477aae-35af-54b1-859a-230d1e45c26e", "title", "B");
 
         // No `contains` relations at all — the cycle comes entirely from
         // container membership, per srs-rust#1097.
@@ -964,7 +964,7 @@ mod tests {
     fn unresolved_root_is_reported_in_both_lists() {
         let store = make_store(
             vec![make_field("f-title", "title")],
-            vec![make_type("t-node", "node", &["f-title"])],
+            vec![make_type("04477aae-35af-54b1-859a-230d1e45c26e", "node", &["f-title"])],
         );
         let result = build_tree(
             &store,

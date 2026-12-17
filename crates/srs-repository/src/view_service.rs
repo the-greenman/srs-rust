@@ -749,7 +749,7 @@ mod tests {
         std::fs::write(
             root.join("package/package.json"),
             serde_json::json!({
-                "id": "pkg",
+                "id": "a7c8f92b-d119-5b1d-b7c0-c09033941a93",
                 "namespace": "com.test",
                 "name": "test",
                 "version": "1.0.0",
@@ -1752,7 +1752,7 @@ mod tests {
         };
 
         let package = Package {
-            id: "test-pkg".to_string(),
+            id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),
@@ -2053,7 +2053,7 @@ mod tests {
         };
 
         let package = Package {
-            id: "test-pkg".to_string(),
+            id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),

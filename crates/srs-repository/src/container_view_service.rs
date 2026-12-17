@@ -754,7 +754,7 @@ mod tests {
             root: PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "test-pkg".to_string(),
+            id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),
@@ -809,15 +809,15 @@ mod tests {
         let fields = vec![field("f-title", "title"), field("f-status", "status")];
         let view = view_with_fields(field_views);
         let dv = composition(DV_ID, sections);
-        let root = record("root-1", "title", "Root Decision");
-        let member = record("mem-1", "title", "Member Decision");
+        let root = record("32aa0afd-b033-56bd-998f-95af06b3ba4a", "title", "Root Decision");
+        let member = record("c6e9993a-b3fa-55de-bc8c-99f2c0d1cfc7", "title", "Member Decision");
         build_store(
             fields,
             vec![view],
             vec![dv],
             vec![
-                ("root-1", 2, serde_json::to_value(&root).unwrap()),
-                ("mem-1", 2, serde_json::to_value(&member).unwrap()),
+                ("32aa0afd-b033-56bd-998f-95af06b3ba4a", 2, serde_json::to_value(&root).unwrap()),
+                ("c6e9993a-b3fa-55de-bc8c-99f2c0d1cfc7", 2, serde_json::to_value(&member).unwrap()),
             ],
         )
     }
@@ -848,7 +848,7 @@ mod tests {
             Some(VIEW_ID),
         )];
         let store = standard_store(fvs, sections);
-        container_service::create_container(&store, make_container(vec!["root-1"], vec!["mem-1"]))
+        container_service::create_container(&store, make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec!["c6e9993a-b3fa-55de-bc8c-99f2c0d1cfc7"]))
             .unwrap();
 
         let result = resolve_container_view(&store, input(None)).unwrap();
@@ -887,7 +887,7 @@ mod tests {
             Some(VIEW_ID),
         )];
         let store = standard_store(rows, sections);
-        container_service::create_container(&store, make_container(vec!["root-1"], vec![]))
+        container_service::create_container(&store, make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec![]))
             .unwrap();
 
         let result = resolve_container_view(&store, input(None)).unwrap();
@@ -936,7 +936,7 @@ mod tests {
             ),
         ];
         let store = standard_store(fvs, sections);
-        container_service::create_container(&store, make_container(vec!["root-1"], vec!["mem-1"]))
+        container_service::create_container(&store, make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec!["c6e9993a-b3fa-55de-bc8c-99f2c0d1cfc7"]))
             .unwrap();
 
         let result = resolve_container_view(&store, input(None)).unwrap();
@@ -978,14 +978,14 @@ mod tests {
                 None,
             )],
         );
-        let root = record("root-1", "title", "Root");
+        let root = record("32aa0afd-b033-56bd-998f-95af06b3ba4a", "title", "Root");
         let store = build_store(
             fields,
             vec![view],
             vec![primary, alt],
-            vec![("root-1", 2, serde_json::to_value(&root).unwrap())],
+            vec![("32aa0afd-b033-56bd-998f-95af06b3ba4a", 2, serde_json::to_value(&root).unwrap())],
         );
-        container_service::create_container(&store, make_container(vec!["root-1"], vec![]))
+        container_service::create_container(&store, make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec![]))
             .unwrap();
 
         let result = resolve_container_view(&store, input(Some(ALT_DV_ID))).unwrap();
@@ -1009,7 +1009,7 @@ mod tests {
                 Some(VIEW_ID),
             )],
         );
-        container_service::create_container(&store, make_container(vec!["root-1"], vec![]))
+        container_service::create_container(&store, make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec![]))
             .unwrap();
 
         let result = resolve_container_view(&store, input(Some("no-such-dv"))).unwrap();
@@ -1033,18 +1033,18 @@ mod tests {
         // Build a store with NO document views; columns empty, members present.
         let fields = vec![field("f-title", "title")];
         let view = view_with_fields(vec![field_view("f-title", 0, None, None)]);
-        let root = record("root-1", "title", "Root");
-        let member = record("mem-1", "title", "Member");
+        let root = record("32aa0afd-b033-56bd-998f-95af06b3ba4a", "title", "Root");
+        let member = record("c6e9993a-b3fa-55de-bc8c-99f2c0d1cfc7", "title", "Member");
         let store = build_store(
             fields,
             vec![view],
             vec![],
             vec![
-                ("root-1", 2, serde_json::to_value(&root).unwrap()),
-                ("mem-1", 2, serde_json::to_value(&member).unwrap()),
+                ("32aa0afd-b033-56bd-998f-95af06b3ba4a", 2, serde_json::to_value(&root).unwrap()),
+                ("c6e9993a-b3fa-55de-bc8c-99f2c0d1cfc7", 2, serde_json::to_value(&member).unwrap()),
             ],
         );
-        container_service::create_container(&store, make_container(vec!["root-1"], vec!["mem-1"]))
+        container_service::create_container(&store, make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec!["c6e9993a-b3fa-55de-bc8c-99f2c0d1cfc7"]))
             .unwrap();
 
         let result = resolve_container_view(&store, input(None)).unwrap();
@@ -1058,15 +1058,15 @@ mod tests {
     fn resolve_container_view_declared_anchor_no_fallback_diagnostic() {
         let fields = vec![field("f-title", "title")];
         let view = view_with_fields(vec![field_view("f-title", 0, None, None)]);
-        let root = record("root-1", "title", "Root");
+        let root = record("32aa0afd-b033-56bd-998f-95af06b3ba4a", "title", "Root");
         let store = build_store(
             fields,
             vec![view],
             vec![],
-            vec![("root-1", 2, serde_json::to_value(&root).unwrap())],
+            vec![("32aa0afd-b033-56bd-998f-95af06b3ba4a", 2, serde_json::to_value(&root).unwrap())],
         );
-        let mut container = make_container(vec!["root-1"], vec![]);
-        container.anchor_instance_id = Some("root-1".to_string());
+        let mut container = make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec![]);
+        container.anchor_instance_id = Some("32aa0afd-b033-56bd-998f-95af06b3ba4a".to_string());
         container_service::create_container(&store, container).unwrap();
 
         let result = resolve_container_view(&store, input(None)).unwrap();
@@ -1102,7 +1102,7 @@ mod tests {
             root: PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "test-pkg".to_string(),
+            id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),
@@ -1146,22 +1146,22 @@ mod tests {
                 Some(VIEW_ID),
             )],
         );
-        let root = record("root-1", "title", "Root Decision");
+        let root = record("32aa0afd-b033-56bd-998f-95af06b3ba4a", "title", "Root Decision");
         // RFC-038: shape classification is body-driven — a stray "tier" property
         // breaks note.json (additionalProperties: false), and the display title
         // must live in the body (the manifest index is no longer read).
         let note_json =
-            serde_json::json!({ "instanceId": "note-1", "title": "My Note", "sections": [] });
+            serde_json::json!({ "instanceId": "8ab877bf-4676-5ae0-8e91-27868ebbaa20", "title": "My Note", "sections": [] });
         let store = build_store_titled(
             fields,
             vec![view],
             vec![dv],
             vec![
-                ("root-1", 2, None, serde_json::to_value(&root).unwrap()),
-                ("note-1", 0, Some("My Note"), note_json),
+                ("32aa0afd-b033-56bd-998f-95af06b3ba4a", 2, None, serde_json::to_value(&root).unwrap()),
+                ("8ab877bf-4676-5ae0-8e91-27868ebbaa20", 0, Some("My Note"), note_json),
             ],
         );
-        container_service::create_container(&store, make_container(vec!["root-1"], vec!["note-1"]))
+        container_service::create_container(&store, make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec!["8ab877bf-4676-5ae0-8e91-27868ebbaa20"]))
             .unwrap();
 
         let result = resolve_container_view(&store, input(None)).unwrap();
@@ -1173,7 +1173,7 @@ mod tests {
         let note = result
             .members
             .iter()
-            .find(|m| m.instance_id == "note-1")
+            .find(|m| m.instance_id == "8ab877bf-4676-5ae0-8e91-27868ebbaa20")
             .expect("Tier-0 note member must appear");
         assert_eq!(note.tier, 0);
         assert!(
@@ -1214,29 +1214,29 @@ mod tests {
                 Some(VIEW_ID),
             )],
         );
-        let root = record("root-1", "title", "Root Decision");
-        let note_json = serde_json::json!({ "instanceId": "note-1", "sections": [] });
+        let root = record("32aa0afd-b033-56bd-998f-95af06b3ba4a", "title", "Root Decision");
+        let note_json = serde_json::json!({ "instanceId": "8ab877bf-4676-5ae0-8e91-27868ebbaa20", "sections": [] });
         let store = build_store_titled(
             fields,
             vec![view],
             vec![dv],
             vec![
-                ("root-1", 2, None, serde_json::to_value(&root).unwrap()),
-                ("note-1", 0, None, note_json), // no title in body → fall back to instance_id
+                ("32aa0afd-b033-56bd-998f-95af06b3ba4a", 2, None, serde_json::to_value(&root).unwrap()),
+                ("8ab877bf-4676-5ae0-8e91-27868ebbaa20", 0, None, note_json), // no title in body → fall back to instance_id
             ],
         );
-        container_service::create_container(&store, make_container(vec!["root-1"], vec!["note-1"]))
+        container_service::create_container(&store, make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec!["8ab877bf-4676-5ae0-8e91-27868ebbaa20"]))
             .unwrap();
 
         let result = resolve_container_view(&store, input(None)).unwrap();
         let note = result
             .members
             .iter()
-            .find(|m| m.instance_id == "note-1")
+            .find(|m| m.instance_id == "8ab877bf-4676-5ae0-8e91-27868ebbaa20")
             .expect("Tier-0 note member must appear");
         assert_eq!(note.tier, 0);
         assert_eq!(
-            note.display_label, "note-1",
+            note.display_label, "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
             "display_label falls back to instance_id"
         );
         assert!(note.record.is_none());
@@ -1263,14 +1263,14 @@ mod tests {
             )],
         );
         let note_json =
-            serde_json::json!({ "instanceId": "note-root", "title": "Root Note", "sections": [] });
+            serde_json::json!({ "instanceId": "82852709-079d-53e2-97ba-47e73277fef2", "title": "Root Note", "sections": [] });
         let store = build_store_titled(
             fields,
             vec![view],
             vec![dv],
-            vec![("note-root", 0, Some("Root Note"), note_json)],
+            vec![("82852709-079d-53e2-97ba-47e73277fef2", 0, Some("Root Note"), note_json)],
         );
-        container_service::create_container(&store, make_container(vec!["note-root"], vec![]))
+        container_service::create_container(&store, make_container(vec!["82852709-079d-53e2-97ba-47e73277fef2"], vec![]))
             .unwrap();
 
         let result = resolve_container_view(&store, input(None)).unwrap();
@@ -1299,7 +1299,7 @@ mod tests {
                 Some(VIEW_ID),
             )],
         );
-        container_service::create_container(&store, make_container(vec!["root-1"], vec!["mem-1"]))
+        container_service::create_container(&store, make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec!["c6e9993a-b3fa-55de-bc8c-99f2c0d1cfc7"]))
             .unwrap();
 
         let result = resolve_container_view(&store, input(None)).unwrap();
@@ -1322,17 +1322,17 @@ mod tests {
         let fields = vec![field("f-title", "title")];
         let view = view_with_fields(vec![field_view("f-title", 0, None, None)]);
         let dv = composition(DV_ID, sections);
-        let root = record("root-1", "title", "Root Decision");
-        let mem_a = record("mem-a", "title", "A-member");
-        let mem_b = record("mem-b", "title", "B-member");
+        let root = record("32aa0afd-b033-56bd-998f-95af06b3ba4a", "title", "Root Decision");
+        let mem_a = record("48587bcd-f77b-599e-a6ab-f205a64aef71", "title", "A-member");
+        let mem_b = record("d6494243-a1d9-507b-91c2-11e726c88676", "title", "B-member");
         build_store(
             fields,
             vec![view],
             vec![dv],
             vec![
-                ("root-1", 2, serde_json::to_value(&root).unwrap()),
-                ("mem-a", 2, serde_json::to_value(&mem_a).unwrap()),
-                ("mem-b", 2, serde_json::to_value(&mem_b).unwrap()),
+                ("32aa0afd-b033-56bd-998f-95af06b3ba4a", 2, serde_json::to_value(&root).unwrap()),
+                ("48587bcd-f77b-599e-a6ab-f205a64aef71", 2, serde_json::to_value(&mem_a).unwrap()),
+                ("d6494243-a1d9-507b-91c2-11e726c88676", 2, serde_json::to_value(&mem_b).unwrap()),
             ],
         )
     }
@@ -1361,7 +1361,7 @@ mod tests {
         // The arrangement lists mem-b before mem-a.
         container_service::create_container(
             &store,
-            make_container(vec!["root-1"], vec!["mem-b", "mem-a"]),
+            make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec!["d6494243-a1d9-507b-91c2-11e726c88676", "48587bcd-f77b-599e-a6ab-f205a64aef71"]),
         )
         .unwrap();
 
@@ -1398,7 +1398,7 @@ mod tests {
         // Declared/authored order is mem-a then mem-b; desc-by-title reverses it.
         container_service::create_container(
             &store,
-            make_container(vec!["root-1"], vec!["mem-a", "mem-b"]),
+            make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec!["48587bcd-f77b-599e-a6ab-f205a64aef71", "d6494243-a1d9-507b-91c2-11e726c88676"]),
         )
         .unwrap();
 
@@ -1432,8 +1432,8 @@ mod tests {
             source: Some(srs_core::types::view::OrderingSource::Arranged),
         });
         let store = store_with_three_records(vec![s]);
-        let mut c = make_container(vec![], vec!["mem-b", "root-1", "mem-a"]);
-        c.anchor_instance_id = Some("root-1".to_string());
+        let mut c = make_container(vec![], vec!["d6494243-a1d9-507b-91c2-11e726c88676", "32aa0afd-b033-56bd-998f-95af06b3ba4a", "48587bcd-f77b-599e-a6ab-f205a64aef71"]);
+        c.anchor_instance_id = Some("32aa0afd-b033-56bd-998f-95af06b3ba4a".to_string());
         container_service::create_container(&store, c).unwrap();
 
         let result = resolve_container_view(&store, input(None)).unwrap();
@@ -1471,10 +1471,10 @@ mod tests {
         // a mixed-tier container: two Tier-2 records + one Tier-0 note member.
         // The snapshot importer requires identifiers >= 8 chars, so this test uses
         // its own snapshot-compliant fixture rather than the short-id `standard_store`.
-        const F_TITLE: &str = "field-title-0001";
-        const F_STATUS: &str = "field-status-0001";
-        const VIEW: &str = "view-decision-0001";
-        const DV: &str = "dv-decision-0001";
+        const F_TITLE: &str = "f5e41269-b5be-5d08-a93f-c80557045fa2";
+        const F_STATUS: &str = "585258b2-741f-5a60-a972-0d5a20564a35";
+        const VIEW: &str = "07d3a05c-45f3-58ff-9aff-deaf00f03711";
+        const DV: &str = "be5b4321-e32d-54fa-84a7-e9fbe00ee6b3";
         const ROOT: &str = "00000000-0000-4000-8000-0000000a0001";
         const MEM: &str = "00000000-0000-4000-8000-0000000a0002";
         const NOTE: &str = "00000000-0000-4000-8000-0000000a0003";
@@ -1576,7 +1576,7 @@ mod tests {
             Some(VIEW_ID),
         )];
         let store = standard_store(fvs, sections);
-        container_service::create_container(&store, make_container(vec!["root-1"], vec!["mem-1"]))
+        container_service::create_container(&store, make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec!["c6e9993a-b3fa-55de-bc8c-99f2c0d1cfc7"]))
             .unwrap();
 
         let result = resolve_container_view(&store, input(None)).unwrap();
@@ -1606,7 +1606,7 @@ mod tests {
             Some(VIEW_ID),
         )];
         let store = standard_store(fvs, sections);
-        container_service::create_container(&store, make_container(vec!["root-1"], vec!["mem-1"]))
+        container_service::create_container(&store, make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec!["c6e9993a-b3fa-55de-bc8c-99f2c0d1cfc7"]))
             .unwrap();
 
         let result = resolve_container_view(&store, input(None)).unwrap();
@@ -1640,7 +1640,7 @@ mod tests {
         );
         container_service::create_container(
             &cs_store,
-            make_container(vec!["root-1"], vec!["mem-1"]),
+            make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec!["c6e9993a-b3fa-55de-bc8c-99f2c0d1cfc7"]),
         )
         .unwrap();
         let tq_store = standard_store(
@@ -1654,7 +1654,7 @@ mod tests {
         );
         container_service::create_container(
             &tq_store,
-            make_container(vec!["root-1"], vec!["mem-1"]),
+            make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec!["c6e9993a-b3fa-55de-bc8c-99f2c0d1cfc7"]),
         )
         .unwrap();
 
@@ -1676,9 +1676,9 @@ mod tests {
         // Cross-store roundtrip (memory -> file) over the path that actually populates
         // exclude_lifecycle_states (a type-query governing section). Snapshot importer needs
         // ids >= 8 chars, so this uses its own long-id fixture.
-        const F_TITLE: &str = "field-title-0001";
-        const VIEW: &str = "view-decision-0001";
-        const DV: &str = "dv-decision-0001";
+        const F_TITLE: &str = "f5e41269-b5be-5d08-a93f-c80557045fa2";
+        const VIEW: &str = "07d3a05c-45f3-58ff-9aff-deaf00f03711";
+        const DV: &str = "be5b4321-e32d-54fa-84a7-e9fbe00ee6b3";
         const ROOT: &str = "00000000-0000-4000-8000-0000000a0001";
         const MEM: &str = "00000000-0000-4000-8000-0000000a0002";
 
@@ -1734,12 +1734,12 @@ mod tests {
         // when the section declares excludeLifecycleStates: ["superseded", "abandoned"].
         const F_TITLE: &str = "f-title";
 
-        let no_state = record("no-state", "title", "No State");
+        let no_state = record("26ca0782-8382-5d72-ad1c-506cd2284c92", "title", "No State");
 
-        let mut active = record("active-1", "title", "Active Record");
+        let mut active = record("63c3db49-589b-5ed6-b9ea-41805a718acf", "title", "Active Record");
         active.lifecycle_state = Some("active".to_string());
 
-        let mut superseded_rec = record("superseded1", "title", "Superseded Record");
+        let mut superseded_rec = record("f71493e9-5d54-5757-8b01-019776cf845a", "title", "Superseded Record");
         superseded_rec.lifecycle_state = Some("superseded".to_string());
 
         let dv = composition(
@@ -1756,10 +1756,10 @@ mod tests {
             vec![view_with_fields(vec![field_view(F_TITLE, 0, None, None)])],
             vec![dv],
             vec![
-                ("no-state", 2, serde_json::to_value(&no_state).unwrap()),
-                ("active-1", 2, serde_json::to_value(&active).unwrap()),
+                ("26ca0782-8382-5d72-ad1c-506cd2284c92", 2, serde_json::to_value(&no_state).unwrap()),
+                ("63c3db49-589b-5ed6-b9ea-41805a718acf", 2, serde_json::to_value(&active).unwrap()),
                 (
-                    "superseded1",
+                    "f71493e9-5d54-5757-8b01-019776cf845a",
                     2,
                     serde_json::to_value(&superseded_rec).unwrap(),
                 ),
@@ -1767,7 +1767,7 @@ mod tests {
         );
         container_service::create_container(
             &store,
-            make_container(vec!["no-state"], vec!["active-1", "superseded1"]),
+            make_container(vec!["26ca0782-8382-5d72-ad1c-506cd2284c92"], vec!["63c3db49-589b-5ed6-b9ea-41805a718acf", "f71493e9-5d54-5757-8b01-019776cf845a"]),
         )
         .unwrap();
 
@@ -1796,9 +1796,9 @@ mod tests {
     /// Cross-store roundtrip: `is_visible_by_default: false` must survive memory → file.
     #[test]
     fn resolve_view_roundtrip_is_visible_by_default_false() {
-        const F_TITLE: &str = "field-title-0001";
-        const VIEW: &str = "view-decision-0001";
-        const DV: &str = "dv-decision-0001";
+        const F_TITLE: &str = "f5e41269-b5be-5d08-a93f-c80557045fa2";
+        const VIEW: &str = "07d3a05c-45f3-58ff-9aff-deaf00f03711";
+        const DV: &str = "be5b4321-e32d-54fa-84a7-e9fbe00ee6b3";
         const ROOT: &str = "00000000-0000-4000-8000-0000000a0001";
         const SUPERSEDED: &str = "00000000-0000-4000-8000-0000000a0008";
 
@@ -1975,15 +1975,15 @@ mod tests {
         let fields = vec![field("f-title", "title"), field("f-status", "status")];
         let view = view_with_fields(fvs);
         let dv = composition(DV_ID, sections);
-        let root = record("root-1", "title", "Root Decision");
+        let root = record("32aa0afd-b033-56bd-998f-95af06b3ba4a", "title", "Root Decision");
         let store = build_store_with_types(
             fields,
             vec![record_type_with_identity(Some("f-title"))],
             vec![view],
             vec![dv],
-            vec![("root-1", 2, serde_json::to_value(&root).unwrap())],
+            vec![("32aa0afd-b033-56bd-998f-95af06b3ba4a", 2, serde_json::to_value(&root).unwrap())],
         );
-        container_service::create_container(&store, make_container(vec!["root-1"], vec![]))
+        container_service::create_container(&store, make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec![]))
             .unwrap();
 
         let result = resolve_container_view(&store, input(None)).unwrap();
@@ -2028,15 +2028,15 @@ mod tests {
         let fields = vec![field("f-title", "title"), field("f-status", "status")];
         let view = view_with_fields(fvs);
         let dv = composition(DV_ID, sections);
-        let root = record("root-1", "title", "Root Decision");
+        let root = record("32aa0afd-b033-56bd-998f-95af06b3ba4a", "title", "Root Decision");
         let store = build_store_with_types(
             fields,
             vec![record_type_with_identity(None)],
             vec![view],
             vec![dv],
-            vec![("root-1", 2, serde_json::to_value(&root).unwrap())],
+            vec![("32aa0afd-b033-56bd-998f-95af06b3ba4a", 2, serde_json::to_value(&root).unwrap())],
         );
-        container_service::create_container(&store, make_container(vec!["root-1"], vec![]))
+        container_service::create_container(&store, make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec![]))
             .unwrap();
 
         let result = resolve_container_view(&store, input(None)).unwrap();
@@ -2077,15 +2077,15 @@ mod tests {
                 type_version: 1,
             },
         ]);
-        let root = record("root-1", "title", "Root Decision");
+        let root = record("32aa0afd-b033-56bd-998f-95af06b3ba4a", "title", "Root Decision");
         let store = build_store_with_types(
             fields,
             vec![record_type_with_identity(Some("f-title"))],
             vec![view],
             vec![dv],
-            vec![("root-1", 2, serde_json::to_value(&root).unwrap())],
+            vec![("32aa0afd-b033-56bd-998f-95af06b3ba4a", 2, serde_json::to_value(&root).unwrap())],
         );
-        container_service::create_container(&store, make_container(vec!["root-1"], vec![]))
+        container_service::create_container(&store, make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec![]))
             .unwrap();
 
         let result = resolve_container_view(&store, input(None)).unwrap();
@@ -2137,15 +2137,15 @@ mod tests {
                 Some(VIEW_ID),
             )],
         );
-        let root = record("root-1", "title", "Root Decision");
+        let root = record("32aa0afd-b033-56bd-998f-95af06b3ba4a", "title", "Root Decision");
         let store = build_store_with_types(
             fields,
             vec![record_type_with_identity(Some("f-title"))],
             vec![view],
             vec![primary, alt],
-            vec![("root-1", 2, serde_json::to_value(&root).unwrap())],
+            vec![("32aa0afd-b033-56bd-998f-95af06b3ba4a", 2, serde_json::to_value(&root).unwrap())],
         );
-        container_service::create_container(&store, make_container(vec!["root-1"], vec![]))
+        container_service::create_container(&store, make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec![]))
             .unwrap();
 
         let result = resolve_container_view(&store, input(Some(ALT_DV_ID))).unwrap();
@@ -2204,7 +2204,7 @@ mod tests {
             field_view("f-status", 1, None, None),
         ]);
         let dv = multi_type_dv(two_col_sections());
-        let root = record("root-1", "title", "Root Decision");
+        let root = record("32aa0afd-b033-56bd-998f-95af06b3ba4a", "title", "Root Decision");
         let store = build_store_with_types(
             fields,
             vec![
@@ -2213,9 +2213,9 @@ mod tests {
             ],
             vec![view],
             vec![dv],
-            vec![("root-1", 2, serde_json::to_value(&root).unwrap())],
+            vec![("32aa0afd-b033-56bd-998f-95af06b3ba4a", 2, serde_json::to_value(&root).unwrap())],
         );
-        container_service::create_container(&store, make_container(vec!["root-1"], vec![]))
+        container_service::create_container(&store, make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec![]))
             .unwrap();
 
         let result = resolve_container_view(&store, input(None)).unwrap();
@@ -2252,7 +2252,7 @@ mod tests {
             field_view("f-status", 1, None, None),
         ]);
         let dv = multi_type_dv(two_col_sections());
-        let root = record("root-1", "title", "Root Decision");
+        let root = record("32aa0afd-b033-56bd-998f-95af06b3ba4a", "title", "Root Decision");
         let store = build_store_with_types(
             fields,
             vec![
@@ -2261,9 +2261,9 @@ mod tests {
             ],
             vec![view],
             vec![dv],
-            vec![("root-1", 2, serde_json::to_value(&root).unwrap())],
+            vec![("32aa0afd-b033-56bd-998f-95af06b3ba4a", 2, serde_json::to_value(&root).unwrap())],
         );
-        container_service::create_container(&store, make_container(vec!["root-1"], vec![]))
+        container_service::create_container(&store, make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec![]))
             .unwrap();
 
         let result = resolve_container_view(&store, input(None)).unwrap();
@@ -2285,7 +2285,7 @@ mod tests {
             field_view("f-status", 1, None, None),
         ]);
         let dv = multi_type_dv(two_col_sections());
-        let root = record("root-1", "title", "Root Decision");
+        let root = record("32aa0afd-b033-56bd-998f-95af06b3ba4a", "title", "Root Decision");
         let store = build_store_with_types(
             fields,
             vec![
@@ -2294,9 +2294,9 @@ mod tests {
             ],
             vec![view],
             vec![dv],
-            vec![("root-1", 2, serde_json::to_value(&root).unwrap())],
+            vec![("32aa0afd-b033-56bd-998f-95af06b3ba4a", 2, serde_json::to_value(&root).unwrap())],
         );
-        container_service::create_container(&store, make_container(vec!["root-1"], vec![]))
+        container_service::create_container(&store, make_container(vec!["32aa0afd-b033-56bd-998f-95af06b3ba4a"], vec![]))
             .unwrap();
 
         let result = resolve_container_view(&store, input(None)).unwrap();
@@ -2311,10 +2311,10 @@ mod tests {
     /// Cross-store roundtrip: common-identity `is_identity_column: true` must survive memory → file.
     #[test]
     fn resolve_view_roundtrip_marks_identity_column_when_all_types_agree() {
-        const F_TITLE: &str = "field-title-0001";
-        const F_STATUS: &str = "field-status-0001";
-        const VIEW: &str = "view-decision-0001";
-        const DV: &str = "dv-decision-0001";
+        const F_TITLE: &str = "f5e41269-b5be-5d08-a93f-c80557045fa2";
+        const F_STATUS: &str = "585258b2-741f-5a60-a972-0d5a20564a35";
+        const VIEW: &str = "07d3a05c-45f3-58ff-9aff-deaf00f03711";
+        const DV: &str = "be5b4321-e32d-54fa-84a7-e9fbe00ee6b3";
         const TYPE_A: &str = "type-decision-aaa1";
         const TYPE_B: &str = "type-decision-bbb1";
         const ROOT: &str = "00000000-0000-4000-8000-0000000a0001";

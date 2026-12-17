@@ -342,7 +342,7 @@ mod tests {
             created_by: None,
             field_meta: None,
             instance_id: "r1".to_string(),
-            type_id: "t1".to_string(),
+            type_id: "c51e481d-7aa6-5114-b4b2-64861f31029a".to_string(),
             type_version: 1,
             type_namespace: "example".to_string(),
             type_name: "entry".to_string(),

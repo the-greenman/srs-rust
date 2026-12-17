@@ -473,7 +473,7 @@ mod tests {
             created_by: None,
             field_meta: None,
             instance_id: id.to_string(),
-            type_id: "t-test-0001".to_string(),
+            type_id: "a7e5e904-47c5-5fa3-b8d0-bde36912cd78".to_string(),
             type_version: 1,
             type_namespace: "com.test".to_string(),
             type_name: "item".to_string(),
@@ -796,7 +796,7 @@ mod tests {
             root: PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "test-pkg".to_string(),
+            id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),
@@ -944,7 +944,7 @@ mod tests {
             root: PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "test-pkg".to_string(),
+            id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),

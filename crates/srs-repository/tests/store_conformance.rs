@@ -60,7 +60,7 @@ fn init_input() -> InitializeRepositoryInput {
             description: None,
         },
         primary_package: PrimaryPackageMetadata {
-            id: "conf-pkg-001".to_string(),
+            id: "ee4ed58e-18c7-5832-964a-ccb5021e9ae6".to_string(),
             namespace: "com.test.conf".to_string(),
             name: "primary".to_string(),
             version: "1.0.0".to_string(),

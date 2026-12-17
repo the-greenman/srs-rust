@@ -902,7 +902,7 @@ mod tests {
         MemoryStore::new(
             manifest,
             crate::package::Package {
-                id: "test-pkg".to_string(),
+                id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
                 namespace: "com.test".to_string(),
                 name: "test".to_string(),
                 version: "1.0.0".to_string(),
@@ -947,7 +947,7 @@ mod tests {
         MemoryStore::new(
             manifest,
             crate::package::Package {
-                id: "test-pkg".to_string(),
+                id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
                 namespace: "com.test".to_string(),
                 name: "test".to_string(),
                 version: "1.0.0".to_string(),
@@ -1198,7 +1198,7 @@ mod tests {
         let store = MemoryStore::new(
             manifest,
             crate::package::Package {
-                id: "test-pkg".to_string(),
+                id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
                 namespace: "com.test".to_string(),
                 name: "test".to_string(),
                 version: "1.0.0".to_string(),
@@ -1661,7 +1661,7 @@ mod tests {
 
         let body_field = Field {
             schema: None,
-            id: "field-body-00001".to_string(),
+            id: "b3bcdc7b-1c9a-54d8-83b7-a335946402e1".to_string(),
             namespace: "com.test".to_string(),
             name: "body".to_string(),
             version: 1,
@@ -1682,13 +1682,13 @@ mod tests {
             schema: None,
             ai_guidance: None,
             tags: None,
-            id: "type-simple-00001".to_string(),
+            id: "811ac674-4457-59ce-93dc-ad6274a3a60e".to_string(),
             namespace: "com.test".to_string(),
             name: "simple-type".to_string(),
             version: 1,
             description: "Simple test type".to_string(),
             fields: vec![FieldAssignment {
-                field_id: "field-body-00001".to_string(),
+                field_id: "b3bcdc7b-1c9a-54d8-83b7-a335946402e1".to_string(),
                 order: 0,
                 required: false,
                 display_label: None,
@@ -1723,7 +1723,7 @@ mod tests {
             root: PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "test-package-00001".to_string(),
+            id: "0f69d480-cf1f-545e-aa3f-8fba3b637767".to_string(),
             namespace: "com.test".to_string(),
             name: "test-package".to_string(),
             version: "1.0.0".to_string(),
@@ -1920,7 +1920,7 @@ mod tests {
         let store = MemoryStore::new(
             manifest,
             crate::package::Package {
-                id: "test-pkg-00001".to_string(),
+                id: "46e95d8f-9d21-5e27-bbee-1550aa986122".to_string(),
                 namespace: "com.test".to_string(),
                 name: "test-pkg".to_string(),
                 version: "1.0.0".to_string(),

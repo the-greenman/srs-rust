@@ -904,7 +904,7 @@ mod tests {
                     description: None,
                 },
                 primary_package: PrimaryPackageMetadata {
-                    id: "test-pkg-id".to_string(),
+                    id: "7b9ad99c-7ce9-5d36-a02b-77fc43315c5d".to_string(),
                     namespace: "com.example.test".to_string(),
                     name: "test-package".to_string(),
                     version: "1.0.0".to_string(),
@@ -1272,7 +1272,7 @@ mod tests {
                     description: None,
                 },
                 primary_package: PrimaryPackageMetadata {
-                    id: "filestore-pkg-id".to_string(),
+                    id: "652c2cf5-23fd-569e-9bac-c4b13146bde0".to_string(),
                     namespace: "com.example.filetest".to_string(),
                     name: "filestore-package".to_string(),
                     version: "1.0.0".to_string(),
@@ -1319,7 +1319,7 @@ mod tests {
 
     #[test]
     fn test_archive_roundtrip_with_source_documents() {
-        const SIDECAR_JSON: &str = r#"{"documentId":"test-doc-aaaa","contentPath":"my-doc.pdf","contentType":"application/pdf","createdAt":"2026-01-01T00:00:00Z"}"#;
+        const SIDECAR_JSON: &str = r#"{"documentId":"66cf00cb-5dd0-582c-9629-a4a1dcc8798e","contentPath":"my-doc.pdf","contentType":"application/pdf","createdAt":"2026-01-01T00:00:00Z"}"#;
         const BINARY_CONTENT: &[u8] = b"\x00\x01\x02\x03 binary pdf content";
 
         let source = init_memory_store();
@@ -1363,7 +1363,7 @@ mod tests {
 
     #[test]
     fn test_archive_roundtrip_with_source_documents_subdir() {
-        const SIDECAR_JSON: &str = r#"{"documentId":"subdir-doc-bbbb","contentPath":"reports/2026/analysis.pdf","contentType":"application/pdf","createdAt":"2026-01-01T00:00:00Z"}"#;
+        const SIDECAR_JSON: &str = r#"{"documentId":"9e045707-b4a1-5c90-8f1f-a8842b09f045","contentPath":"reports/2026/analysis.pdf","contentType":"application/pdf","createdAt":"2026-01-01T00:00:00Z"}"#;
         const BINARY_CONTENT: &[u8] = b"subdir pdf bytes";
 
         let source = init_memory_store();
@@ -1405,7 +1405,7 @@ mod tests {
     fn test_archive_tombstone_roundtrip() {
         // Tombstone: sidecar present, content file absent — index entry survives pack→unpack.
         // Verifies ADR-031: tombstone state is valid and must not be lost in archive roundtrip.
-        const SIDECAR_JSON: &str = r#"{"documentId":"tombstone-doc-dddd","contentPath":"gone.pdf","contentType":"application/pdf","createdAt":"2026-01-01T00:00:00Z"}"#;
+        const SIDECAR_JSON: &str = r#"{"documentId":"3d08c71a-bb6d-5e91-ae2d-b921aeffda6e","contentPath":"gone.pdf","contentType":"application/pdf","createdAt":"2026-01-01T00:00:00Z"}"#;
 
         let source = init_memory_store();
         source
@@ -1452,7 +1452,7 @@ mod tests {
         use crate::store::FileStore;
         use tempfile::tempdir;
 
-        const SIDECAR_JSON: &str = r#"{"documentId":"checksum-doc-cccc","contentPath":"doc.pdf","contentType":"application/pdf","createdAt":"2026-01-01T00:00:00Z"}"#;
+        const SIDECAR_JSON: &str = r#"{"documentId":"1dda781f-39f9-561b-9ac9-175fd540cb78","contentPath":"doc.pdf","contentType":"application/pdf","createdAt":"2026-01-01T00:00:00Z"}"#;
 
         let source = init_memory_store();
         source
@@ -1488,7 +1488,7 @@ mod tests {
         use crate::store::FileStore;
         use tempfile::tempdir;
 
-        const SIDECAR_JSON: &str = r#"{"documentId":"filestore-doc-dddd","contentPath":"report.pdf","contentType":"application/pdf","createdAt":"2026-01-01T00:00:00Z"}"#;
+        const SIDECAR_JSON: &str = r#"{"documentId":"95276217-ef3f-5478-a281-327a9fa29a3b","contentPath":"report.pdf","contentType":"application/pdf","createdAt":"2026-01-01T00:00:00Z"}"#;
         const BINARY_CONTENT: &[u8] = b"binary report content\x00\x01\x02";
 
         let source_dir = tempdir().unwrap();
@@ -1503,7 +1503,7 @@ mod tests {
                     description: None,
                 },
                 primary_package: PrimaryPackageMetadata {
-                    id: "src-pkg-id".to_string(),
+                    id: "7fabe5f0-534d-5e4d-93fc-998720028428".to_string(),
                     namespace: "com.example.srcdoc".to_string(),
                     name: "src-package".to_string(),
                     version: "1.0.0".to_string(),

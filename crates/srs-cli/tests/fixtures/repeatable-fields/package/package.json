@@ -1,6 +1,6 @@
 {
   "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-  "id": "fixture.repeatable-fields.pkg",
+  "id": "8d2731bb-2a6d-5830-b275-07943dbf951d",
   "namespace": "fixture.repeatable",
   "name": "repeatable-fields",
   "title": "Repeatable Fields Fixture Package",

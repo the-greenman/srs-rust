@@ -19,7 +19,7 @@ fn create_temp_repo() -> TempDir {
     std::fs::write(
         package_dir.join("package.json"),
         serde_json::to_string_pretty(&serde_json::json!({
-            "id": "primary-pkg",
+            "id": "c9286403-93b2-5a92-8f28-07fbeddb09cc",
             "namespace": "com.test",
             "name": "primary",
             "version": "1.0.0",

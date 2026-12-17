@@ -3449,7 +3449,7 @@ mod tests {
 
         let def = RelationTypeDefinition {
             schema: Some(RELATION_TYPE_SCHEMA_ID.to_string()),
-            id: "rt-001".to_string(),
+            id: "5ca8c3ab-998f-5694-ad6e-a5187fd0f5a1".to_string(),
             version: 1,
             key: "test-link".to_string(),
             namespace: "com.test".to_string(),
@@ -3523,7 +3523,7 @@ mod tests {
     #[test]
     fn relation_type_retire_refused_while_relations_use_the_key() {
         let store = MemoryStore::default();
-        let def = retire_test_def("rt-ret-001", "retire-link");
+        let def = retire_test_def("4d8fed24-0ff9-59a2-9e67-6b39b6417c3a", "retire-link");
         create_relation_type(&store, def.clone(), None).unwrap();
         let rel_json = serde_json::json!({
             "relations": [{
@@ -3544,7 +3544,7 @@ mod tests {
                 count,
                 used_by,
             }) => {
-                assert_eq!(id, "rt-ret-001");
+                assert_eq!(id, "4d8fed24-0ff9-59a2-9e67-6b39b6417c3a");
                 assert_eq!(key, "retire-link");
                 assert_eq!(count, 1);
                 assert_eq!(used_by, vec!["eeeeeeee-0000-4000-8000-000000000041"]);
@@ -3553,7 +3553,7 @@ mod tests {
         }
 
         // Nothing written: the stored definition is still not retired.
-        let (path, _) = find_relation_type_path(&store, "rt-ret-001")
+        let (path, _) = find_relation_type_path(&store, "4d8fed24-0ff9-59a2-9e67-6b39b6417c3a")
             .unwrap()
             .unwrap();
         let stored = store.load_instance_json(&path).unwrap();
@@ -3574,7 +3574,7 @@ mod tests {
     #[test]
     fn relation_type_rekey_refused_while_relations_use_the_old_key() {
         let store = MemoryStore::default();
-        let def = retire_test_def("rt-rk-001", "rekey-link");
+        let def = retire_test_def("10ac4356-a798-5e22-8ce5-dbac8a032d55", "rekey-link");
         create_relation_type(&store, def.clone(), None).unwrap();
         let rel_json = serde_json::json!({
             "relations": [{
@@ -3586,7 +3586,7 @@ mod tests {
         });
         crate::store::write_relations_standalone_for_test(&store, &rel_json);
 
-        let (path, _) = find_relation_type_path(&store, "rt-rk-001")
+        let (path, _) = find_relation_type_path(&store, "10ac4356-a798-5e22-8ce5-dbac8a032d55")
             .unwrap()
             .unwrap();
         let before = store.load_instance_json(&path).unwrap();
@@ -3601,7 +3601,7 @@ mod tests {
                 count,
                 used_by,
             }) => {
-                assert_eq!(id, "rt-rk-001");
+                assert_eq!(id, "10ac4356-a798-5e22-8ce5-dbac8a032d55");
                 assert_eq!(old_key, "rekey-link");
                 assert_eq!(new_key, "rekey-link-renamed");
                 assert_eq!(count, 1);
@@ -3621,7 +3621,7 @@ mod tests {
     #[test]
     fn relation_type_rekey_allowed_when_no_relations_use_the_old_key() {
         let store = MemoryStore::default();
-        let def = retire_test_def("rt-rk-002", "unused-rekey-link");
+        let def = retire_test_def("ae905b82-daae-5243-b161-919ba09ebaa6", "unused-rekey-link");
         create_relation_type(&store, def.clone(), None).unwrap();
         let mut rekeyed = def;
         rekeyed.key = "unused-rekey-link-renamed".to_string();
@@ -3632,7 +3632,7 @@ mod tests {
     #[test]
     fn relation_type_retire_allowed_when_no_relations_use_the_key() {
         let store = MemoryStore::default();
-        let def = retire_test_def("rt-ret-002", "unused-retire-link");
+        let def = retire_test_def("e2ef494b-2e98-5ec6-a72f-37ab104218ff", "unused-retire-link");
         create_relation_type(&store, def.clone(), None).unwrap();
 
         let mut retired = def;
@@ -3642,19 +3642,19 @@ mod tests {
 
     // srs-rust#1476: RFC-006 V5 step 1 — a retired definition does not hold its key.
     fn retire_then_reuse_key<S: RepositoryStore>(store: &S) {
-        let old = retire_test_def("aaaaaaaa-old", "com.test/reused");
+        let old = retire_test_def("e46fb755-2d94-5473-8965-40d4f0d93ba1", "com.test/reused");
         create_relation_type(store, old.clone(), None).unwrap();
         let mut retired = old;
         retired.status = Some(RelationTypeStatus::Retired);
         update_relation_type(store, retired).unwrap();
 
-        let mut fresh = retire_test_def("bbbbbbbb-new", "com.test/reused");
+        let mut fresh = retire_test_def("285f2a51-e6e4-5b8c-b661-04cadd59a638", "com.test/reused");
         fresh.label = "Reused".to_string();
         create_relation_type(store, fresh, None).unwrap_or_else(|e| panic!("reuse refused: {e:?}"));
 
         let package = store.load_package().expect("repository still loads");
         let resolved = package.resolve_relation_type("com.test/reused").unwrap();
-        assert_eq!(resolved.id, "bbbbbbbb-new", "the live definition resolves");
+        assert_eq!(resolved.id, "285f2a51-e6e4-5b8c-b661-04cadd59a638", "the live definition resolves");
         assert_eq!(
             package
                 .relation_type_definitions
@@ -3684,7 +3684,7 @@ mod tests {
         std::fs::write(
             temp.path().join("package/package.json"),
             serde_json::json!({
-                "id": "pkg",
+                "id": "a7c8f92b-d119-5b1d-b7c0-c09033941a93",
                 "namespace": "com.test",
                 "name": "test",
                 "version": "1.0.0",
@@ -3708,7 +3708,7 @@ mod tests {
         let store = MemoryStore::default();
         create_relation_type(
             &store,
-            retire_test_def("aaaaaaaa-live", "com.test/dup"),
+            retire_test_def("90bb4cb8-36f0-5f3d-8f16-0a27645353ab", "com.test/dup"),
             None,
         )
         .unwrap();
@@ -3734,7 +3734,7 @@ mod tests {
 
         let def = RelationTypeDefinition {
             schema: Some(RELATION_TYPE_SCHEMA_ID.to_string()),
-            id: "rt-002".to_string(),
+            id: "df5c07cc-c318-55e7-8965-ed512f89231e".to_string(),
             version: 1,
             key: "unused-link".to_string(),
             namespace: "com.test".to_string(),
@@ -3768,7 +3768,7 @@ mod tests {
         // exactly the pre-implicit-core-merge shape srs-rust#995 describes (muSrs).
         let def = RelationTypeDefinition {
             schema: Some(RELATION_TYPE_SCHEMA_ID.to_string()),
-            id: "rt-shadow-precedes".to_string(),
+            id: "b6bb16e0-3785-52f7-a9a8-ebf6f65fbefc".to_string(),
             version: 1,
             key: "precedes".to_string(),
             namespace: "com.test".to_string(),
@@ -3866,7 +3866,7 @@ mod tests {
         // Distinct 8-char prefixes (`create_relation_type` derives the on-disk
         // filename from key-slug + id[..8]) so the two definitions do not collide
         // on the same file.
-        create_relation_type(&store, make_def("aaa1-shared-key-def"), None).unwrap();
+        create_relation_type(&store, make_def("cd1816e8-81fa-5dd4-8f0d-d44e92c0858f"), None).unwrap();
         // The second definition is installed below the service (as a hand-merged
         // repository would hold it): `create_relation_type` now refuses a held key
         // (srs-rust#1474).
@@ -3883,7 +3883,7 @@ mod tests {
         });
         crate::store::write_relations_standalone_for_test(&store, &rel_json);
 
-        let result = delete_relation_type(&store, "aaa1-shared-key-def").unwrap();
+        let result = delete_relation_type(&store, "cd1816e8-81fa-5dd4-8f0d-d44e92c0858f").unwrap();
         crate::diagnostic::assert_parallel(&result.diagnostics, &result.diagnostics_structured);
         assert_eq!(
             result.diagnostics_structured[0].code,
@@ -3929,7 +3929,7 @@ mod tests {
 
         let def = RelationTypeDefinition {
             schema: Some(RELATION_TYPE_SCHEMA_ID.to_string()),
-            id: "rt-sub-001".to_string(),
+            id: "a0e1b171-ba36-50d6-a222-d31babb88e29".to_string(),
             version: 1,
             key: "gov-link".to_string(),
             namespace: "com.gov".to_string(),
@@ -4057,7 +4057,7 @@ mod tests {
         std::fs::write(
             temp.path().join("package/package.json"),
             serde_json::json!({
-                "id": "pkg",
+                "id": "a7c8f92b-d119-5b1d-b7c0-c09033941a93",
                 "namespace": "com.test",
                 "name": "test",
                 "version": "1.0.0",
@@ -4082,7 +4082,7 @@ mod tests {
 
         let def = RelationTypeDefinition {
             schema: Some(RELATION_TYPE_SCHEMA_ID.to_string()),
-            id: "rt-sub-002".to_string(),
+            id: "33e2c09f-4be8-5a22-9bdb-67523f3b529c".to_string(),
             version: 1,
             key: "gov-file-link".to_string(),
             namespace: "com.gov".to_string(),
@@ -4149,7 +4149,7 @@ mod tests {
 
         let def = RelationTypeDefinition {
             schema: Some(RELATION_TYPE_SCHEMA_ID.to_string()),
-            id: "rt-sub-003".to_string(),
+            id: "1adf84b1-663e-53ef-ac9b-f46f7d252ca6".to_string(),
             version: 1,
             key: "comments-on".to_string(),
             namespace: "com.mudemocracy.essay".to_string(),
@@ -4205,7 +4205,7 @@ mod tests {
     fn relation_type_key_equal_to_source_role_is_refused() {
         let store = MemoryStore::default();
         let err =
-            create_relation_type(&store, rt_def_for_key("rt-e", "evidence"), None).unwrap_err();
+            create_relation_type(&store, rt_def_for_key("faf7acf8-def8-5743-a1b9-44bad2899a0c", "evidence"), None).unwrap_err();
         assert!(err.to_string().contains("I-88"), "got {err:?}");
         assert!(store
             .load_package()
@@ -4214,8 +4214,8 @@ mod tests {
             .iter()
             .all(|d| d.key != "evidence"));
 
-        create_relation_type(&store, rt_def_for_key("rt-a", "com.acme/evidence"), None).unwrap();
-        let err = update_relation_type(&store, rt_def_for_key("rt-a", "attaches")).unwrap_err();
+        create_relation_type(&store, rt_def_for_key("0bec6674-4c3b-50ec-8228-0dd455c17d2d", "com.acme/evidence"), None).unwrap();
+        let err = update_relation_type(&store, rt_def_for_key("0bec6674-4c3b-50ec-8228-0dd455c17d2d", "attaches")).unwrap_err();
         assert!(err.to_string().contains("I-88"), "got {err:?}");
     }
 
@@ -4223,10 +4223,10 @@ mod tests {
     #[test]
     fn create_relation_type_refuses_key_held_by_another_definition() {
         let store = MemoryStore::default();
-        create_relation_type(&store, rt_def_for_key("rt-a", "com.example/k"), None).unwrap();
+        create_relation_type(&store, rt_def_for_key("0bec6674-4c3b-50ec-8228-0dd455c17d2d", "com.example/k"), None).unwrap();
         let before = store.all_data().len();
 
-        let err = create_relation_type(&store, rt_def_for_key("rt-b", "com.example/k"), None)
+        let err = create_relation_type(&store, rt_def_for_key("259d8de4-6687-5e39-8e6f-d5abed1c809c", "com.example/k"), None)
             .unwrap_err();
         assert!(
             matches!(err, RepositoryError::RelationTypeDefinitionConflict { .. }),
@@ -4240,19 +4240,19 @@ mod tests {
     #[test]
     fn create_relation_type_same_id_same_key_is_not_a_conflict() {
         let store = MemoryStore::default();
-        create_relation_type(&store, rt_def_for_key("rt-a", "com.example/k"), None).unwrap();
-        create_relation_type(&store, rt_def_for_key("rt-a", "com.example/k"), None).unwrap();
+        create_relation_type(&store, rt_def_for_key("0bec6674-4c3b-50ec-8228-0dd455c17d2d", "com.example/k"), None).unwrap();
+        create_relation_type(&store, rt_def_for_key("0bec6674-4c3b-50ec-8228-0dd455c17d2d", "com.example/k"), None).unwrap();
     }
 
     /// srs-rust#1474: an update that renames onto a held key is refused.
     #[test]
     fn update_relation_type_refuses_key_held_by_another_definition() {
         let store = MemoryStore::default();
-        create_relation_type(&store, rt_def_for_key("rt-a", "com.example/a"), None).unwrap();
-        create_relation_type(&store, rt_def_for_key("rt-b", "com.example/b"), None).unwrap();
+        create_relation_type(&store, rt_def_for_key("0bec6674-4c3b-50ec-8228-0dd455c17d2d", "com.example/a"), None).unwrap();
+        create_relation_type(&store, rt_def_for_key("259d8de4-6687-5e39-8e6f-d5abed1c809c", "com.example/b"), None).unwrap();
 
         let err =
-            update_relation_type(&store, rt_def_for_key("rt-b", "com.example/a")).unwrap_err();
+            update_relation_type(&store, rt_def_for_key("259d8de4-6687-5e39-8e6f-d5abed1c809c", "com.example/a")).unwrap_err();
         assert!(
             matches!(err, RepositoryError::RelationTypeDefinitionConflict { .. }),
             "got {err:?}"

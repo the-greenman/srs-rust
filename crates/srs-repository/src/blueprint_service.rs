@@ -436,7 +436,7 @@ mod tests {
             version: 1,
             description: "test blueprint".to_string(),
             root_types: vec![TypeRef {
-                type_id: "core/decision".to_string(),
+                type_id: "8e460edc-db34-560c-ac5a-6f8844d86c5f".to_string(),
                 type_version: Some(1),
             }],
             structure: vec![],
@@ -454,11 +454,11 @@ mod tests {
         bp.structure = vec![RelationSpec {
             relation_type: "contains".to_string(),
             source_type: TypeRef {
-                type_id: "core/decision".to_string(),
+                type_id: "8e460edc-db34-560c-ac5a-6f8844d86c5f".to_string(),
                 type_version: Some(1),
             },
             target_type: TypeRef {
-                type_id: "core/decision".to_string(),
+                type_id: "8e460edc-db34-560c-ac5a-6f8844d86c5f".to_string(),
                 type_version: Some(1),
             },
             cardinality: Some(card.to_string()),
@@ -746,11 +746,11 @@ mod tests {
             RelationSpec {
                 relation_type: "depends-on".to_string(),
                 source_type: TypeRef {
-                    type_id: "b/type".to_string(),
+                    type_id: "1fd8b99c-2d26-53a0-963a-9c2a533d8b18".to_string(),
                     type_version: Some(1),
                 },
                 target_type: TypeRef {
-                    type_id: "a/type".to_string(),
+                    type_id: "b2565602-d6c9-5109-bdab-ad487b3869ad".to_string(),
                     type_version: Some(1),
                 },
                 cardinality: None,
@@ -759,11 +759,11 @@ mod tests {
             RelationSpec {
                 relation_type: "contains".to_string(),
                 source_type: TypeRef {
-                    type_id: "a/type".to_string(),
+                    type_id: "b2565602-d6c9-5109-bdab-ad487b3869ad".to_string(),
                     type_version: Some(1),
                 },
                 target_type: TypeRef {
-                    type_id: "a/type".to_string(),
+                    type_id: "b2565602-d6c9-5109-bdab-ad487b3869ad".to_string(),
                     type_version: Some(1),
                 },
                 cardinality: None,
@@ -771,11 +771,11 @@ mod tests {
             },
         ];
         bp.root_types.push(TypeRef {
-            type_id: "b/type".to_string(),
+            type_id: "1fd8b99c-2d26-53a0-963a-9c2a533d8b18".to_string(),
             type_version: Some(1),
         });
         bp.root_types.push(TypeRef {
-            type_id: "a/type".to_string(),
+            type_id: "b2565602-d6c9-5109-bdab-ad487b3869ad".to_string(),
             type_version: Some(1),
         });
 
@@ -826,7 +826,7 @@ mod tests {
             provenance: None,
         };
         let package = crate::package::Package {
-            id: "pkg".to_string(),
+            id: "a7c8f92b-d119-5b1d-b7c0-c09033941a93".to_string(),
             namespace: "com.test".to_string(),
             name: "test-package".to_string(),
             version: "1.0.0".to_string(),
@@ -850,11 +850,11 @@ mod tests {
         bp.structure = vec![RelationSpec {
             relation_type: "depends-on".to_string(),
             source_type: TypeRef {
-                type_id: "type-src".to_string(),
+                type_id: "b193c41c-b590-5e55-a837-210e33ab647f".to_string(),
                 type_version: Some(1),
             },
             target_type: TypeRef {
-                type_id: "type-does-not-exist".to_string(),
+                type_id: "6c61bf8b-cdf5-5802-a7b9-015e5fa28498".to_string(),
                 type_version: Some(1),
             },
             cardinality: None,

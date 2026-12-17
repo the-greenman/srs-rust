@@ -627,7 +627,7 @@ mod tests {
             root: PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "test-pkg".to_string(),
+            id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
             namespace: "test.ns".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),
@@ -678,7 +678,7 @@ mod tests {
             // `extra` bag entry — this is what `type_brief` reads.
             ai_guidance: Some(serde_json::json!({"note": "Extract a structured article."})),
             tags: None,
-            id: "type-111".to_string(),
+            id: "b4e83df0-4d16-5455-981b-2ca0b293e197".to_string(),
             namespace: "test.ns".to_string(),
             name: "article".to_string(),
             version: 1,
@@ -687,7 +687,7 @@ mod tests {
             // → sorted result is [summary(1), title(2)]
             fields: vec![
                 FieldAssignment {
-                    field_id: "field-aaa".to_string(),
+                    field_id: "4e352b45-5e0b-5061-9abe-fa6f6c6fc821".to_string(),
                     order: 2,
                     required: true,
                     display_label: None,
@@ -719,7 +719,7 @@ mod tests {
     fn make_store_with_blueprint_and_type() -> (MemoryStore, String) {
         let store = make_package_store(
             vec![
-                make_field("field-aaa", "title", FieldType::string()),
+                make_field("4e352b45-5e0b-5061-9abe-fa6f6c6fc821", "title", FieldType::string()),
                 make_field("field-bbb", "summary", FieldType::text()),
             ],
             vec![make_article_type()],
@@ -732,7 +732,7 @@ mod tests {
             version: 1,
             description: "A test blueprint".to_string(),
             root_types: vec![TypeRef {
-                type_id: "type-111".to_string(),
+                type_id: "b4e83df0-4d16-5455-981b-2ca0b293e197".to_string(),
                 type_version: Some(1),
             }],
             structure: vec![],
@@ -801,7 +801,7 @@ mod tests {
             version: 1,
             description: String::new(),
             root_types: vec![TypeRef {
-                type_id: "no-such-type".to_string(),
+                type_id: "2ee22eb2-6b76-563f-b0da-d55566f22714".to_string(),
                 type_version: Some(1),
             }],
             structure: vec![],
@@ -872,7 +872,7 @@ mod tests {
             "dependsOn": [],
             "question": "What is the main topic?",
             "completionCriteria": "Topic identified.",
-            "contributesTo": [{"fieldId": "field-aaa"}],
+            "contributesTo": [{"fieldId": "4e352b45-5e0b-5061-9abe-fa6f6c6fc821"}],
             "aiGuidance": {"purpose": "Focus on primary subjects."}
         });
         let stage: ProtocolStage = serde_json::from_value(v).unwrap();
@@ -887,7 +887,7 @@ mod tests {
         assert_eq!(
             brief.contributes_to,
             Some(vec![FieldRef {
-                field_id: "field-aaa".to_string(),
+                field_id: "4e352b45-5e0b-5061-9abe-fa6f6c6fc821".to_string(),
                 type_id: None,
             }])
         );
@@ -1057,7 +1057,7 @@ mod tests {
     #[test]
     fn test_brief_structure_relay() {
         let store = make_package_store(
-            vec![make_field("field-aaa", "title", FieldType::string())],
+            vec![make_field("4e352b45-5e0b-5061-9abe-fa6f6c6fc821", "title", FieldType::string())],
             vec![make_article_type()],
         );
         let blueprint = Blueprint {
@@ -1068,17 +1068,17 @@ mod tests {
             version: 1,
             description: String::new(),
             root_types: vec![TypeRef {
-                type_id: "type-111".to_string(),
+                type_id: "b4e83df0-4d16-5455-981b-2ca0b293e197".to_string(),
                 type_version: Some(1),
             }],
             structure: vec![RelationSpec {
                 relation_type: "contains".to_string(),
                 source_type: TypeRef {
-                    type_id: "type-111".to_string(),
+                    type_id: "b4e83df0-4d16-5455-981b-2ca0b293e197".to_string(),
                     type_version: Some(1),
                 },
                 target_type: TypeRef {
-                    type_id: "type-222".to_string(),
+                    type_id: "6cf924a1-50f6-50db-bdf4-ecc0fdf45e5b".to_string(),
                     type_version: Some(1),
                 },
                 cardinality: Some("one-to-many".to_string()),
@@ -1102,8 +1102,8 @@ mod tests {
 
         assert_eq!(result.structure.len(), 1);
         assert_eq!(result.structure[0].relation_type, "contains");
-        assert_eq!(result.structure[0].source_type_id, "type-111");
-        assert_eq!(result.structure[0].target_type_id, "type-222");
+        assert_eq!(result.structure[0].source_type_id, "b4e83df0-4d16-5455-981b-2ca0b293e197");
+        assert_eq!(result.structure[0].target_type_id, "6cf924a1-50f6-50db-bdf4-ecc0fdf45e5b");
         assert_eq!(
             result.structure[0].cardinality.as_deref(),
             Some("one-to-many")
@@ -1124,13 +1124,13 @@ mod tests {
         let (proto_fields, proto_type) = make_protocol_fields_and_type();
         let store = make_package_store(
             [
-                vec![make_field("field-aaa", "title", FieldType::string())],
+                vec![make_field("4e352b45-5e0b-5061-9abe-fa6f6c6fc821", "title", FieldType::string())],
                 proto_fields,
             ]
             .concat(),
             vec![make_article_type(), proto_type],
         );
-        // Create a blueprint whose root type is "type-111"
+        // Create a blueprint whose root type is "b4e83df0-4d16-5455-981b-2ca0b293e197"
         let blueprint = Blueprint {
             schema: None,
             id: String::new(),
@@ -1139,7 +1139,7 @@ mod tests {
             version: 1,
             description: String::new(),
             root_types: vec![TypeRef {
-                type_id: "type-111".to_string(),
+                type_id: "b4e83df0-4d16-5455-981b-2ca0b293e197".to_string(),
                 type_version: Some(1),
             }],
             structure: vec![],
@@ -1152,16 +1152,16 @@ mod tests {
         };
         let created = create_blueprint(&store, blueprint, None).unwrap();
 
-        // Import a protocol that targets "type-111"
+        // Import a protocol that targets "b4e83df0-4d16-5455-981b-2ca0b293e197"
         import_protocol(
             &store,
             ImportProtocolInput {
                 raw: serde_json::json!({
-                    "id": "proto-001",
+                    "id": "468c2a20-b818-5548-bb45-a7ff5e855166",
                     "namespace": "test.ns",
                     "name": "Article Protocol",
                     "version": 1,
-                    "targetType": "type-111",
+                    "targetType": "b4e83df0-4d16-5455-981b-2ca0b293e197",
                     "createdAt": "2026-01-01T00:00:00Z",
                     "stages": [{
                         "stageId": "s1",
@@ -1186,7 +1186,7 @@ mod tests {
 
         assert!(result.protocol.is_some(), "protocol should be found");
         let proto = result.protocol.unwrap();
-        assert_eq!(proto.protocol_id, "proto-001");
+        assert_eq!(proto.protocol_id, "468c2a20-b818-5548-bb45-a7ff5e855166");
         assert_eq!(proto.protocol_name, "Article Protocol");
         assert_eq!(proto.stages.len(), 1);
         assert_eq!(proto.stages[0].stage_id, "s1");
@@ -1233,7 +1233,7 @@ mod tests {
         let (proto_fields, proto_type) = make_protocol_fields_and_type();
         let store = make_package_store(
             [
-                vec![make_field("field-aaa", "title", FieldType::string())],
+                vec![make_field("4e352b45-5e0b-5061-9abe-fa6f6c6fc821", "title", FieldType::string())],
                 proto_fields,
             ]
             .concat(),
@@ -1247,7 +1247,7 @@ mod tests {
             version: 1,
             description: String::new(),
             root_types: vec![TypeRef {
-                type_id: "type-111".to_string(),
+                type_id: "b4e83df0-4d16-5455-981b-2ca0b293e197".to_string(),
                 type_version: Some(1),
             }],
             structure: vec![],
@@ -1264,11 +1264,11 @@ mod tests {
             &store,
             ImportProtocolInput {
                 raw: serde_json::json!({
-                    "id": "proto-002",
+                    "id": "8f4a116e-9fb8-5b8f-a30c-7dbd44b9b46b",
                     "namespace": "test.ns",
                     "name": "Validation Protocol",
                     "version": 1,
-                    "targetType": "type-111",
+                    "targetType": "b4e83df0-4d16-5455-981b-2ca0b293e197",
                     "createdAt": "2026-01-01T00:00:00Z",
                     "stages": [{
                         "stageId": "s1",
@@ -1276,8 +1276,8 @@ mod tests {
                         "order": 1,
                         "dependsOn": [],
                         "contributesTo": [
-                            {"fieldId": "field-aaa"},
-                            {"fieldId": "nonexistent-field-id"}
+                            {"fieldId": "4e352b45-5e0b-5061-9abe-fa6f6c6fc821"},
+                            {"fieldId": "5c295b31-4330-5b6b-875c-3aa6d0fb0942"}
                         ]
                     }]
                 }),
@@ -1304,14 +1304,14 @@ mod tests {
             result
                 .diagnostics
                 .iter()
-                .any(|d| d.contains("nonexistent-field-id")),
+                .any(|d| d.contains("5c295b31-4330-5b6b-875c-3aa6d0fb0942")),
             "expected diagnostic for nonexistent-field-id, got: {:?}",
             result.diagnostics
         );
 
         // The valid fieldId must NOT produce a diagnostic
         assert!(
-            !result.diagnostics.iter().any(|d| d.contains("field-aaa")),
+            !result.diagnostics.iter().any(|d| d.contains("4e352b45-5e0b-5061-9abe-fa6f6c6fc821")),
             "should not produce diagnostic for valid field-aaa, got: {:?}",
             result.diagnostics
         );
@@ -1322,7 +1322,7 @@ mod tests {
         let (proto_fields, proto_type) = make_protocol_fields_and_type();
         let store = make_package_store(
             [
-                vec![make_field("field-aaa", "title", FieldType::string())],
+                vec![make_field("4e352b45-5e0b-5061-9abe-fa6f6c6fc821", "title", FieldType::string())],
                 proto_fields,
             ]
             .concat(),
@@ -1336,7 +1336,7 @@ mod tests {
             version: 1,
             description: String::new(),
             root_types: vec![TypeRef {
-                type_id: "type-111".to_string(),
+                type_id: "b4e83df0-4d16-5455-981b-2ca0b293e197".to_string(),
                 type_version: Some(1),
             }],
             structure: vec![],
@@ -1353,11 +1353,11 @@ mod tests {
             &store,
             ImportProtocolInput {
                 raw: serde_json::json!({
-                    "id": "proto-003",
+                    "id": "6165e5e8-ac8d-5544-8eee-688be36a1edc",
                     "namespace": "test.ns",
                     "name": "TypeId Validation Protocol",
                     "version": 1,
-                    "targetType": "type-111",
+                    "targetType": "b4e83df0-4d16-5455-981b-2ca0b293e197",
                     "createdAt": "2026-01-01T00:00:00Z",
                     "stages": [{
                         "stageId": "s1",
@@ -1365,7 +1365,7 @@ mod tests {
                         "order": 1,
                         "dependsOn": [],
                         "contributesTo": [
-                            {"fieldId": "field-aaa", "typeId": "nonexistent-type"}
+                            {"fieldId": "4e352b45-5e0b-5061-9abe-fa6f6c6fc821", "typeId": "9f0315d2-5ec8-5ce1-a3ff-128337efdefe"}
                         ]
                     }]
                 }),
@@ -1392,14 +1392,14 @@ mod tests {
             result
                 .diagnostics
                 .iter()
-                .any(|d| d.contains("nonexistent-type")),
+                .any(|d| d.contains("9f0315d2-5ec8-5ce1-a3ff-128337efdefe")),
             "expected diagnostic for nonexistent-type, got: {:?}",
             result.diagnostics
         );
 
         // The valid fieldId must NOT produce a diagnostic
         assert!(
-            !result.diagnostics.iter().any(|d| d.contains("field-aaa")),
+            !result.diagnostics.iter().any(|d| d.contains("4e352b45-5e0b-5061-9abe-fa6f6c6fc821")),
             "should not produce diagnostic for valid field-aaa, got: {:?}",
             result.diagnostics
         );
@@ -1411,7 +1411,7 @@ mod tests {
         let store = make_package_store(
             [
                 vec![
-                    make_field("field-aaa", "title", FieldType::string()),
+                    make_field("4e352b45-5e0b-5061-9abe-fa6f6c6fc821", "title", FieldType::string()),
                     make_field("field-bbb", "summary", FieldType::text()),
                 ],
                 proto_fields,
@@ -1427,7 +1427,7 @@ mod tests {
             version: 1,
             description: String::new(),
             root_types: vec![TypeRef {
-                type_id: "type-111".to_string(),
+                type_id: "b4e83df0-4d16-5455-981b-2ca0b293e197".to_string(),
                 type_version: Some(1),
             }],
             structure: vec![],
@@ -1444,11 +1444,11 @@ mod tests {
             &store,
             ImportProtocolInput {
                 raw: serde_json::json!({
-                    "id": "proto-004",
+                    "id": "6fb4130c-8e3c-5d85-84bb-8b49bb95630a",
                     "namespace": "test.ns",
                     "name": "Valid TypeId Protocol",
                     "version": 1,
-                    "targetType": "type-111",
+                    "targetType": "b4e83df0-4d16-5455-981b-2ca0b293e197",
                     "createdAt": "2026-01-01T00:00:00Z",
                     "stages": [{
                         "stageId": "s1",
@@ -1456,7 +1456,7 @@ mod tests {
                         "order": 1,
                         "dependsOn": [],
                         "contributesTo": [
-                            {"fieldId": "field-aaa", "typeId": "type-111"}
+                            {"fieldId": "4e352b45-5e0b-5061-9abe-fa6f6c6fc821", "typeId": "b4e83df0-4d16-5455-981b-2ca0b293e197"}
                         ]
                     }]
                 }),
@@ -1521,7 +1521,7 @@ mod tests {
         let mut mood_ft = FieldType::string();
         mood_ft.vocabulary_ref = Some("vocab-1".to_string());
         let mut note_type = make_article_type();
-        note_type.id = "type-222".to_string();
+        note_type.id = "6cf924a1-50f6-50db-bdf4-ecc0fdf45e5b".to_string();
         note_type.name = "note".to_string();
         note_type.fields = vec![FieldAssignment {
             field_id: "field-ccc".to_string(),
@@ -1532,7 +1532,7 @@ mod tests {
         }];
         let store = make_package_store_with_vocab(
             vec![
-                make_field("field-aaa", "title", FieldType::string()),
+                make_field("4e352b45-5e0b-5061-9abe-fa6f6c6fc821", "title", FieldType::string()),
                 make_field("field-bbb", "summary", FieldType::text()),
                 make_field("field-ccc", "mood", mood_ft),
             ],
@@ -1550,15 +1550,15 @@ mod tests {
             name: "multi".to_string(),
             version: 1,
             description: "multi".to_string(),
-            root_types: vec![tref("type-111")],
+            root_types: vec![tref("b4e83df0-4d16-5455-981b-2ca0b293e197")],
             structure: vec![RelationSpec {
                 relation_type: "contains".to_string(),
-                source_type: tref("type-111"),
-                target_type: tref("type-222"),
+                source_type: tref("b4e83df0-4d16-5455-981b-2ca0b293e197"),
+                target_type: tref("6cf924a1-50f6-50db-bdf4-ecc0fdf45e5b"),
                 cardinality: None,
                 required: None,
             }],
-            required_types: vec![tref("type-222")],
+            required_types: vec![tref("6cf924a1-50f6-50db-bdf4-ecc0fdf45e5b")],
             ai_guidance: None,
             tags: None,
             created_at: "2026-01-01T00:00:00Z".to_string(),

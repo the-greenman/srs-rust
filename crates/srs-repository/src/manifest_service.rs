@@ -700,7 +700,7 @@ mod tests {
         let pkg_dir = temp.path().join(rel_path);
         std::fs::create_dir_all(&pkg_dir).unwrap();
         let pkg_json = json!({
-            "id": "test-pkg",
+            "id": "31e62964-d37a-589f-aeee-af3a66522368",
             "namespace": "com.test",
             "name": "test-package",
             "version": "1.0.0",
@@ -1106,7 +1106,7 @@ mod tests {
 
         let record_path = "records/abc123.json";
         let record_json = json!({
-            "instanceId": "abc123",
+            "instanceId": "9dea2ae8-6c9e-59a1-8c93-96bbfcbeacbf",
             "typeId": "test-type-id",
             "typeVersion": 1,
             "typeNamespace": "com.test",
@@ -1124,7 +1124,7 @@ mod tests {
         let store = MemoryStore::new(
             manifest,
             crate::package::Package {
-                id: "test-pkg".to_string(),
+                id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
                 namespace: "com.test".to_string(),
                 name: "test".to_string(),
                 version: "1.0.0".to_string(),
@@ -1162,7 +1162,7 @@ mod tests {
 
         let record_path = "records/abc123.json";
         let record_json = json!({
-            "instanceId": "abc123",
+            "instanceId": "9dea2ae8-6c9e-59a1-8c93-96bbfcbeacbf",
             "typeId": "test-type-id",
             "typeVersion": 1,
             "typeNamespace": "com.test",
@@ -1182,7 +1182,7 @@ mod tests {
         let store = MemoryStore::new(
             manifest,
             crate::package::Package {
-                id: "test-pkg".to_string(),
+                id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
                 namespace: "com.test".to_string(),
                 name: "test".to_string(),
                 version: "1.0.0".to_string(),
@@ -1233,7 +1233,7 @@ mod tests {
         // Record with lifecycleState — implies ext:lifecycle is in use
         std::fs::create_dir_all(repo.join("records")).unwrap();
         let record_json = json!({
-            "instanceId": "rec001",
+            "instanceId": "ab631bd0-1e63-5ee4-b496-0bd358c6fc2b",
             "typeId": "test-type-id",
             "typeVersion": 1,
             "typeNamespace": "com.test",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-  "id": "fixture.rfc008.pkg",
+  "id": "41c3cb22-39a4-5fe1-a5bd-9568f29b233c",
   "namespace": "fixture.rfc008",
   "name": "rfc008-container-subset",
   "title": "RFC-008 Container Subset Test Package",

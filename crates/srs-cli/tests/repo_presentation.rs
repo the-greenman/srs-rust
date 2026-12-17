@@ -18,7 +18,7 @@ fn create_minimal_repo_with_package(dir: &std::path::Path) {
     std::fs::write(
         pkg_dir.join("package.json"),
         serde_json::to_string_pretty(&serde_json::json!({
-            "id": "test-pkg",
+            "id": "31e62964-d37a-589f-aeee-af3a66522368",
             "namespace": "com.test",
             "name": "test-package",
             "version": "1.0.0",

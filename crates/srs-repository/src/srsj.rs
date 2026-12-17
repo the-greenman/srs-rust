@@ -700,7 +700,7 @@ mod tests {
             "typeVersion": 1,
             "typeNamespace": "com.test",
             "typeName": "t",
-            "typeId": "t1",
+            "typeId": "c51e481d-7aa6-5114-b4b2-64861f31029a",
             "instanceId": "r1",
             // Deliberately non-alphabetical: order is data ([R18]) at every
             // depth, including composite interiors.

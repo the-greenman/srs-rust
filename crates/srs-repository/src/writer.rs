@@ -177,12 +177,12 @@ mod tests {
         // collapse, srs#372/#383/#524) — the type-id map is empty for it;
         // exercised against real Tier-2 data by relation_service's own E4 tests.
         let store = MemoryStore::default();
-        let note = make_note("sem-000000-0000-4000-8000-000000000001", "Typed Note");
+        let note = make_note("b342ad66-afff-59b5-b640-40b7e22a9004", "Typed Note");
         write_note(&store, &note, "records/notes/sem-00000000.json").unwrap();
 
         let cat = store.catalog().unwrap();
         let (known_ids, map) = known_instances_and_type_ids(&store, &cat);
-        assert!(known_ids.contains("sem-000000-0000-4000-8000-000000000001"));
+        assert!(known_ids.contains("b342ad66-afff-59b5-b640-40b7e22a9004"));
         assert!(map.is_empty());
     }
 }

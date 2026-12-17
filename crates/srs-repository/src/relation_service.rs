@@ -1303,7 +1303,7 @@ mod tests {
         // RFC-038 [R1]: membership comes from the tree — write real, minimal
         // Note files rather than a manifest.instanceIndex entry, so the
         // catalog's instance set (and [R13] reference resolution) sees them.
-        for id in ["note-1", "note-2", "note-3", "note-4"] {
+        for id in ["8ab877bf-4676-5ae0-8e91-27868ebbaa20", "bbdc2b7a-61d3-58d2-b297-8263ccf955de", "8e3a0a8a-e058-51d8-9eee-e43d02bdd7e0", "93fbd29a-6588-5530-bda1-495b8e39c941"] {
             store
                 .save_instance_json(
                     &format!("records/notes/{id}.json"),
@@ -1318,22 +1318,22 @@ mod tests {
                 {
                     "relationId": "aaaaaaaa-0000-4000-8000-000000000001",
                     "relationType": "contains",
-                    "sourceInstanceId": "note-1",
-                    "targetInstanceId": "note-2",
+                    "sourceInstanceId": "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+                    "targetInstanceId": "bbdc2b7a-61d3-58d2-b297-8263ccf955de",
                     "createdAt": "2026-01-01T00:00:00Z"
                 },
                 {
                     "relationId": "aaaaaaaa-0000-4000-8000-000000000002",
                     "relationType": "references",
-                    "sourceInstanceId": "note-2",
-                    "targetInstanceId": "note-3",
+                    "sourceInstanceId": "bbdc2b7a-61d3-58d2-b297-8263ccf955de",
+                    "targetInstanceId": "8e3a0a8a-e058-51d8-9eee-e43d02bdd7e0",
                     "createdAt": "2026-01-01T00:00:00Z"
                 },
                 {
                     "relationId": "aaaaaaaa-0000-4000-8000-000000000003",
                     "relationType": "contains",
-                    "sourceInstanceId": "note-1",
-                    "targetInstanceId": "note-4",
+                    "sourceInstanceId": "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+                    "targetInstanceId": "93fbd29a-6588-5530-bda1-495b8e39c941",
                     "createdAt": "2026-01-01T00:00:00Z",
                     "createdBy": {"kind": "ai", "id": "agent:test", "name": "Test agent"}
                 }
@@ -1368,8 +1368,8 @@ mod tests {
             "$schema": "https://srs.semanticops.com/schema/2.0/relation.json",
             "relationId": "aaaaaaaa-0000-4000-8000-000000000009",
             "relationType": "contains",
-            "sourceInstanceId": "note-1",
-            "targetInstanceId": "note-2",
+            "sourceInstanceId": "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+            "targetInstanceId": "bbdc2b7a-61d3-58d2-b297-8263ccf955de",
             "createdAt": "2026-01-01T00:00:00Z"
         });
         let relation = parse_relation_input(value).expect("canonical carrier should parse");
@@ -1382,8 +1382,8 @@ mod tests {
         let value = json!({
             "relationId": "aaaaaaaa-0000-4000-8000-00000000000a",
             "relationType": "contains",
-            "sourceInstanceId": "note-1",
-            "targetInstanceId": "note-2"
+            "sourceInstanceId": "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+            "targetInstanceId": "bbdc2b7a-61d3-58d2-b297-8263ccf955de"
         });
         let relation = parse_relation_input(value).expect("bare shape should still parse");
         assert_eq!(relation.relation_id, "aaaaaaaa-0000-4000-8000-00000000000a");
@@ -1395,8 +1395,8 @@ mod tests {
             "$schema": "https://srs.semanticops.com/schema/2.0/note.json",
             "relationId": "aaaaaaaa-0000-4000-8000-00000000000b",
             "relationType": "contains",
-            "sourceInstanceId": "note-1",
-            "targetInstanceId": "note-2"
+            "sourceInstanceId": "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+            "targetInstanceId": "bbdc2b7a-61d3-58d2-b297-8263ccf955de"
         });
         let err = parse_relation_input(value).expect_err("wrong $schema must be rejected");
         assert!(
@@ -1417,8 +1417,8 @@ mod tests {
             "$schema": "https://srs.semanticops.com/schema/2.0/relation.json",
             "relationId": "aaaaaaaa-0000-4000-8000-00000000000c",
             "relationType": "contains",
-            "sourceInstanceId": "note-1",
-            "targetInstanceId": "note-2"
+            "sourceInstanceId": "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+            "targetInstanceId": "bbdc2b7a-61d3-58d2-b297-8263ccf955de"
         });
         let relation = parse_relation_input(value).unwrap();
         let round_tripped = serde_json::to_value(&relation).unwrap();
@@ -1436,13 +1436,13 @@ mod tests {
         store
             .save_instance_json(
                 "records/notes/note-1.json",
-                &json!({"instanceId": "note-1", "title": "First Note", "sections": []}),
+                &json!({"instanceId": "8ab877bf-4676-5ae0-8e91-27868ebbaa20", "title": "First Note", "sections": []}),
             )
             .unwrap();
         store
             .save_instance_json(
                 "records/notes/note-2.json",
-                &json!({"instanceId": "note-2", "sections": []}),
+                &json!({"instanceId": "bbdc2b7a-61d3-58d2-b297-8263ccf955de", "sections": []}),
             )
             .unwrap();
         let relations = json!({
@@ -1450,8 +1450,8 @@ mod tests {
             "relations": [{
                 "relationId": "aaaaaaaa-0000-4000-8000-000000000009",
                 "relationType": "contains",
-                "sourceInstanceId": "note-1",
-                "targetInstanceId": "note-2",
+                "sourceInstanceId": "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+                "targetInstanceId": "bbdc2b7a-61d3-58d2-b297-8263ccf955de",
                 "createdAt": "2026-01-01T00:00:00Z"
             }]
         });
@@ -1462,7 +1462,7 @@ mod tests {
         assert_eq!(result[0].source_label.as_deref(), Some("First Note"));
         // note-2 has no title — Note.title fallback is the instance id, same as
         // record_label's own no-title-field behaviour for a Note without a title.
-        assert_eq!(result[0].target_label.as_deref(), Some("note-2"));
+        assert_eq!(result[0].target_label.as_deref(), Some("bbdc2b7a-61d3-58d2-b297-8263ccf955de"));
     }
 
     #[test]
@@ -1473,7 +1473,7 @@ mod tests {
         store
             .save_instance_json(
                 "records/notes/note-1.json",
-                &json!({"instanceId": "note-1", "sections": []}),
+                &json!({"instanceId": "8ab877bf-4676-5ae0-8e91-27868ebbaa20", "sections": []}),
             )
             .unwrap();
         let relations = json!({
@@ -1481,7 +1481,7 @@ mod tests {
             "relations": [{
                 "relationId": "aaaaaaaa-0000-4000-8000-00000000000a",
                 "relationType": "contains",
-                "sourceInstanceId": "note-1",
+                "sourceInstanceId": "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
                 "targetInstanceId": "does-not-exist",
                 "createdAt": "2026-01-01T00:00:00Z"
             }]
@@ -1524,14 +1524,14 @@ mod tests {
     fn list_relations_filters_by_source() {
         let store = make_store_with_relations();
         let filter = ListRelationsFilter {
-            source: Some("note-1".to_string()),
+            source: Some("8ab877bf-4676-5ae0-8e91-27868ebbaa20".to_string()),
             target: None,
             relation_type: None,
             container_id: None,
         };
         let result = list_relations(&store, filter).unwrap();
         assert_eq!(result.len(), 2);
-        assert!(result.iter().all(|r| r.source_instance_id == "note-1"));
+        assert!(result.iter().all(|r| r.source_instance_id == "8ab877bf-4676-5ae0-8e91-27868ebbaa20"));
     }
 
     #[test]
@@ -1539,7 +1539,7 @@ mod tests {
         let store = make_store_with_relations();
         let filter = ListRelationsFilter {
             source: None,
-            target: Some("note-2".to_string()),
+            target: Some("bbdc2b7a-61d3-58d2-b297-8263ccf955de".to_string()),
             relation_type: None,
             container_id: None,
         };
@@ -1572,7 +1572,7 @@ mod tests {
         match result {
             GetRelationResult::Found(relation) => {
                 assert_eq!(relation.relation_type, "references");
-                assert_eq!(relation.source_instance_id, "note-2");
+                assert_eq!(relation.source_instance_id, "bbdc2b7a-61d3-58d2-b297-8263ccf955de");
             }
             GetRelationResult::NotFound => panic!("Should have found relation"),
         }
@@ -1600,8 +1600,8 @@ mod tests {
         let store = make_store_with_relations();
         let new_relation = make_relation(
             "d0000004-0000-4000-a000-000000000004",
-            "note-3",
-            "note-4",
+            "8e3a0a8a-e058-51d8-9eee-e43d02bdd7e0",
+            "93fbd29a-6588-5530-bda1-495b8e39c941",
             "contains",
         );
         let definitions = vec![RelationTypeDefinition {
@@ -1702,7 +1702,7 @@ mod tests {
     #[test]
     fn create_relation_rejects_declared_inverse_form() {
         // srs-rust#559 (R2/T007): `part-of` is the declared inverse of `contains`.
-        let store = make_store_with_typed_instances("type-one", "type-one");
+        let store = make_store_with_typed_instances("b6717039-eb49-59d1-8a04-bb41c0ca206a", "b6717039-eb49-59d1-8a04-bb41c0ca206a");
         let mut def = links_def(None);
         def.inverse_type = Some("com.test/linked-by".to_string());
         let rel = make_relation(
@@ -1736,7 +1736,7 @@ mod tests {
 
     #[test]
     fn create_relation_accepts_canonical_form_of_declared_inverse() {
-        let store = make_store_with_typed_instances("type-one", "type-one");
+        let store = make_store_with_typed_instances("b6717039-eb49-59d1-8a04-bb41c0ca206a", "b6717039-eb49-59d1-8a04-bb41c0ca206a");
         let mut def = links_def(None);
         def.inverse_type = Some("com.test/linked-by".to_string());
         let rel = make_relation(
@@ -1752,7 +1752,7 @@ mod tests {
     fn create_relation_enforces_e4_require_same_type() {
         // Regression for #556 (re-keyed by srs-rust#910): E4 was dead on create because
         // the type-id map was empty, so a mismatched-type relation was accepted.
-        let store = make_store_with_typed_instances("type-one", "type-two");
+        let store = make_store_with_typed_instances("b6717039-eb49-59d1-8a04-bb41c0ca206a", "aa440854-6655-57a9-984e-aa9f6dc57062");
         let def = links_def(Some(true));
         let rel = make_relation(
             "d0000006-0000-4000-a000-000000000006",
@@ -1775,7 +1775,7 @@ mod tests {
 
     #[test]
     fn create_relation_allows_same_type_under_require_same_type() {
-        let store = make_store_with_typed_instances("type-one", "type-one");
+        let store = make_store_with_typed_instances("b6717039-eb49-59d1-8a04-bb41c0ca206a", "b6717039-eb49-59d1-8a04-bb41c0ca206a");
         let def = links_def(Some(true));
         let rel = make_relation(
             "d0000007-0000-4000-a000-000000000007",
@@ -1870,7 +1870,7 @@ mod tests {
         store.save_manifest(&manifest).unwrap();
         // RFC-038 [R1]/[R13]: relation endpoints must resolve to real discovered
         // instances — write minimal Note files rather than a manifest index entry.
-        for id in ["src-1", "tgt-1"] {
+        for id in ["3ce78e16-76b9-5c78-8f9f-9c7272b70e53", "46fa31a9-8cf4-56af-916e-b50b4acbc35a"] {
             store
                 .save_instance_json(
                     &format!("records/notes/{id}.json"),
@@ -1882,8 +1882,8 @@ mod tests {
         let def = links_def(None);
         let rel = make_relation(
             "da000001-0000-4000-a000-000000000001",
-            "src-1",
-            "tgt-1",
+            "3ce78e16-76b9-5c78-8f9f-9c7272b70e53",
+            "46fa31a9-8cf4-56af-916e-b50b4acbc35a",
             "com.test/links",
         );
         create_relation(&store, rel, &[def]).unwrap();
@@ -1919,8 +1919,8 @@ mod tests {
         let def = links_def(None);
         let rel = make_relation(
             "da000002-0000-4000-a000-000000000002",
-            "note-1",
-            "note-3",
+            "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+            "8e3a0a8a-e058-51d8-9eee-e43d02bdd7e0",
             "com.test/links",
         );
         create_relation(&store, rel, &[def]).unwrap();
@@ -1947,8 +1947,8 @@ mod tests {
             &store,
             make_relation(
                 "da000002-0000-4000-a000-000000000002",
-                "note-1",
-                "note-3",
+                "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+                "8e3a0a8a-e058-51d8-9eee-e43d02bdd7e0",
                 "com.test/links",
             ),
             &[def],
@@ -1986,8 +1986,8 @@ mod tests {
                     "relations": [{
                         "relationId": dup_id,
                         "relationType": "contains",
-                        "sourceInstanceId": "note-1",
-                        "targetInstanceId": "note-2",
+                        "sourceInstanceId": "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+                        "targetInstanceId": "bbdc2b7a-61d3-58d2-b297-8263ccf955de",
                         "createdAt": "2026-01-01T00:00:00Z"
                     }]
                 }
@@ -1995,7 +1995,7 @@ mod tests {
         });
         let exempt = crate::srsj::open_srsj_for_migration(&doc.to_string()).unwrap();
         exempt
-            .save_relation(&make_relation(dup_id, "note-1", "note-2", "contains"))
+            .save_relation(&make_relation(dup_id, "8ab877bf-4676-5ae0-8e91-27868ebbaa20", "bbdc2b7a-61d3-58d2-b297-8263ccf955de", "contains"))
             .unwrap();
 
         // Exempt surface: the duplicate is detected and names both locators.
@@ -2049,8 +2049,8 @@ mod tests {
             &store,
             make_relation(
                 "da000004-0000-4000-a000-000000000004",
-                "note-3",
-                "note-4",
+                "8e3a0a8a-e058-51d8-9eee-e43d02bdd7e0",
+                "93fbd29a-6588-5530-bda1-495b8e39c941",
                 "com.test/links",
             ),
             std::slice::from_ref(&def),
@@ -2061,7 +2061,7 @@ mod tests {
         for id in ["da000005-0000-4000-a000-000000000005", ""] {
             let again = create_relation(
                 &store,
-                make_relation(id, "note-3", "note-4", "com.test/links"),
+                make_relation(id, "8e3a0a8a-e058-51d8-9eee-e43d02bdd7e0", "93fbd29a-6588-5530-bda1-495b8e39c941", "com.test/links"),
                 std::slice::from_ref(&def),
             )
             .unwrap();
@@ -2075,8 +2075,8 @@ mod tests {
         let edge_count = after
             .iter()
             .filter(|r| {
-                r.source_instance_id == "note-3"
-                    && r.target_instance_id == "note-4"
+                r.source_instance_id == "8e3a0a8a-e058-51d8-9eee-e43d02bdd7e0"
+                    && r.target_instance_id == "93fbd29a-6588-5530-bda1-495b8e39c941"
                     && r.relation_type == "com.test/links"
             })
             .count();
@@ -2091,8 +2091,8 @@ mod tests {
             &store,
             make_relation(
                 "da000003-0000-4000-a000-000000000003",
-                "note-1",
-                "note-2",
+                "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+                "bbdc2b7a-61d3-58d2-b297-8263ccf955de",
                 "com.test/links",
             ),
             std::slice::from_ref(&def),
@@ -2102,8 +2102,8 @@ mod tests {
             &store,
             make_relation(
                 "da000003-0000-4000-a000-000000000003",
-                "note-2",
-                "note-3",
+                "bbdc2b7a-61d3-58d2-b297-8263ccf955de",
+                "8e3a0a8a-e058-51d8-9eee-e43d02bdd7e0",
                 "com.test/links",
             ),
             &[def],
@@ -2129,8 +2129,8 @@ mod tests {
             &branch_a,
             make_relation(
                 "da00000a-0000-4000-a000-00000000000a",
-                "note-1",
-                "note-3",
+                "8ab877bf-4676-5ae0-8e91-27868ebbaa20",
+                "8e3a0a8a-e058-51d8-9eee-e43d02bdd7e0",
                 "com.test/links",
             ),
             std::slice::from_ref(&def),
@@ -2142,8 +2142,8 @@ mod tests {
             &branch_b,
             make_relation(
                 "da00000b-0000-4000-a000-00000000000b",
-                "note-2",
-                "note-4",
+                "bbdc2b7a-61d3-58d2-b297-8263ccf955de",
+                "93fbd29a-6588-5530-bda1-495b8e39c941",
                 "com.test/links",
             ),
             &[def],
@@ -2621,20 +2621,20 @@ mod tests {
 
     #[test]
     fn test_rebuild_precedes_chain_creates_n_minus_1_edges() {
-        let store = make_store_for_rebuild_chain(&["id-a", "id-b", "id-c"]);
+        let store = make_store_for_rebuild_chain(&["f2713064-bca6-569d-9a42-3d912975694f", "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f", "9e8ca88e-e147-56ad-bbe9-23a0c814a61d"]);
         let result = rebuild_precedes_chain(
             &store,
             RebuildPrecedesChainInput {
-                instance_ids: vec!["id-a".into(), "id-b".into(), "id-c".into()],
+                instance_ids: vec!["f2713064-bca6-569d-9a42-3d912975694f".into(), "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f".into(), "9e8ca88e-e147-56ad-bbe9-23a0c814a61d".into()],
                 clear_ids: vec![],
             },
         )
         .unwrap();
         assert_eq!(result.created.len(), 2, "3 ids → 2 edges");
-        assert_eq!(result.created[0].source_instance_id, "id-a");
-        assert_eq!(result.created[0].target_instance_id, "id-b");
-        assert_eq!(result.created[1].source_instance_id, "id-b");
-        assert_eq!(result.created[1].target_instance_id, "id-c");
+        assert_eq!(result.created[0].source_instance_id, "f2713064-bca6-569d-9a42-3d912975694f");
+        assert_eq!(result.created[0].target_instance_id, "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f");
+        assert_eq!(result.created[1].source_instance_id, "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f");
+        assert_eq!(result.created[1].target_instance_id, "9e8ca88e-e147-56ad-bbe9-23a0c814a61d");
         let all = list_relations(&store, ListRelationsFilter::default()).unwrap();
         assert_eq!(
             all.iter().filter(|r| r.relation_type == "precedes").count(),
@@ -2644,7 +2644,7 @@ mod tests {
 
     #[test]
     fn test_rebuild_precedes_chain_clears_existing_precedes() {
-        let store = make_store_for_rebuild_chain(&["id-a", "id-b", "id-c"]);
+        let store = make_store_for_rebuild_chain(&["f2713064-bca6-569d-9a42-3d912975694f", "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f", "9e8ca88e-e147-56ad-bbe9-23a0c814a61d"]);
         // Pre-populate with old precedes edges (b→c and c→a — wrong order)
         crate::store::write_relations_standalone_for_test(
             &store,
@@ -2653,15 +2653,15 @@ mod tests {
                     {
                         "relationId": "eeeeeeee-0000-4000-8000-00000000ff01",
                         "relationType": "precedes",
-                        "sourceInstanceId": "id-b",
-                        "targetInstanceId": "id-c",
+                        "sourceInstanceId": "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f",
+                        "targetInstanceId": "9e8ca88e-e147-56ad-bbe9-23a0c814a61d",
                         "createdAt": "2026-01-01T00:00:00Z"
                     },
                     {
                         "relationId": "eeeeeeee-0000-4000-8000-00000000ff02",
                         "relationType": "precedes",
-                        "sourceInstanceId": "id-c",
-                        "targetInstanceId": "id-a",
+                        "sourceInstanceId": "9e8ca88e-e147-56ad-bbe9-23a0c814a61d",
+                        "targetInstanceId": "f2713064-bca6-569d-9a42-3d912975694f",
                         "createdAt": "2026-01-01T00:00:00Z"
                     }
                 ]
@@ -2670,8 +2670,8 @@ mod tests {
         let result = rebuild_precedes_chain(
             &store,
             RebuildPrecedesChainInput {
-                instance_ids: vec!["id-a".into(), "id-b".into(), "id-c".into()],
-                clear_ids: vec!["id-a".into(), "id-b".into(), "id-c".into()],
+                instance_ids: vec!["f2713064-bca6-569d-9a42-3d912975694f".into(), "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f".into(), "9e8ca88e-e147-56ad-bbe9-23a0c814a61d".into()],
+                clear_ids: vec!["f2713064-bca6-569d-9a42-3d912975694f".into(), "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f".into(), "9e8ca88e-e147-56ad-bbe9-23a0c814a61d".into()],
             },
         )
         .unwrap();
@@ -2694,15 +2694,15 @@ mod tests {
                 .any(|r| r.relation_id == "eeeeeeee-0000-4000-8000-00000000ff02"),
             "old-2 must be removed"
         );
-        assert_eq!(result.created[0].source_instance_id, "id-a");
-        assert_eq!(result.created[0].target_instance_id, "id-b");
-        assert_eq!(result.created[1].source_instance_id, "id-b");
-        assert_eq!(result.created[1].target_instance_id, "id-c");
+        assert_eq!(result.created[0].source_instance_id, "f2713064-bca6-569d-9a42-3d912975694f");
+        assert_eq!(result.created[0].target_instance_id, "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f");
+        assert_eq!(result.created[1].source_instance_id, "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f");
+        assert_eq!(result.created[1].target_instance_id, "9e8ca88e-e147-56ad-bbe9-23a0c814a61d");
     }
 
     #[test]
     fn test_rebuild_precedes_chain_empty_instance_ids() {
-        let store = make_store_for_rebuild_chain(&["id-a"]);
+        let store = make_store_for_rebuild_chain(&["f2713064-bca6-569d-9a42-3d912975694f"]);
         let result = rebuild_precedes_chain(
             &store,
             RebuildPrecedesChainInput {
@@ -2718,11 +2718,11 @@ mod tests {
 
     #[test]
     fn test_rebuild_precedes_chain_single_instance_id() {
-        let store = make_store_for_rebuild_chain(&["id-a"]);
+        let store = make_store_for_rebuild_chain(&["f2713064-bca6-569d-9a42-3d912975694f"]);
         let result = rebuild_precedes_chain(
             &store,
             RebuildPrecedesChainInput {
-                instance_ids: vec!["id-a".into()],
+                instance_ids: vec!["f2713064-bca6-569d-9a42-3d912975694f".into()],
                 clear_ids: vec![],
             },
         )
@@ -2734,7 +2734,7 @@ mod tests {
 
     #[test]
     fn test_rebuild_precedes_chain_does_not_clear_non_precedes() {
-        let store = make_store_for_rebuild_chain(&["id-a", "id-b"]);
+        let store = make_store_for_rebuild_chain(&["f2713064-bca6-569d-9a42-3d912975694f", "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f"]);
         // Pre-populate with a non-precedes edge involving id-a (should survive)
         // and a precedes edge (should be cleared)
         crate::store::write_relations_standalone_for_test(
@@ -2744,15 +2744,15 @@ mod tests {
                     {
                         "relationId": "eeeeeeee-0000-4000-8000-00000000fe01",
                         "relationType": "contains",
-                        "sourceInstanceId": "id-a",
-                        "targetInstanceId": "id-b",
+                        "sourceInstanceId": "f2713064-bca6-569d-9a42-3d912975694f",
+                        "targetInstanceId": "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f",
                         "createdAt": "2026-01-01T00:00:00Z"
                     },
                     {
                         "relationId": "eeeeeeee-0000-4000-8000-00000000fe02",
                         "relationType": "precedes",
-                        "sourceInstanceId": "id-a",
-                        "targetInstanceId": "id-b",
+                        "sourceInstanceId": "f2713064-bca6-569d-9a42-3d912975694f",
+                        "targetInstanceId": "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f",
                         "createdAt": "2026-01-01T00:00:00Z"
                     }
                 ]
@@ -2761,8 +2761,8 @@ mod tests {
         let result = rebuild_precedes_chain(
             &store,
             RebuildPrecedesChainInput {
-                instance_ids: vec!["id-a".into(), "id-b".into()],
-                clear_ids: vec!["id-a".into(), "id-b".into()],
+                instance_ids: vec!["f2713064-bca6-569d-9a42-3d912975694f".into(), "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f".into()],
+                clear_ids: vec!["f2713064-bca6-569d-9a42-3d912975694f".into(), "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f".into()],
             },
         )
         .unwrap();
@@ -2807,9 +2807,9 @@ mod tests {
                 // RFC-038: catalog-backed E2 endpoint resolution needs a real
                 // (schema-valid) instance body at each declared path — the old
                 // manifest.instance_index-only fixture no longer suffices.
-                "records/id-a.json": {"instanceId": "id-a", "sections": []},
-                "records/id-b.json": {"instanceId": "id-b", "sections": []},
-                "records/id-c.json": {"instanceId": "id-c", "sections": []}
+                "records/id-a.json": {"instanceId": "f2713064-bca6-569d-9a42-3d912975694f", "sections": []},
+                "records/id-b.json": {"instanceId": "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f", "sections": []},
+                "records/id-c.json": {"instanceId": "9e8ca88e-e147-56ad-bbe9-23a0c814a61d", "sections": []}
             }
         })
         .to_string();
@@ -2817,7 +2817,7 @@ mod tests {
         rebuild_precedes_chain(
             &store,
             RebuildPrecedesChainInput {
-                instance_ids: vec!["id-a".into(), "id-b".into(), "id-c".into()],
+                instance_ids: vec!["f2713064-bca6-569d-9a42-3d912975694f".into(), "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f".into(), "9e8ca88e-e147-56ad-bbe9-23a0c814a61d".into()],
                 clear_ids: vec![],
             },
         )
@@ -2837,10 +2837,10 @@ mod tests {
         // Enumeration order carries no meaning (RFC-038); assert the edge set.
         assert!(precedes
             .iter()
-            .any(|r| r.source_instance_id == "id-a" && r.target_instance_id == "id-b"));
+            .any(|r| r.source_instance_id == "f2713064-bca6-569d-9a42-3d912975694f" && r.target_instance_id == "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f"));
         assert!(precedes
             .iter()
-            .any(|r| r.source_instance_id == "id-b" && r.target_instance_id == "id-c"));
+            .any(|r| r.source_instance_id == "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f" && r.target_instance_id == "9e8ca88e-e147-56ad-bbe9-23a0c814a61d"));
     }
 
     // ── Chain-local splice (srs-rust#1124, Gap 2) ─────────────────────────────
@@ -2882,7 +2882,7 @@ mod tests {
             root: std::path::PathBuf::from("/memory"),
         };
         let package = Package {
-            id: "test-pkg".to_string(),
+            id: "31e62964-d37a-589f-aeee-af3a66522368".to_string(),
             namespace: "com.test".to_string(),
             name: "test".to_string(),
             version: "1.0.0".to_string(),

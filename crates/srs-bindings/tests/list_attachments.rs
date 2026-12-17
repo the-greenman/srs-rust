@@ -30,7 +30,7 @@ fn srsj_with_indexed_entry() -> String {
             "package/package.json": package_json(),
             "source-documents/brief.pdf": "pdf-content-placeholder",
             "source-documents/brief.meta.json": {
-                "documentId": "doc-001",
+                "documentId": "7917246d-7e7f-5a88-820a-343d0b76e42c",
                 "contentPath": "brief.pdf",
                 "contentType": "application/pdf",
                 "title": "Board Brief",
@@ -82,7 +82,7 @@ fn binding_list_attachments_with_indexed_entry() {
     assert_eq!(result.entries.len(), 1, "only content file must appear");
     let entry = &result.entries[0];
     assert_eq!(entry.path, "brief.pdf");
-    assert_eq!(entry.document_id.as_deref(), Some("doc-001"));
+    assert_eq!(entry.document_id.as_deref(), Some("7917246d-7e7f-5a88-820a-343d0b76e42c"));
     assert_eq!(entry.title.as_deref(), Some("Board Brief"));
     // RFC-038 [R25]: the retired sourceDocumentIndex was the checksums' only
     // carrier; sidecar-driven listing reports None.
@@ -162,7 +162,7 @@ fn ladder_open(
 fn package_json() -> serde_json::Value {
     serde_json::json!({
         "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-        "id": "fixture-pkg", "namespace": "com.test", "name": "primary",
+        "id": "037583d9-192f-53af-8303-04bfd6820ac3", "namespace": "com.test", "name": "primary",
         "version": "1.0.0", "title": "primary", "description": "", "status": "active",
         "createdAt": "2026-01-01T00:00:00Z", "fields": [], "types": []
     })

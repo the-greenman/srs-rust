@@ -296,7 +296,7 @@ fn the_projection_reports_what_it_could_not_express() {
         provenance: None,
     };
     let package = Package {
-        id: "pkg".to_string(),
+        id: "a7c8f92b-d119-5b1d-b7c0-c09033941a93".to_string(),
         namespace: "com.probe".to_string(),
         name: "probe".to_string(),
         version: "1.0.0".to_string(),
@@ -403,7 +403,7 @@ fn type_version_selects_the_version_the_caller_asked_for() {
     };
 
     let package = Package {
-        id: "pkg".to_string(),
+        id: "a7c8f92b-d119-5b1d-b7c0-c09033941a93".to_string(),
         namespace: "com.probe".to_string(),
         name: "probe".to_string(),
         version: "1.0.0".to_string(),

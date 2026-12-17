@@ -389,7 +389,7 @@ mod tests {
 
     fn empty_package() -> Package {
         Package {
-            id: "pkg-nav".to_string(),
+            id: "f66622a3-a9b1-55c5-97e6-86d19d125cbe".to_string(),
             namespace: "com.test".to_string(),
             name: "nav".to_string(),
             version: "1.0.0".to_string(),

@@ -34,7 +34,7 @@ fn init_input() -> InitializeRepositoryInput {
             description: None,
         },
         primary_package: PrimaryPackageMetadata {
-            id: "install-test-primary".to_string(),
+            id: "0f861f66-d15b-591e-bc8d-c23edb54ddcd".to_string(),
             namespace: "com.test.install".to_string(),
             name: "primary".to_string(),
             version: "1.0.0".to_string(),

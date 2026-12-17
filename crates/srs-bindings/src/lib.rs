@@ -2986,7 +2986,7 @@ mod tests {
             "data": {
                 "package/package.json": {
                     "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-                    "id": "pkg-bindings-001",
+                    "id": "d891629b-b984-501d-8080-74e1000bd196",
                     "title": "Test Package",
                     "description": "",
                     "status": "active",
@@ -3002,7 +3002,7 @@ mod tests {
                 },
                 "package/fields/body.json": {
                     "$schema": "https://srs.semanticops.com/schema/2.0/field.json",
-                    "id": "field-bind-00001",
+                    "id": "b8a5d0b0-e53b-5f52-a0e4-0b663841c358",
                     "namespace": "com.test",
                     "name": "body",
                     "version": 1,
@@ -3013,13 +3013,13 @@ mod tests {
                 },
                 "package/types/bind-type.json": {
                     "$schema": "https://srs.semanticops.com/schema/2.0/type.json",
-                    "id": "type-bind-00001",
+                    "id": "15ac6aa1-9fec-53df-96b2-df42b76f3856",
                     "namespace": "com.test",
                     "name": "bind-type",
                     "version": 1,
                     "description": "Binding test type",
                     "fields": [{
-                        "fieldId": "field-bind-00001",
+                        "fieldId": "b8a5d0b0-e53b-5f52-a0e4-0b663841c358",
                         "order": 0,
                         "required": false
                     }],
@@ -3103,7 +3103,7 @@ mod tests {
             "data": {
                 "package/package.json": {
                     "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-                    "id": "pkg-container-001",
+                    "id": "832265b0-2680-585a-8321-d08bf087f119",
                     "title": "Test Package",
                     "description": "",
                     "status": "active",
@@ -3119,7 +3119,7 @@ mod tests {
                 },
                 "package/fields/title.json": {
                     "$schema": "https://srs.semanticops.com/schema/2.0/field.json",
-                    "id": "field-title-00001",
+                    "id": "5c1cddd7-b10d-5db2-94b2-69c5150e8673",
                     "namespace": "com.test",
                     "name": "title",
                     "version": 1,
@@ -3130,13 +3130,13 @@ mod tests {
                 },
                 "package/types/container-item-type.json": {
                     "$schema": "https://srs.semanticops.com/schema/2.0/type.json",
-                    "id": "type-container-001",
+                    "id": "3fcd7ef1-c5b5-5b6a-8676-954ee23be6e5",
                     "namespace": "com.test",
                     "name": "container-item-type",
                     "version": 1,
                     "description": "Binding test type for container membership",
                     "fields": [{
-                        "fieldId": "field-title-00001",
+                        "fieldId": "5c1cddd7-b10d-5db2-94b2-69c5150e8673",
                         "order": 0,
                         "required": true
                     }],
@@ -3164,7 +3164,7 @@ mod tests {
             &store,
             CreateRecordInContainerInput {
                 container_id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc".to_string(),
-                type_id: "type-container-001".to_string(),
+                type_id: "3fcd7ef1-c5b5-5b6a-8676-954ee23be6e5".to_string(),
                 type_version: 1,
                 field_values: srs_core::types::record::FieldValues(
                     [("title".to_string(), serde_json::json!("My Decision"))]
@@ -3312,7 +3312,7 @@ mod tests {
             "data": {
                 "package/package.json": {
                     "$schema": "https://srs.semanticops.com/schema/2.0/package-manifest.json",
-                    "id": "pkg-gfvbn-001",
+                    "id": "0effd39f-869e-51f5-8d64-5563314f2131",
                     "title": "Test Package",
                     "description": "",
                     "status": "active",
@@ -3328,7 +3328,7 @@ mod tests {
                 },
                 "package/fields/title.json": {
                     "$schema": "https://srs.semanticops.com/schema/2.0/field.json",
-                    "id": "field-gfvbn-title",
+                    "id": "00c0d435-ce95-5642-8aeb-992f45e28ada",
                     "namespace": "com.test",
                     "name": "title",
                     "version": 1,
@@ -3339,13 +3339,13 @@ mod tests {
                 },
                 "package/types/titled-type.json": {
                     "$schema": "https://srs.semanticops.com/schema/2.0/type.json",
-                    "id": "type-gfvbn-001",
+                    "id": "c9ac3a0a-a009-5080-a7d3-d8fba2726e1a",
                     "namespace": "com.test",
                     "name": "titled-type",
                     "version": 1,
                     "description": "Type with a title field",
                     "fields": [{
-                        "fieldId": "field-gfvbn-title",
+                        "fieldId": "00c0d435-ce95-5642-8aeb-992f45e28ada",
                         "order": 0,
                         "required": true
                     }],
@@ -3354,7 +3354,7 @@ mod tests {
                 "records/titled-record.json": {
                     "$schema": "https://srs.semanticops.com/schema/2.0/record.json",
                     "instanceId": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
-                    "typeId": "type-gfvbn-001",
+                    "typeId": "c9ac3a0a-a009-5080-a7d3-d8fba2726e1a",
                     "typeVersion": 1,
                     "typeNamespace": "com.test",
                     "typeName": "titled-type",
@@ -3552,9 +3552,9 @@ mod tests {
                 },
                 // RFC-038: catalog-backed E2 endpoint resolution needs real
                 // (shape-valid) instance bodies at the declared paths.
-                "records/id-a.json": {"instanceId": "id-a", "sections": []},
-                "records/id-b.json": {"instanceId": "id-b", "sections": []},
-                "records/id-c.json": {"instanceId": "id-c", "sections": []}
+                "records/id-a.json": {"instanceId": "f2713064-bca6-569d-9a42-3d912975694f", "sections": []},
+                "records/id-b.json": {"instanceId": "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f", "sections": []},
+                "records/id-c.json": {"instanceId": "9e8ca88e-e147-56ad-bbe9-23a0c814a61d", "sections": []}
             }
         })
         .to_string();
@@ -3563,17 +3563,17 @@ mod tests {
         let result = rebuild_precedes_chain(
             &store,
             RebuildPrecedesChainInput {
-                instance_ids: vec!["id-a".into(), "id-b".into(), "id-c".into()],
+                instance_ids: vec!["f2713064-bca6-569d-9a42-3d912975694f".into(), "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f".into(), "9e8ca88e-e147-56ad-bbe9-23a0c814a61d".into()],
                 clear_ids: vec![],
             },
         )
         .expect("rebuild_precedes_chain should succeed");
 
         assert_eq!(result.created.len(), 2);
-        assert_eq!(result.created[0].source_instance_id, "id-a");
-        assert_eq!(result.created[0].target_instance_id, "id-b");
-        assert_eq!(result.created[1].source_instance_id, "id-b");
-        assert_eq!(result.created[1].target_instance_id, "id-c");
+        assert_eq!(result.created[0].source_instance_id, "f2713064-bca6-569d-9a42-3d912975694f");
+        assert_eq!(result.created[0].target_instance_id, "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f");
+        assert_eq!(result.created[1].source_instance_id, "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f");
+        assert_eq!(result.created[1].target_instance_id, "9e8ca88e-e147-56ad-bbe9-23a0c814a61d");
     }
 
     fn precedes_chain_splice_test_srsj() -> String {
@@ -3606,15 +3606,15 @@ mod tests {
                     "category": "association",
                     "createdAt": "2026-01-01T00:00:00Z"
                 },
-                "records/id-a.json": {"instanceId": "id-a", "sections": []},
-                "records/id-b.json": {"instanceId": "id-b", "sections": []},
-                "records/id-c.json": {"instanceId": "id-c", "sections": []},
+                "records/id-a.json": {"instanceId": "f2713064-bca6-569d-9a42-3d912975694f", "sections": []},
+                "records/id-b.json": {"instanceId": "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f", "sections": []},
+                "records/id-c.json": {"instanceId": "9e8ca88e-e147-56ad-bbe9-23a0c814a61d", "sections": []},
                 "relations/dddddddd-0000-4000-8000-0000000000ab.json": {
                     "$schema": "https://srs.semanticops.com/schema/2.0/relation.json",
                     "relationId": "dddddddd-0000-4000-8000-0000000000ab",
                     "relationType": "precedes",
-                    "sourceInstanceId": "id-a",
-                    "targetInstanceId": "id-b",
+                    "sourceInstanceId": "f2713064-bca6-569d-9a42-3d912975694f",
+                    "targetInstanceId": "8bb70ea6-ba6f-54c3-bf31-80fc9ff1213f",
                     "createdAt": "2026-01-01T00:00:00Z"
                 }
             }
@@ -3631,8 +3631,8 @@ mod tests {
         let result = insert_into_precedes_chain(
             &store,
             InsertIntoPrecedesChainInput {
-                instance_id: "id-c".into(),
-                after_id: Some("id-a".into()),
+                instance_id: "9e8ca88e-e147-56ad-bbe9-23a0c814a61d".into(),
+                after_id: Some("f2713064-bca6-569d-9a42-3d912975694f".into()),
                 before_id: None,
             },
         )
@@ -3650,7 +3650,7 @@ mod tests {
         let result = remove_from_precedes_chain(
             &store,
             RemoveFromPrecedesChainInput {
-                instance_id: "id-a".into(),
+                instance_id: "f2713064-bca6-569d-9a42-3d912975694f".into(),
             },
         )
         .expect("remove_from_precedes_chain should succeed");
@@ -3665,9 +3665,9 @@ mod tests {
         let result = move_in_precedes_chain(
             &store,
             MoveInPrecedesChainInput {
-                instance_id: "id-a".into(),
+                instance_id: "f2713064-bca6-569d-9a42-3d912975694f".into(),
                 after_id: None,
-                before_id: Some("id-c".into()),
+                before_id: Some("9e8ca88e-e147-56ad-bbe9-23a0c814a61d".into()),
             },
         )
         .expect("move_in_precedes_chain should succeed");
@@ -3834,7 +3834,7 @@ mod tests {
             entries: vec![
                 AttachmentEntry {
                     path: "foo.pdf".to_string(),
-                    document_id: Some("doc-001".to_string()),
+                    document_id: Some("7917246d-7e7f-5a88-820a-343d0b76e42c".to_string()),
                     title: Some("Foo".to_string()),
                     content_checksum: Some("sha256:abc".to_string()),
                     sidecar_checksum: None,
@@ -3856,7 +3856,7 @@ mod tests {
             Some("source-documents")
         );
         assert!(json["entries"].is_array());
-        assert_eq!(json["entries"][0]["documentId"].as_str(), Some("doc-001"));
+        assert_eq!(json["entries"][0]["documentId"].as_str(), Some("7917246d-7e7f-5a88-820a-343d0b76e42c"));
         assert_eq!(
             json["entries"][0]["contentChecksum"].as_str(),
             Some("sha256:abc")
@@ -3904,13 +3904,13 @@ mod tests {
         use srs_repository::attachment_service::LinkAttachmentResult;
         let result = LinkAttachmentResult {
             instance_id: "inst-001".to_string(),
-            document_id: "doc-001".to_string(),
+            document_id: "7917246d-7e7f-5a88-820a-343d0b76e42c".to_string(),
             source_refs_count: 3,
             already_linked: true,
         };
         let json = serde_json::to_value(&result).expect("LinkAttachmentResult must serialize");
         assert_eq!(json["instanceId"].as_str(), Some("inst-001"));
-        assert_eq!(json["documentId"].as_str(), Some("doc-001"));
+        assert_eq!(json["documentId"].as_str(), Some("7917246d-7e7f-5a88-820a-343d0b76e42c"));
         assert_eq!(json["sourceRefsCount"].as_u64(), Some(3));
         assert_eq!(json["alreadyLinked"].as_bool(), Some(true));
     }
@@ -4040,7 +4040,7 @@ mod tests {
                     description: None,
                 },
                 primary_package: PrimaryPackageMetadata {
-                    id: "pkg".into(),
+                    id: "a7c8f92b-d119-5b1d-b7c0-c09033941a93".into(),
                     namespace: "com.example.parity".into(),
                     name: "fixture".into(),
                     version: "1.0.0".into(),

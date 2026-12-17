@@ -45,7 +45,7 @@ fn repo() -> (tempfile::TempDir, FileStore) {
                 description: None,
             },
             primary_package: PrimaryPackageMetadata {
-                id: "move-primary".to_string(),
+                id: "d904e0e9-2d3a-5704-b44f-04bba7091f54".to_string(),
                 namespace: NS.to_string(),
                 name: "primary".to_string(),
                 version: "1.0.0".to_string(),
