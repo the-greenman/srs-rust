@@ -315,7 +315,7 @@
             "containerId": {
               "type": "string",
               "format": "uuid",
-              "description": "RFC-043 Change B / [R10]. Optional. Absent means the container being rendered (the container supplied to the render operation); it MAY be absent only when the section's ordering.source is 'arranged', which the validator enforces because this schema can only make the property optional on every container-subset section. A literal names a container, but the container supplied to the render overrides it, as before (a differing supplied container is a diagnostic; RFC-043 [R9], ruling Q). Authors of new arranged sections SHOULD omit it: a literal is a type-layer template naming a specific container, the layer leak srs#851 removes."
+              "description": "RFC-043 Change B / [R10]. Optional. Absent means the container being rendered (the container supplied to the render operation); it MAY be absent only when the section's ordering.source is 'arranged', which the validator enforces because this schema can only make the property optional on every container-subset section. A literal names a container, and a container supplied to the render never replaces it: the supplied container fills only sections that name none, or selects the sections that name it (RFC-043 [R9] Revision 14, decision 83b841f1). Authors of new arranged sections SHOULD omit it: a literal is a type-layer template naming a specific container, the layer leak srs#851 removes."
             },
             "containerType": {
               "type": "string"
