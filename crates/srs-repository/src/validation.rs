@@ -8,7 +8,7 @@ use srs_core::types::record::Record;
 use srs_core::types::relation::RelationsCollection;
 use srs_core::types::source_document_meta::SourceDocumentMeta;
 use srs_core::types::source_reference::{SourceRole, SourceType};
-use srs_core::validation::blueprint::validate_blueprint;
+use srs_core::validation::blueprint::{blueprint_unresolved_relation_types, validate_blueprint};
 use srs_core::validation::lifecycle::{
     validate_lifecycle, validate_type_lifecycle_v9, LifecycleDiagnosticSeverity,
 };
@@ -2091,7 +2091,21 @@ pub fn validate_repository(
                 }
                 match serde_json::from_value::<Blueprint>(bp_value) {
                     Ok(bp) => {
-                        for diag in validate_blueprint(&bp).diagnostics {
+                        let mut bp_diags = validate_blueprint(&bp).diagnostics;
+                        // srs-rust#1784: relation types must resolve in the installed package.
+                        if let Ok(pkg) = store.load_package() {
+                            let resolves = |rt: &str| {
+                                pkg.resolve_relation_type(rt)
+                                    .is_some_and(|d| d.resolves_for_reads())
+                            };
+                            for message in blueprint_unresolved_relation_types(&bp, &resolves) {
+                                bp_diags.push(srs_core::types::blueprint::BlueprintDiagnostic {
+                                    message,
+                                    severity: BlueprintDiagnosticSeverity::Error,
+                                });
+                            }
+                        }
+                        for diag in bp_diags {
                             let severity = match diag.severity {
                                 BlueprintDiagnosticSeverity::Error => DiagnosticSeverity::Error,
                                 BlueprintDiagnosticSeverity::Warning => DiagnosticSeverity::Warning,
@@ -9031,6 +9045,45 @@ mod tests {
             "expected at least one ERROR for blueprint with empty rootTypes, got: {:?}",
             report.diagnostics
         );
+    }
+
+    #[test]
+    fn test_validate_blueprint_unknown_relation_type_reports_diagnostic() {
+        // srs-rust#1784: repo validate must report an unresolved structure relationType.
+        let ty = json!({"typeId": "00000000-0000-4000-8000-000000000031", "typeVersion": 1});
+        let make = |rel: &str| {
+            json!({
+                "id": "00000000-0000-4000-8000-000000000032",
+                "namespace": "com.test",
+                "name": "rel-blueprint",
+                "version": 1,
+                "description": "A test blueprint",
+                "rootTypes": [ty.clone()],
+                "structure": [{"relationType": rel, "sourceType": ty.clone(), "targetType": ty.clone()}],
+                "createdAt": "2026-01-01T00:00:00Z"
+            })
+        };
+        let errors_for = |rel: &str| {
+            let temp = TempDir::new().unwrap();
+            setup_repo_with_blueprint(&temp, "blueprints/rel-bp.json", &make(rel));
+            let store = crate::store::FileStore::new(temp.path());
+            validate_repository(&store)
+                .unwrap()
+                .diagnostics
+                .into_iter()
+                .filter(|d| {
+                    d.relative_path.contains("blueprints")
+                        && d.severity == DiagnosticSeverity::Error
+                })
+                .collect::<Vec<_>>()
+        };
+        let bad = errors_for("no-such-relation");
+        assert!(
+            bad.iter().any(|d| d.message.contains("no-such-relation")),
+            "got: {bad:?}"
+        );
+        let good = errors_for("contains");
+        assert!(good.is_empty(), "got: {good:?}");
     }
 
     #[test]
