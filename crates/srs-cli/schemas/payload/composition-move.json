@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CompositionMovePayload",
+  "description": "Payload for `composition move <id> --position <n>`: where the composition was and is in its package's list, and the package's composition ids in the new order.",
+  "type": "object",
+  "required": [
+    "from",
+    "id",
+    "order",
+    "to"
+  ],
+  "properties": {
+    "from": {
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0.0
+    },
+    "id": {
+      "type": "string"
+    },
+    "order": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "to": {
+      "type": "integer",
+      "format": "uint",
+      "minimum": 0.0
+    }
+  }
+}

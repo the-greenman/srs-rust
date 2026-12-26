@@ -1,7 +1,7 @@
 use crate::commands::{with_store, CliContext, CompositionCommand};
 use crate::output;
 use crate::payload::{
-    CompositionDeletePayload, CompositionListPayload, CompositionPayload,
+    CompositionDeletePayload, CompositionListPayload, CompositionMovePayload, CompositionPayload,
     CompositionsForContainerPayload, CompositionsShownInPayload,
 };
 use anyhow::Result;
@@ -9,8 +9,9 @@ use srs_core::types::view::Composition;
 use srs_repository::error::RepositoryError;
 use srs_repository::view_service::{
     compositions_for_container_summary, compositions_showing, create_composition_normalized,
-    delete_composition, get_composition_by_id, list_compositions_summary, update_composition,
-    CompositionListFilter, CreateCompositionResult, DeleteCompositionResult, GetCompositionResult,
+    delete_composition, get_composition_by_id, list_compositions_summary, move_composition,
+    update_composition, CompositionListFilter, CreateCompositionResult, DeleteCompositionResult,
+    GetCompositionResult,
 };
 
 pub fn dispatch(ctx: CliContext, cmd: CompositionCommand) -> Result<String> {
@@ -25,6 +26,7 @@ pub fn dispatch(ctx: CliContext, cmd: CompositionCommand) -> Result<String> {
         CompositionCommand::Create { package } => cmd_composition_create(ctx, package),
         CompositionCommand::Update { id } => cmd_composition_update(ctx, id),
         CompositionCommand::Delete { id } => cmd_composition_delete(ctx, id),
+        CompositionCommand::Move { id, position } => cmd_composition_move(ctx, id, position),
         CompositionCommand::ListForContainer { container_id } => {
             cmd_composition_list_for_container(ctx, container_id)
         }
@@ -98,6 +100,21 @@ fn cmd_composition_delete(ctx: CliContext, id: String) -> Result<String> {
             output::serialize("composition delete", CompositionDeletePayload { id })
         }
         Err(e) => Ok(output::any_err("composition delete", &e)),
+    }
+}
+
+fn cmd_composition_move(ctx: CliContext, id: String, position: usize) -> Result<String> {
+    match with_store(&ctx, |store| Ok(move_composition(store, &id, position)?)) {
+        Ok(r) => output::serialize(
+            "composition move",
+            CompositionMovePayload {
+                id: r.id,
+                from: r.from,
+                to: r.to,
+                order: r.order,
+            },
+        ),
+        Err(e) => Ok(output::any_err("composition move", &e)),
     }
 }
 

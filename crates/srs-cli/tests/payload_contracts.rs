@@ -473,6 +473,11 @@ fn composition_delete() {
     check::<CompositionDeletePayload>("composition-delete");
 }
 
+#[test]
+fn composition_move() {
+    check::<CompositionMovePayload>("composition-move");
+}
+
 // ── Render ────────────────────────────────────────────────────────────────────
 
 #[test]

@@ -170,6 +170,7 @@ fn main() {
     write_schema!("composition-create", CompositionPayload);
     write_schema!("composition-update", CompositionPayload);
     write_schema!("composition-delete", CompositionDeletePayload);
+    write_schema!("composition-move", CompositionMovePayload);
     write_schema!(
         "composition-list-for-container",
         CompositionsForContainerPayload
