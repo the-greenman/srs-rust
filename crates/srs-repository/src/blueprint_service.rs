@@ -26,7 +26,7 @@ use crate::store::{inject_definition_schema, RepositoryStore};
 use crate::validation::{validate_definition_write_schema, DiagnosticSeverity};
 use crate::writer::new_instance_id;
 use srs_core::types::blueprint::Blueprint;
-use srs_core::validation::blueprint::validate_blueprint;
+use srs_core::validation::blueprint::{blueprint_unresolved_relation_types, validate_blueprint};
 
 // ── Summary types ─────────────────────────────────────────────────────────────
 
@@ -392,7 +392,25 @@ pub fn validate_blueprint_by_id(
 ) -> Result<ValidateBlueprintResult, RepositoryError> {
     match get_blueprint_by_id(store, blueprint_id)? {
         GetBlueprintResult::Found(bp) => {
-            let result = validate_blueprint(&bp);
+            let mut result = validate_blueprint(&bp);
+            // srs-rust#1784: relation types must resolve in the installed package.
+            // A package that cannot load is reported elsewhere; skip rather than guess.
+            if let Ok(pkg) = store.load_package() {
+                let resolves = |rt: &str| {
+                    pkg.resolve_relation_type(rt)
+                        .is_some_and(|d| d.resolves_for_reads())
+                };
+                for message in blueprint_unresolved_relation_types(&bp, &resolves) {
+                    result.valid = false;
+                    result
+                        .diagnostics
+                        .push(srs_core::types::blueprint::BlueprintDiagnostic {
+                            message,
+                            severity:
+                                srs_core::types::blueprint::BlueprintDiagnosticSeverity::Error,
+                        });
+                }
+            }
             let mut collected = crate::diagnostic::Diagnostics::new();
             for d in result.diagnostics {
                 let (sev, label, code) = match d.severity {
@@ -667,6 +685,34 @@ mod tests {
 
         let result = update_blueprint(&store, &bp_id, updated).unwrap();
         assert_eq!(result.blueprint.created_at, "2026-01-01T00:00:00Z");
+    }
+
+    #[test]
+    fn validate_blueprint_unknown_relation_type() {
+        let mut bp = blueprint_with_cardinality("one");
+        bp.structure[0].relation_type = "no-such-relation".to_string();
+        let store = MemoryStore::default();
+        store.register_package_boundary(&None).unwrap();
+        bp.id = "test-id-rel12345".to_string();
+        store.save_blueprint(&None, &bp).unwrap();
+        let result = validate_blueprint_by_id(&store, &bp.id).unwrap();
+        assert!(!result.valid);
+        assert!(result
+            .diagnostics
+            .iter()
+            .any(|d| d.contains("no-such-relation")));
+    }
+
+    #[test]
+    fn validate_blueprint_known_relation_type_reports_nothing_new() {
+        let mut bp = blueprint_with_cardinality("one");
+        bp.structure[0].relation_type = "contains".to_string();
+        let store = MemoryStore::default();
+        store.register_package_boundary(&None).unwrap();
+        bp.id = "test-id-rel67890".to_string();
+        store.save_blueprint(&None, &bp).unwrap();
+        let result = validate_blueprint_by_id(&store, &bp.id).unwrap();
+        assert!(result.valid, "{:?}", result.diagnostics);
     }
 
     #[test]

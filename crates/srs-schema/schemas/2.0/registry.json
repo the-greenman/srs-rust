@@ -14,7 +14,7 @@
     },
     "entries": {
       "type": "array",
-      "description": "The registry's entries. Each states its kind and a locator in the LOCATOR shape; its other fields are defined by its kind (RFC-049 [R14]): package (identity packageId and packageVersion) or repository (identity id; optional readOnly). Ordered by kind, then by the kind's identity fields, then by the entry's own canonical serialization ([R9]).",
+      "description": "The registry's entries. Each states its kind and a locator in the LOCATOR shape; its other fields are defined by its kind (RFC-049 [R14]): package (identity packageId and packageVersion) or repository (identity id; optional readOnly and onDemand). Ordered by kind, then by the kind's identity fields, then by the entry's own canonical serialization ([R9]).",
       "items": {
         "type": "object"
       }
