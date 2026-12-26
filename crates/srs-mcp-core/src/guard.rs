@@ -62,22 +62,11 @@ impl WriteGuard {
     /// in `containerIds` is never pruned. A container that cannot be loaded
     /// fails closed: `Err` rejects the write.
     fn guarded_containers(&self, store: &dyn RepositoryStore) -> Result<Vec<String>, String> {
-        let mut all: Vec<String> = Vec::new();
-        let mut stack: Vec<String> = self.container_ids.clone();
-        while let Some(id) = stack.pop() {
-            if all.contains(&id) {
-                continue;
-            }
-            if self.add_only_container_ids.contains(&id) && !self.container_ids.contains(&id) {
-                continue;
-            }
-            let c = store
-                .load_container(&id)
-                .map_err(|e| self.deny(&format!("cannot resolve guarded container '{id}': {e}")))?;
-            stack.extend(c.child_container_ids.into_iter().flatten());
-            all.push(id);
-        }
-        Ok(all)
+        container_service::container_closure_from_roots(store, &self.container_ids, |id| {
+            self.add_only_container_ids.iter().any(|a| a == id)
+                && !self.container_ids.iter().any(|c| c == id)
+        })
+        .map_err(|e| self.deny(&format!("cannot resolve guarded container closure: {e}")))
     }
 
     fn container_guarded(&self, store: &dyn RepositoryStore, id: &str) -> Result<bool, String> {
