@@ -1473,6 +1473,7 @@ pub fn validate_repository(
         validate_field_type_conformance(pkg, &mut diagnostics);
         validate_title_field_id_eligibility(pkg, &mut diagnostics);
         validate_definition_references(pkg, &mut diagnostics);
+        validate_definition_identity_names(pkg, &mut diagnostics);
         validate_cross_field_rule_configuration(pkg, &mut diagnostics);
     } else if package_for_tier2.is_none() {
         // Only fresh-load when no tier-2 records were processed (note-only repo).
@@ -1484,6 +1485,7 @@ pub fn validate_repository(
             validate_field_type_conformance(&pkg, &mut diagnostics);
             validate_title_field_id_eligibility(&pkg, &mut diagnostics);
             validate_definition_references(&pkg, &mut diagnostics);
+            validate_definition_identity_names(&pkg, &mut diagnostics);
             validate_cross_field_rule_configuration(&pkg, &mut diagnostics);
         }
     }
@@ -2518,6 +2520,101 @@ pub(crate) fn composition_navigation_link_messages(
         }
     }
     messages
+}
+
+/// Spec MUSTs on definition identity (srs-rust#1537, srs#236): `core` and
+/// `com.semanticops.core` are reserved (spec l.101, l.201), and `/` and `@` are
+/// reserved separators that must not appear in a name (spec l.111).
+/// The embedded core package is exempt from the namespace rule (matched by id and
+/// version, the same identity the core merge uses).
+pub(crate) fn validate_definition_identity_names(
+    pkg: &crate::package::Package,
+    diagnostics: &mut Vec<ValidationDiagnostic>,
+) {
+    let core = crate::core_package::core_package();
+    let is_core = |id: &str, version: u32| {
+        core.fields
+            .iter()
+            .any(|f| f.id == id && f.version == version)
+            || core
+                .record_types
+                .iter()
+                .any(|t| t.id == id && t.version == version)
+            || core
+                .relation_types
+                .iter()
+                .any(|r| r.id == id && r.version == version)
+    };
+    // (kind, namespace, name, id, version)
+    let mut defs: Vec<(&str, &str, &str, &str, u32)> = Vec::new();
+    for f in &pkg.fields {
+        defs.push(("field", &f.namespace, &f.name, &f.id, f.version));
+    }
+    for t in &pkg.record_types {
+        defs.push(("type", &t.namespace, &t.name, &t.id, t.version));
+    }
+    for r in &pkg.relation_type_definitions {
+        // A relation type's `key` is stored in its qualified form `namespace/name`;
+        // the name is what follows the namespace prefix.
+        let name = r
+            .key
+            .strip_prefix(&format!("{}/", r.namespace))
+            .unwrap_or(&r.key);
+        defs.push(("relation type", &r.namespace, name, &r.id, r.version));
+    }
+    for v in &pkg.views {
+        defs.push(("view", &v.namespace, &v.name, &v.id, v.version));
+    }
+    for c in &pkg.compositions {
+        defs.push(("composition", &c.namespace, &c.name, &c.id, c.version));
+    }
+    for t in &pkg.themes {
+        defs.push(("theme", &t.namespace, &t.name, &t.id, t.version));
+    }
+    for v in &pkg.vocabularies {
+        defs.push(("vocabulary", &v.namespace, &v.name, &v.id, v.version));
+    }
+    for b in &pkg.blueprints {
+        let b = &b.blueprint;
+        defs.push(("blueprint", &b.namespace, &b.name, &b.id, b.version));
+    }
+    for p in &pkg.protocols {
+        let p = &p.protocol;
+        defs.push((
+            "protocol",
+            &p.namespace,
+            &p.name,
+            &p.id,
+            p.version.max(0) as u32,
+        ));
+    }
+    for (kind, namespace, name, id, version) in defs {
+        let mut push = |code: &str, message: String| {
+            diagnostics.push(ValidationDiagnostic {
+                code: Some(code.to_string()),
+                severity: DiagnosticSeverity::Error,
+                relative_path: "package/package.json".to_string(),
+                schema_id: None,
+                message,
+            });
+        };
+        if name.contains('/') || name.contains('@') {
+            push(
+                "definition-name-reserved-separator",
+                format!(
+                    "{kind} '{namespace}/{name}' ({id}): the name contains a reserved separator ('/' or '@'), which makes the reference namespace/name@version ambiguous"
+                ),
+            );
+        }
+        if (namespace == "core" || namespace == "com.semanticops.core") && !is_core(id, version) {
+            push(
+                "namespace-reserved",
+                format!(
+                    "{kind} '{namespace}/{name}' ({id}): the namespace '{namespace}' is reserved for the core package; user-created definitions must not use it"
+                ),
+            );
+        }
+    }
 }
 
 /// I-12, I-35 and I-44 over every View and Composition of the package.
@@ -12324,6 +12421,91 @@ mod tests {
             "non-repository-document sourceType must not trigger R2/R12, got: {:?}",
             r2_r12
         );
+    }
+
+    // --- srs-rust#1537: core namespace reservation and reserved separators in names ---
+
+    fn identity_names_pkg(fields: Vec<srs_core::types::field::Field>) -> crate::package::Package {
+        crate::package::Package {
+            id: "00000000-0000-4000-8000-000000009100".to_string(),
+            namespace: "com.test".to_string(),
+            name: "identity-names".to_string(),
+            version: "1.0.0".to_string(),
+            fields,
+            record_types: vec![],
+            relation_type_definitions: vec![],
+            views: vec![],
+            compositions: vec![],
+            themes: vec![],
+            blueprints: vec![],
+            protocols: vec![],
+            root: std::path::PathBuf::from("/memory"),
+            package_dependencies: vec![],
+            vocabularies: vec![],
+            lifecycles: vec![],
+        }
+    }
+
+    fn identity_names_field(
+        id: &str,
+        namespace: &str,
+        name: &str,
+    ) -> srs_core::types::field::Field {
+        let mut v = cfr_field_json(id, name, "text");
+        v["namespace"] = json!(namespace);
+        serde_json::from_value(v).unwrap()
+    }
+
+    fn identity_names_codes(pkg: &crate::package::Package) -> Vec<String> {
+        let mut diags = Vec::new();
+        crate::validation::validate_definition_identity_names(pkg, &mut diags);
+        diags.into_iter().filter_map(|d| d.code).collect()
+    }
+
+    #[test]
+    fn name_with_reserved_separator_is_an_error() {
+        for bad in ["a/b", "a@b"] {
+            let pkg = identity_names_pkg(vec![identity_names_field(
+                "00000000-0000-4000-8000-000000009101",
+                "com.test",
+                bad,
+            )]);
+            assert_eq!(
+                identity_names_codes(&pkg),
+                vec!["definition-name-reserved-separator".to_string()],
+                "name {bad:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn user_definition_in_core_namespace_is_an_error() {
+        for ns in ["core", "com.semanticops.core"] {
+            let pkg = identity_names_pkg(vec![identity_names_field(
+                "00000000-0000-4000-8000-000000009102",
+                ns,
+                "mine",
+            )]);
+            assert_eq!(
+                identity_names_codes(&pkg),
+                vec!["namespace-reserved".to_string()],
+                "namespace {ns:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn bundled_core_package_and_ordinary_names_load_clean() {
+        let core = crate::core_package::core_package();
+        let mut pkg = identity_names_pkg(core.fields.clone());
+        pkg.record_types = core.record_types.clone();
+        pkg.relation_type_definitions = core.relation_types.clone();
+        pkg.fields.push(identity_names_field(
+            "00000000-0000-4000-8000-000000009103",
+            "com.test",
+            "ordinary_name",
+        ));
+        assert_eq!(identity_names_codes(&pkg), Vec::<String>::new());
     }
 }
 
