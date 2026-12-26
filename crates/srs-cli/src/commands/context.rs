@@ -1,9 +1,13 @@
 use crate::commands::{with_store, CliContext};
 use crate::output;
-use crate::payload::{ContextFieldPayload, ContextRecordMarkdownPayload, ContextRecordPayload};
+use crate::payload::{
+    ContextCommentStatePayload, ContextCommentsOnPayload, ContextFieldPayload,
+    ContextRecordMarkdownPayload, ContextRecordPayload,
+};
 use anyhow::Result;
 use clap::Subcommand;
 use srs_core::types::relation_type_definition::RelationTypeCategory;
+use srs_repository::comment_state_service;
 use srs_repository::context_query_service::{
     self, ContextProjection, FieldContextQuery, RecordContextQuery,
 };
@@ -35,6 +39,16 @@ pub enum ContextCommand {
         #[arg(long = "markdown")]
         markdown: bool,
     },
+    /// A comment's current state: its task state and each author's verdict (srs-rust#1527)
+    CommentState {
+        /// The comment's instance ID
+        comment_id: String,
+    },
+    /// The comments on an instance, oldest first, each with its current state (srs-rust#1527)
+    Comments {
+        /// The instance the comments are on
+        target_id: String,
+    },
 }
 
 pub fn dispatch(ctx: CliContext, cmd: ContextCommand) -> Result<String> {
@@ -55,6 +69,8 @@ pub fn dispatch(ctx: CliContext, cmd: ContextCommand) -> Result<String> {
             projection,
             markdown: false,
         } => cmd_context_record(ctx, record_id, exclude_category, projection),
+        ContextCommand::CommentState { comment_id } => cmd_context_comment_state(ctx, comment_id),
+        ContextCommand::Comments { target_id } => cmd_context_comments(ctx, target_id),
     }
 }
 
@@ -151,4 +167,31 @@ fn cmd_context_record_markdown(
             Err(e) => Ok(output::repo_err("context record", &e)),
         },
     )
+}
+
+fn cmd_context_comment_state(ctx: CliContext, comment_id: String) -> Result<String> {
+    with_store(&ctx, |store| {
+        match comment_state_service::comment_state(store, &comment_id) {
+            Ok(state) => output::serialize(
+                "context comment-state",
+                ContextCommentStatePayload { state },
+            ),
+            Err(e) => Ok(output::repo_err("context comment-state", &e)),
+        }
+    })
+}
+
+fn cmd_context_comments(ctx: CliContext, target_id: String) -> Result<String> {
+    with_store(&ctx, |store| {
+        match comment_state_service::comments_on(store, &target_id) {
+            Ok(r) => output::serialize(
+                "context comments",
+                ContextCommentsOnPayload {
+                    target_id: r.target_id,
+                    comments: r.comments,
+                },
+            ),
+            Err(e) => Ok(output::repo_err("context comments", &e)),
+        }
+    })
 }

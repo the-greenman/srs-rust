@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ContextCommentStatePayload",
+  "description": "Payload for `context comment-state` (srs-rust#1527): a comment's current state.",
+  "type": "object",
+  "required": [
+    "state"
+  ],
+  "properties": {
+    "state": {
+      "description": "`{commentId, kind?, task?: {state: open|done|rejected, reason?, by?, at?}, verdicts: {<actorId>: agree|disagree}}`; `task` only on a `task` comment; verdicts under `\"\"` are responses with no `createdBy`."
+    }
+  }
+}

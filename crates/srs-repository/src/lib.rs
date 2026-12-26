@@ -13,6 +13,7 @@ pub mod bundled_readme;
 pub mod catalog;
 pub(crate) mod catalog_cache;
 pub mod changes_service;
+pub mod comment_state_service;
 pub mod composition_cutover_migration_service;
 pub mod container_service;
 pub mod container_store;
