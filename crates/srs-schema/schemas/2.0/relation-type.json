@@ -73,11 +73,11 @@
     },
     "irreflexive": {
       "type": "boolean",
-      "description": "When true, a relation from an instance to itself is invalid."
+      "description": "When true, a relation whose two endpoint Addresses are equal (RFC-049 [R12]) is invalid; an endpoint in another repository is never equal to a local one (RFC-062)."
     },
     "requireSameType": {
       "type": "boolean",
-      "description": "When true, source and target must resolve to the same bound Type. srs-rust#910: re-keys the retired requireSameSemanticObjectType onto the Type system (owner ruling on #383, srs#372/#524, rfc-decision-c8704763). allowedSourceTypes/allowedTargetTypes retired with no successor — both were keyed on the same retired semanticObjectType string and could never fire against a schema-conforming Record/Note."
+      "description": "When true, source and target must resolve to the same bound Type. srs-rust#910: re-keys the retired requireSameSemanticObjectType onto the Type system (owner ruling on #383, srs#372/#524, rfc-decision-c8704763). allowedSourceTypes/allowedTargetTypes retired with no successor — both were keyed on the same retired semanticObjectType string and could never fire against a schema-conforming Record/Note. On an endpoint in another repository it is checked only when the endpoint is resolved, by typeId, and a difference is the warning foreign-endpoint-type-mismatch (RFC-062 [R5])."
     },
     "status": {
       "type": "string",
