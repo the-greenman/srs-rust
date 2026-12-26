@@ -414,6 +414,15 @@ pub enum RepositoryError {
     )]
     PackageInstallConflicts { count: usize, keys: String },
 
+    #[error(
+        "package install refused: {count} field reference(s) resolve to nothing in the repository or the package ({missing}); install the packages it depends on first{declared}"
+    )]
+    PackageInstallDanglingReferences {
+        count: usize,
+        missing: String,
+        declared: String,
+    },
+
     #[error("definition not found: {id}")]
     DefinitionNotFound { id: String },
 
@@ -1486,6 +1495,7 @@ impl RepositoryError {
             Self::PackageNotFound { .. } => "package-not-found",
             Self::PackageAlreadyRegistered { .. } => "package-already-registered",
             Self::PackageInstallConflicts { .. } => "package-install-conflicts",
+            Self::PackageInstallDanglingReferences { .. } => "package-install-dangling-references",
             Self::DefinitionNotFound { .. } => "definition-not-found",
             Self::RunNotFound { .. } => "run-not-found",
             Self::CannotDeleteInUse { .. } => "cannot-delete-in-use",
@@ -1821,6 +1831,11 @@ mod tests {
                 count: 1,
                 keys: "x".into(),
             },
+            R::PackageInstallDanglingReferences {
+                count: 1,
+                missing: "x".into(),
+                declared: String::new(),
+            },
             R::DefinitionNotFound { id: "x".into() },
             R::RunNotFound { run_id: "x".into() },
             R::CannotDeleteInUse {
@@ -2002,7 +2017,7 @@ mod tests {
         let all = all_variants();
         assert_eq!(
             all.len(),
-            114,
+            115,
             "all_variants() is out of step with the enum"
         );
         let mut seen = std::collections::HashSet::new();

@@ -843,6 +843,73 @@ fn resolve_install_paths(
 // Install
 // ---------------------------------------------------------------------------
 
+/// Refuse, before any write, an install whose Types assign a Field that is in
+/// neither the repository nor the package (srs-rust#1786). Such an install
+/// leaves a catalog that fails to load (dangling-reference), so the store
+/// would be unwritable. Dependencies stay a warning (RFC-044); the check is on
+/// what the installed definitions actually reach.
+fn check_field_references_resolve(
+    store: &dyn RepositoryStore,
+    bundle: &PackageSourceBundle,
+    decisions: &[Decision],
+) -> Result<(), RepositoryError> {
+    let existing = collect_existing(store)?;
+    let mut known: HashSet<String> = existing
+        .ids
+        .iter()
+        .filter(|(l, _, _)| *l == "field")
+        .map(|(_, i, _)| i.clone())
+        .collect();
+    for def in &bundle.definitions {
+        if def.kind == DefinitionKind::Field {
+            if let Some(id) = definition_id(def.kind, &def.value) {
+                known.insert(id);
+            }
+        }
+    }
+    let mut missing: Vec<String> = Vec::new();
+    for (def, decision) in bundle.definitions.iter().zip(decisions) {
+        if def.kind != DefinitionKind::Type || !matches!(decision, Decision::Install) {
+            continue;
+        }
+        let Some(fields) = def.value.get("fields").and_then(|f| f.as_array()) else {
+            continue;
+        };
+        for fa in fields {
+            if let Some(fid) = fa.get("fieldId").and_then(|v| v.as_str()) {
+                if !known.contains(fid) && !missing.iter().any(|m| m == fid) {
+                    missing.push(fid.to_string());
+                }
+            }
+        }
+    }
+    if missing.is_empty() {
+        return Ok(());
+    }
+    let deps: Vec<String> = bundle
+        .package_dependencies
+        .iter()
+        .flatten()
+        .filter_map(|d| {
+            let ns = d.get("namespace").and_then(|v| v.as_str())?;
+            let name = d.get("name").and_then(|v| v.as_str())?;
+            Some(format!("{ns}/{name}"))
+        })
+        .collect();
+    let declared = if deps.is_empty() {
+        String::new()
+    } else {
+        format!(" (the package declares: {})", deps.join(", "))
+    };
+    let count = missing.len();
+    let shown: Vec<String> = missing.into_iter().take(5).collect();
+    Err(RepositoryError::PackageInstallDanglingReferences {
+        count,
+        missing: shown.join(", "),
+        declared,
+    })
+}
+
 /// Install an external package directory into the repository (one service call
 /// per CLI handler, ADR-010). Loads the source from disk, then delegates to
 /// [`install_package_bundle`].
@@ -911,6 +978,8 @@ pub fn install_package_bundle(
             keys,
         });
     }
+
+    check_field_references_resolve(store, bundle, &decisions)?;
 
     // ── Phase 2: boundary create-or-reuse ────────────────────────────────────
     let boundaries = store.list_package_boundaries()?;
