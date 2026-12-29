@@ -3578,6 +3578,26 @@ pub struct ContextRecordPayload {
     pub protocol_run_history: Vec<serde_json::Value>,
 }
 
+/// Payload for `context comment-state` (srs-rust#1527): a comment's current state.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextCommentStatePayload {
+    /// `{commentId, kind?, task?: {state: open|done|rejected, reason?, by?, at?}, verdicts: {<actorId>: agree|disagree}}`;
+    /// `task` only on a `task` comment; verdicts under `""` are responses with no `createdBy`.
+    #[schemars(with = "serde_json::Value")]
+    pub state: srs_repository::comment_state_service::CommentState,
+}
+
+/// Payload for `context comments` (srs-rust#1527): a target's comments, oldest first.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextCommentsOnPayload {
+    pub target_id: String,
+    /// Each `{text, createdAt?, createdBy?}` plus the fields of `context comment-state`.
+    #[schemars(with = "Vec<serde_json::Value>")]
+    pub comments: Vec<srs_repository::comment_state_service::CommentOn>,
+}
+
 // ── Attachment payloads ───────────────────────────────────────────────────────
 
 #[derive(Debug, Serialize, JsonSchema)]
