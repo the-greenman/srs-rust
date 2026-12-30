@@ -204,6 +204,11 @@ pub enum RepositoryError {
     RelationValidation {
         relation_id: String,
         message: String,
+        /// The first finding's own code (e.g. `relation-endpoint-unknown`), when the
+        /// refusal came from a validation finding. It is the wire `code` of the error;
+        /// without one the outer `relation-validation` is used (srs-rust#1794).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        code: Option<&'static str>,
     },
 
     /// Relation-coherence R2 / T007 (Invariant 16): only the canonical forward form of a
@@ -944,12 +949,14 @@ impl PartialEq for RepositoryError {
                 RepositoryError::RelationValidation {
                     relation_id: ia,
                     message: ma,
+                    code: ca,
                 },
                 RepositoryError::RelationValidation {
                     relation_id: ib,
                     message: mb,
+                    code: cb,
                 },
-            ) => ia == ib && ma == mb,
+            ) => ia == ib && ma == mb && ca == cb,
             (
                 RepositoryError::ContainerNotFound { container_id: a },
                 RepositoryError::ContainerNotFound { container_id: b },
@@ -1446,7 +1453,7 @@ impl RepositoryError {
             Self::RelationTypeDefinitionValidation { .. } => "relation-type-definition-validation",
             Self::SchemaValidation { .. } => "schema-validation",
             Self::RelationTypeDefinitionConflict { .. } => "relation-type-definition-conflict",
-            Self::RelationValidation { .. } => "relation-validation",
+            Self::RelationValidation { code, .. } => code.unwrap_or("relation-validation"),
             Self::RelationInverseForm(_) => "relation-inverse-form",
             Self::RelationNotFound { .. } => "relation-not-found",
             Self::InvalidRelationId { .. } => "invalid-relation-id",
@@ -1691,6 +1698,7 @@ mod tests {
             R::RelationValidation {
                 relation_id: "x".into(),
                 message: "x".into(),
+                code: None,
             },
             R::RelationInverseForm(Box::new(RelationInverseFormDetail {
                 relation_id: "x".into(),

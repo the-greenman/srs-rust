@@ -521,6 +521,7 @@ pub fn graduate_note(
     validate_relation_type_for_write(&definitions, GRADUATION_RELATION_TYPE).map_err(|e| {
         RepositoryError::RelationValidation {
             relation_id: String::new(),
+            code: Some(e.code.as_code()),
             message: e.message,
         }
     })?;

@@ -298,6 +298,23 @@ pub fn get_relation_by_id(
     }
 }
 
+/// Refusal for a relation that failed validation: the message lists every finding, the
+/// wire code is the first finding's own code (RFC-062 [R6]; srs-rust#1794).
+fn refused_by_findings(
+    relation_id: &str,
+    errors: &[srs_core::validation::relation::RelationValidationError],
+) -> RepositoryError {
+    RepositoryError::RelationValidation {
+        relation_id: relation_id.to_string(),
+        message: errors
+            .iter()
+            .map(|e| format!("{}: {}", e.code.as_code(), e.message))
+            .collect::<Vec<_>>()
+            .join(", "),
+        code: errors.first().map(|e| e.code.as_code()),
+    }
+}
+
 /// Build the owned data needed to construct a `RelationValidationContext`.
 /// Shared by `create_relation` and `rebuild_precedes_chain` to avoid duplicating
 /// the catalog-fetch + instance-set + semantic-type-map construction. One
@@ -371,16 +388,8 @@ pub fn create_relation(
     };
 
     // Validate the relation (E1-E4 checks)
-    validate_relation(&relation, &ctx, true).map_err(|errors| {
-        RepositoryError::RelationValidation {
-            relation_id: relation.relation_id.clone(),
-            message: errors
-                .iter()
-                .map(|e| format!("{}: {}", e.code.as_code(), e.message))
-                .collect::<Vec<_>>()
-                .join(", "),
-        }
-    })?;
+    validate_relation(&relation, &ctx, true)
+        .map_err(|errors| refused_by_findings(&relation.relation_id, &errors))?;
 
     // Duplicate relationId check across every discovered relation object —
     // standalone files and transitional collection entries ([R12]).
@@ -391,6 +400,7 @@ pub fn create_relation(
         return Err(RepositoryError::RelationValidation {
             relation_id: relation.relation_id.clone(),
             message: format!("Relation with id '{}' already exists", relation.relation_id),
+            code: None,
         });
     }
 
@@ -975,16 +985,8 @@ pub fn rebuild_precedes_chain(
                 meta: None,
                 extra: Default::default(),
             };
-            validate_relation(&relation, &ctx, true).map_err(|errors| {
-                RepositoryError::RelationValidation {
-                    relation_id: relation.relation_id.clone(),
-                    message: errors
-                        .iter()
-                        .map(|e| format!("{}: {}", e.code.as_code(), e.message))
-                        .collect::<Vec<_>>()
-                        .join(", "),
-                }
-            })?;
+            validate_relation(&relation, &ctx, true)
+                .map_err(|errors| refused_by_findings(&relation.relation_id, &errors))?;
             schema_validate_relation(&relation)?;
             rels.push(relation);
         }
@@ -1174,6 +1176,7 @@ fn require_exactly_one_anchor(
         return Err(RepositoryError::RelationValidation {
             relation_id: instance_id.to_string(),
             message: "exactly one of afterId or beforeId is required".to_string(),
+            code: None,
         });
     }
     Ok(())
@@ -1194,6 +1197,7 @@ fn require_no_existing_precedes_edges(
                 "'{instance_id}' already has precedes edges — remove it from its \
                  current chain before inserting it elsewhere"
             ),
+            code: None,
         });
     }
     Ok(())
@@ -1241,16 +1245,8 @@ fn apply_precedes_splice(
                 meta: None,
                 extra: Default::default(),
             };
-            validate_relation(&relation, &ctx, true).map_err(|errors| {
-                RepositoryError::RelationValidation {
-                    relation_id: relation.relation_id.clone(),
-                    message: errors
-                        .iter()
-                        .map(|e| format!("{}: {}", e.code.as_code(), e.message))
-                        .collect::<Vec<_>>()
-                        .join(", "),
-                }
-            })?;
+            validate_relation(&relation, &ctx, true)
+                .map_err(|errors| refused_by_findings(&relation.relation_id, &errors))?;
             schema_validate_relation(&relation)?;
             rels.push(relation);
         }
@@ -1848,6 +1844,38 @@ mod tests {
     }
 
     #[test]
+    fn create_relation_refusal_carries_the_findings_own_code() {
+        // srs-rust#1794: unknown type and unknown endpoint each come
+        // back under their own code; `report()` carries the same code on the wire.
+        let store = make_store_with_typed_instances("type-one", "type-one");
+        let a = "00000000-0000-4000-8000-00000000005c";
+        let b = "00000000-0000-4000-8000-00000000007c";
+        let missing = "00000000-0000-4000-8000-0000000000ff";
+        let cases = [
+            (
+                "d0000a01-0000-4000-a000-000000000a01",
+                a,
+                b,
+                "com.test/not-installed",
+                "relation-type-unknown",
+            ),
+            (
+                "d0000a02-0000-4000-a000-000000000a02",
+                a,
+                missing,
+                "com.test/links",
+                "relation-endpoint-unknown",
+            ),
+        ];
+        for (id, src, tgt, ty, want) in cases {
+            let err = create_relation(&store, make_relation(id, src, tgt, ty), &[links_def(None)])
+                .unwrap_err();
+            assert_eq!(err.code(), want, "{err:?}");
+            assert_eq!(err.report().code, want);
+        }
+    }
+
+    #[test]
     fn create_relation_enforces_e4_require_same_type() {
         // Regression for #556 (re-keyed by srs-rust#910): E4 was dead on create because
         // the type-id map was empty, so a mismatched-type relation was accepted.
@@ -1860,8 +1888,8 @@ mod tests {
             "com.test/links",
         );
         let err = create_relation(&store, rel, &[def]).unwrap_err();
-        assert_eq!(err.code(), "relation-validation");
-        // generic bucket code: the E4 rule token is only in the message.
+        // srs-rust#1794: the finding's own code is the wire code, not a generic bucket.
+        assert_eq!(err.code(), "relation-type-constraint");
         let msg = format!("{err:?}");
         assert!(
             msg.contains("E4"),
@@ -2209,7 +2237,7 @@ mod tests {
         )
         .unwrap_err();
         assert!(
-            matches!(&err, RepositoryError::RelationValidation { relation_id, message }
+            matches!(&err, RepositoryError::RelationValidation { relation_id, message, .. }
                 if relation_id == "da000003-0000-4000-a000-000000000003" && message.contains("already exists")),
             "expected duplicate-id refusal, got {err:?}"
         );

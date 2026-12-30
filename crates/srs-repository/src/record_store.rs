@@ -1909,6 +1909,7 @@ pub fn create_record_successor(
         validate_relation_type_for_write(&package.relation_type_definitions, &relation_type)
             .map_err(|e| RepositoryError::RelationValidation {
                 relation_id: String::new(),
+                code: Some(e.code.as_code()),
                 message: e.message,
             })?;
         definitions = package.relation_type_definitions.clone();
