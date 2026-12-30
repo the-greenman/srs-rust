@@ -520,6 +520,7 @@ const FIXED_TABLES: &[&str] = &[
     "note_section",
     "tag",
     "relation",
+    "cross_repository_relation",
     "container",
     "container_member",
 ];
@@ -536,6 +537,11 @@ const FIXED_DDL: &[&str] = &[
     "CREATE TABLE relation (relation_id TEXT PRIMARY KEY, relation_type TEXT NOT NULL, \
      source_instance_id TEXT NOT NULL REFERENCES instance(instance_id), target_instance_id TEXT \
      NOT NULL REFERENCES instance(instance_id), created_at TEXT, created_by_kind TEXT, \
+     created_by_id TEXT, notes TEXT);",
+    // RFC-062: an end in another repository has no row here to reference.
+    "CREATE TABLE cross_repository_relation (relation_id TEXT PRIMARY KEY, relation_type TEXT NOT \
+     NULL, source_repository_id TEXT, source_instance_id TEXT NOT NULL, target_repository_id \
+     TEXT, target_instance_id TEXT NOT NULL, created_at TEXT, created_by_kind TEXT, \
      created_by_id TEXT, notes TEXT);",
     "CREATE TABLE container (container_id TEXT PRIMARY KEY, title TEXT NOT NULL, description \
      TEXT, container_type TEXT, anchor_instance_id TEXT, identity_instance_id TEXT, is_root \
@@ -782,8 +788,29 @@ fn emit_data(
     }
     let mut relations = store.list_relations()?;
     relations.sort_by(|a, b| a.relation_id.cmp(&b.relation_id));
+    let manifest = store.load_manifest()?;
+    let holder = srs_repository::resource_uri::repository_id(&manifest).unwrap_or_default();
     for r in &relations {
         let (ck, ci) = actor_cols(r.created_by.as_ref());
+        if r.foreign_end(holder).is_some() {
+            let _ = writeln!(
+                out,
+                "INSERT INTO cross_repository_relation (relation_id, relation_type, \
+                 source_repository_id, source_instance_id, target_repository_id, \
+                 target_instance_id, created_at, created_by_kind, created_by_id, notes) VALUES \
+                 ({}, {}, {}, {}, {}, {}, {}, {ck}, {ci}, {});",
+                lit(&r.relation_id),
+                lit(&r.relation_type),
+                opt(r.source_end(holder).repository_id.as_ref()),
+                lit(&r.source_instance_id),
+                opt(r.target_end(holder).repository_id.as_ref()),
+                lit(&r.target_instance_id),
+                opt(r.created_at.as_ref()),
+                opt(r.notes.as_ref()),
+            );
+            rows.relations += 1;
+            continue;
+        }
         let _ = writeln!(
             out,
             "INSERT INTO relation (relation_id, relation_type, source_instance_id, \

@@ -326,7 +326,8 @@ pub const DESC_REPO_GUIDANCE_SET: &str = "Replace the repository's own orientati
 pub const DESC_NEIGHBOURS: &str = "Bounded read of one instance's relation neighbours (Record or \
 Note). Returns total (every matching edge, before paging) and a page of edges, each with direction \
 (out = the instance is the source, in = it is the target), relationId, relationType and the \
-neighbour's instanceId, label and type; never the neighbour record (read srs://<repositoryId>/record/{id} \
+neighbour's instanceId, label and type (and repositoryId, without a label, when it is in another \
+repository); never the neighbour record (read srs://<repositoryId>/record/{id} \
 for that). Optional relationType and direction (out|in; default both) filter; limit (default 25, max \
 100) and offset page. Prefer this over the context resource for hub records with many edges.";
 
@@ -378,7 +379,10 @@ UUIDs: source [relationType] target, stored in the canonical forward form only (
 newer→older, contains = whole→part, depends-on = dependent→needed, precedes = earlier→later). \
 The relationType must resolve to an installed RelationTypeDefinition — an unknown type is a \
 validation error, not a soft convention. Relations are semantic claims: neither endpoint's \
-lifecycle state changes. relationId is assigned when omitted.";
+lifecycle state changes. relationId is assigned when omitted. One end may be in another repository: \
+give its id as sourceRepositoryId or targetRepositoryId (repositoryId stays the repository the \
+relation is written to). A target missing from a repository served here is refused; when the other \
+end could not be checked, the relation is written and the result carries diagnostics.";
 
 pub const DESC_RELATION_DELETE: &str = "Delete a relation by relationId (the same service as \
 `srs relation delete`). Only the edge is removed; neither endpoint is touched. In a guarded \
@@ -849,10 +853,9 @@ impl From<RecordCreateToolInput> for CreateRecordInput {
 ///
 /// First-cut narrowing (tracked in srs-rust#680): `sourceRefs` is not
 /// exposed — it belongs to the sourceRef-authoring wave. `assertedBy`,
-/// `confidence`, `createdBy`, `status`, `validFrom`, `validUntil`,
-/// `sourceRepositoryId`, and `targetRepositoryId` are not exposed either —
-/// srs#441 removed them from the canonical schema and `Relation` no longer
-/// has fields for them (srs-rust#1022).
+/// `confidence`, `status`, `validFrom` and `validUntil` are not exposed either —
+/// srs#441 removed them from the canonical schema (srs-rust#1022) — nor is
+/// `createdBy`, which the session stamps.
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RelationCreateToolInput {
@@ -861,6 +864,10 @@ pub struct RelationCreateToolInput {
     pub relation_type: String,
     pub source_instance_id: String,
     pub target_instance_id: String,
+    /// The repository holding the source, when that is not the one written to.
+    pub source_repository_id: Option<String>,
+    /// The repository holding the target, when that is not the one written to.
+    pub target_repository_id: Option<String>,
     pub created_at: Option<String>,
     pub notes: Option<String>,
     pub meta: Option<Value>,
@@ -875,6 +882,8 @@ pub struct RelationDeleteToolInput {
 impl From<RelationCreateToolInput> for Relation {
     fn from(input: RelationCreateToolInput) -> Self {
         Relation {
+            source_repository_id: input.source_repository_id,
+            target_repository_id: input.target_repository_id,
             created_by: None,
             relation_id: input.relation_id.unwrap_or_default(),
             relation_type: input.relation_type,
@@ -2190,7 +2199,7 @@ pub fn call_tool(
         TOOL_RELATION_CREATE => {
             let input: RelationCreateToolInput = parse_args(arguments)?;
             match relation_service::create_relation_auto(store, input.into()) {
-                Ok(result) => tool_ok(&result.relation),
+                Ok(result) => tool_ok(&result),
                 Err(e) => Ok(tool_err(e.report())),
             }
         }
@@ -2757,6 +2766,8 @@ mod tests {
             relation_type: "depends-on".into(),
             source_instance_id: "s".into(),
             target_instance_id: "t".into(),
+            source_repository_id: None,
+            target_repository_id: None,
             created_at: Some("now".into()),
             notes: Some("n".into()),
             meta: Some(serde_json::Value::Bool(true)),

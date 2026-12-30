@@ -615,6 +615,12 @@ impl<S: srs_repository::store::RepositoryStore> SrsMcpApplication<S> {
         self.store.set_session_actor(actor);
     }
 
+    /// The repositories the host serves beside this one, so a relation's end in one of them
+    /// can be resolved (RFC-062). Host-supplied only.
+    pub fn set_boundary(&self, boundary: std::rc::Rc<srs_repository::boundary_service::Boundary>) {
+        self.store.set_boundary(boundary);
+    }
+
     /// Client handle (srs-rust#1177): fill the session actor's `name` from
     /// `params.clientInfo.name` (control characters stripped, trimmed, capped at [`CLIENT_HANDLE_MAX_CHARS`]; empty or
     /// missing leaves `name` absent). Display-only (RFC-046 `Actor.name` is a hint). The

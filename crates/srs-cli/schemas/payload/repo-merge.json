@@ -260,8 +260,20 @@
         "sourceInstanceId": {
           "type": "string"
         },
+        "sourceRepositoryId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "targetInstanceId": {
           "type": "string"
+        },
+        "targetRepositoryId": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     }

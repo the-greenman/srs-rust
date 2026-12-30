@@ -67,7 +67,7 @@ fn main() {
     write_schema!("relation-neighbours", NeighboursPayload);
     write_schema!("relation-reach", ReachPayload);
     write_schema!("relation-get", RelationPayload);
-    write_schema!("relation-create", RelationPayload);
+    write_schema!("relation-create", RelationCreatePayload);
     write_schema!("relation-delete", RelationDeletePayload);
     write_schema!("relation-chain-insert", PrecedesChainSplicePayload);
     write_schema!("relation-chain-remove", PrecedesChainSplicePayload);
