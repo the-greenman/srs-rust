@@ -11,13 +11,13 @@ use crate::field_type_migration_service::{
     DATA_MODEL_REVISION_KEY, RFC006_LIFECYCLE_STATE_IDENTITY_REVISION,
     RFC062_CROSS_REPOSITORY_RELATIONS_REVISION,
 };
-use crate::rfc051_container_entries_migration_service::corpus_files;
 use crate::rfc052_root_container_migration_service::{
     framed, package_roots, raw_manifest, revision, write_bytes, write_manifest_raw,
 };
 use crate::store::RepositoryStore;
 use serde::Serialize;
 use serde_json::{json, Value};
+use std::collections::BTreeMap;
 
 pub const MIGRATION_ID: &str = "rfc062-cross-repository-relations";
 
@@ -79,6 +79,38 @@ pub(crate) fn refuse_early_repository_ids<'a>(
     }
 }
 
+/// What this stamp reads: the manifest, the relations and the repository's own package files. Not
+/// the archive enumeration, which refuses a repository that borrows a package from a folder
+/// beside it (`"path": "../other/package"`). A borrowed package is left alone: the repository it
+/// lives in stamps it.
+fn files_to_judge(
+    store: &dyn RepositoryStore,
+    manifest: &Value,
+) -> Result<BTreeMap<String, Vec<u8>>, RepositoryError> {
+    let mut files = BTreeMap::new();
+    files.insert(
+        "manifest.json".to_string(),
+        store.load_manifest_raw_text()?.into_bytes(),
+    );
+    let packages = package_roots(manifest)
+        .into_iter()
+        .filter(|root| crate::vfs::ensure_contained(root).is_ok())
+        .map(|root| format!("{root}/package.json"));
+    for path in store
+        .list_files_recursive("relations")
+        .into_iter()
+        .filter(|path| path.ends_with(".json"))
+        .chain(packages)
+    {
+        match store.load_text_file(&path) {
+            Ok(text) => files.insert(path, text.into_bytes()),
+            Err(e) if e.is_not_found() => None,
+            Err(e) => return Err(e),
+        };
+    }
+    Ok(files)
+}
+
 pub fn migrate_rfc062_cross_repository_relations(
     store: &dyn RepositoryStore,
 ) -> Result<Rfc062Result, RepositoryError> {
@@ -105,7 +137,7 @@ pub fn migrate_rfc062_cross_repository_relations(
         });
     }
 
-    let files = corpus_files(store)?;
+    let files = files_to_judge(store, &manifest_raw)?;
     if let Some((path, property)) = carries_repository_id(&files) {
         // Change G: the closed-schema diagnostic this is below revision 13.
         return Err(RepositoryError::SchemaValidation {
