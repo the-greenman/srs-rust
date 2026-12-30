@@ -715,6 +715,10 @@ mod tests {
             &FileStore::new(d).with_rfc038_exemption(),
         )
         .unwrap();
+        crate::rfc062_cross_repository_relations_migration_service::migrate_rfc062_cross_repository_relations(
+            &FileStore::new(d).with_rfc038_exemption(),
+        )
+        .unwrap();
         let strict = FileStore::new(d);
         let part = strict.load_container(PART).unwrap();
         assert_eq!(
@@ -773,10 +777,13 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         rev10_repo(tmp.path());
         migrated(tmp.path());
-        crate::rfc006_lifecycle_state_identity_migration_service::migrate_rfc006_lifecycle_state_identity(
-            &FileStore::new(tmp.path()).with_rfc038_exemption(),
-        )
-        .unwrap();
+        for id in [
+            "rfc006-lifecycle-state-identity",
+            "rfc062-cross-repository-relations",
+        ] {
+            let store = FileStore::new(tmp.path()).with_rfc038_exemption();
+            crate::migration_registry_service::apply_migration(&store, id).unwrap();
+        }
         w(
             tmp.path(),
             "containers/late.json",
@@ -795,7 +802,7 @@ mod tests {
         assert_eq!((r.containers_converted, r.packages_stamped), (1, 0));
         let m: Value = serde_json::from_str(&text(tmp.path(), "manifest.json")).unwrap();
         assert_eq!(
-            m[DATA_MODEL_REVISION_KEY], 12,
+            m[DATA_MODEL_REVISION_KEY], 13,
             "a later stamp is never lowered"
         );
         assert!(FileStore::new(tmp.path()).catalog().is_ok());
@@ -944,13 +951,20 @@ mod tests {
         assert_eq!(notice.source_revision, 10);
         assert_eq!(
             notice.migrations,
-            [MIGRATION_ID, "rfc006-lifecycle-state-identity"]
+            [
+                MIGRATION_ID,
+                "rfc006-lifecycle-state-identity",
+                "rfc062-cross-repository-relations"
+            ]
         );
         migrated(tmp.path());
-        crate::rfc006_lifecycle_state_identity_migration_service::migrate_rfc006_lifecycle_state_identity(
-            &FileStore::new(tmp.path()).with_rfc038_exemption(),
-        )
-        .unwrap();
+        for id in [
+            "rfc006-lifecycle-state-identity",
+            "rfc062-cross-repository-relations",
+        ] {
+            let store = FileStore::new(tmp.path()).with_rfc038_exemption();
+            crate::migration_registry_service::apply_migration(&store, id).unwrap();
+        }
         let on_disk = FileStore::new(tmp.path());
         for id in [ROOT, PART] {
             assert_eq!(

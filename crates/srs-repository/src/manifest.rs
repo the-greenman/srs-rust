@@ -320,7 +320,7 @@ mod rfc038_tests {
                 RepositoryError::ContainerMigrationNeeded { declared, pending } => {
                     assert_eq!(declared, want);
                     assert_eq!(pending.first(), Some(&"rfc038-storage"));
-                    assert_eq!(pending.last(), Some(&"rfc006-lifecycle-state-identity"));
+                    assert_eq!(pending.last(), Some(&"rfc062-cross-repository-relations"));
                 }
                 other => panic!("expected container-migration-needed, got {other:?}"),
             }
@@ -348,9 +348,9 @@ mod rfc038_tests {
     }
 
     #[test]
-    fn rfc052_r1_refuses_an_inline_or_missing_root_at_revision_12() {
+    fn rfc052_r1_refuses_an_inline_or_missing_root_at_the_current_revision() {
         let inline = serde_json::json!({
-            "dataModelRevision": 12,
+            "dataModelRevision": 13,
             "rootContainerId": "c",
             "container": {"containerId": "c", "title": "Root"},
         });
@@ -358,12 +358,12 @@ mod rfc038_tests {
             check_manifest(&inline).unwrap_err().code(),
             "manifest-root-container-inline"
         );
-        let missing = serde_json::json!({ "dataModelRevision": 12 });
+        let missing = serde_json::json!({ "dataModelRevision": 13 });
         assert_eq!(
             check_manifest(&missing).unwrap_err().code(),
             "manifest-root-container-missing"
         );
-        let ok = serde_json::json!({ "dataModelRevision": 12, "rootContainerId": "c" });
+        let ok = serde_json::json!({ "dataModelRevision": 13, "rootContainerId": "c" });
         assert!(check_manifest(&ok).is_ok());
     }
 
@@ -379,7 +379,8 @@ mod rfc038_tests {
                     pending,
                     vec![
                         "rfc051-container-entries",
-                        "rfc006-lifecycle-state-identity"
+                        "rfc006-lifecycle-state-identity",
+                        "rfc062-cross-repository-relations"
                     ]
                 );
             }
@@ -402,7 +403,8 @@ mod rfc038_tests {
                     vec![
                         "rfc052-root-container",
                         "rfc051-container-entries",
-                        "rfc006-lifecycle-state-identity"
+                        "rfc006-lifecycle-state-identity",
+                        "rfc062-cross-repository-relations"
                     ]
                 );
             }
@@ -425,6 +427,7 @@ mod rfc038_tests {
                         "rfc052-root-container",
                         "rfc051-container-entries",
                         "rfc006-lifecycle-state-identity",
+                        "rfc062-cross-repository-relations",
                     ]
                 );
             }

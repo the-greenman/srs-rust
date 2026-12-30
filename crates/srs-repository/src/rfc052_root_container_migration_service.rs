@@ -733,6 +733,10 @@ pub fn transform_tree(
     {
         return Ok(None);
     }
+    crate::rfc062_cross_repository_relations_migration_service::refuse_early_repository_ids(
+        files.iter(),
+        source_revision,
+    )?;
     let store = crate::tree_session::open_tree(std::mem::take(files))?.with_rfc038_exemption();
     let applied = crate::migration_registry_service::apply_revision_ladder(&store)?;
     *files = crate::tree_session::export_tree(&store)?;
@@ -849,6 +853,8 @@ mod tests {
         crate::rfc051_container_entries_migration_service::migrate_rfc051_container_entries(&store)
             .unwrap();
         crate::rfc006_lifecycle_state_identity_migration_service::migrate_rfc006_lifecycle_state_identity(&store)
+            .unwrap();
+        crate::rfc062_cross_repository_relations_migration_service::migrate_rfc062_cross_repository_relations(&store)
             .unwrap();
         let strict = FileStore::new(tmp.path());
         let nav = crate::repository_navigation_service::repository_navigation(&strict).unwrap();
@@ -1032,7 +1038,7 @@ mod tests {
             assert!(applied.contains(&MIGRATION_ID), "rev {rev}: {applied:?}");
             assert_eq!(
                 applied.last(),
-                Some(&crate::rfc006_lifecycle_state_identity_migration_service::MIGRATION_ID),
+                Some(&crate::rfc062_cross_repository_relations_migration_service::MIGRATION_ID),
                 "rev {rev}: {applied:?}"
             );
             let store = FileStore::new(tmp.path());
@@ -1278,7 +1284,8 @@ mod tests {
             [
                 MIGRATION_ID,
                 crate::rfc051_container_entries_migration_service::MIGRATION_ID,
-                crate::rfc006_lifecycle_state_identity_migration_service::MIGRATION_ID
+                crate::rfc006_lifecycle_state_identity_migration_service::MIGRATION_ID,
+                crate::rfc062_cross_repository_relations_migration_service::MIGRATION_ID
             ]
         );
         assert!(transform_tree(&mut tree).unwrap().is_none(), "idempotent");
@@ -1286,6 +1293,8 @@ mod tests {
         crate::rfc051_container_entries_migration_service::migrate_rfc051_container_entries(&store)
             .unwrap();
         crate::rfc006_lifecycle_state_identity_migration_service::migrate_rfc006_lifecycle_state_identity(&store)
+            .unwrap();
+        crate::rfc062_cross_repository_relations_migration_service::migrate_rfc062_cross_repository_relations(&store)
             .unwrap();
         let migrated = crate::archive::tree_entries(&FileStore::new(tmp.path())).unwrap();
         let head = crate::container_store::head_path(ROOT);

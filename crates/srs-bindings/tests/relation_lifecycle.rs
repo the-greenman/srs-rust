@@ -183,6 +183,8 @@ fn create_relation_appears_in_list_by_source() {
     let store = ladder_open(GALLERY_SRSJ).expect("gallery must load");
 
     let relation = Relation {
+        source_repository_id: None,
+        target_repository_id: None,
         created_by: None,
         relation_id: "b1000001-0000-4000-a000-000000000001".to_string(),
         relation_type: GALLERY_REL_TYPE.to_string(),
@@ -230,6 +232,8 @@ fn delete_relation_removes_it() {
 
     // Create a relation to delete.
     let relation = Relation {
+        source_repository_id: None,
+        target_repository_id: None,
         created_by: None,
         relation_id: "b1000002-0000-4000-a000-000000000002".to_string(),
         relation_type: GALLERY_REL_TYPE.to_string(),
@@ -506,6 +510,8 @@ fn create_relation_depends_on() {
     let store = ladder_open(&lifecycle_srsj()).expect("lifecycle fixture must load");
 
     let relation = Relation {
+        source_repository_id: None,
+        target_repository_id: None,
         created_by: None,
         relation_id: "b1000003-0000-4000-a000-000000000003".to_string(),
         relation_type: "depends-on".to_string(),
