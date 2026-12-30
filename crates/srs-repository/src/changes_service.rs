@@ -77,6 +77,11 @@ pub struct RelationChange {
     pub relation_type: String,
     pub source_instance_id: String,
     pub target_instance_id: String,
+    /// The repository an end names, as stored (RFC-062); omitted when it names none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_repository_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target_repository_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -248,13 +253,16 @@ fn compact(
     instances.sort_by(|a, b| a.instance_id.cmp(&b.instance_id));
 
     let relation = |id: &str, change: ChangeKind, v: &serde_json::Value| {
-        let s = |k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
+        let stored = |k: &str| v.get(k).and_then(|x| x.as_str()).map(str::to_string);
+        let s = |k: &str| stored(k).unwrap_or_default();
         RelationChange {
             relation_id: id.to_string(),
             change,
             relation_type: s("relationType"),
             source_instance_id: s("sourceInstanceId"),
             target_instance_id: s("targetInstanceId"),
+            source_repository_id: stored("sourceRepositoryId"),
+            target_repository_id: stored("targetRepositoryId"),
         }
     };
     let mut relations: Vec<_> = diff

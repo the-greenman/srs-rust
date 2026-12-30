@@ -42,6 +42,7 @@ use crate::store::RepositoryStore;
 use serde_json::{json, Value};
 use srs_core::arrangement::{check_entries, retain_promoting, CODE_IDENTITY};
 use srs_core::types::container::ContainerEntry;
+use srs_core::types::relation::RelationEnd;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// Refusal code for a boundary whose identity entry cannot be a root identity (D2).
@@ -317,16 +318,47 @@ pub fn export_container_slice(
             continue;
         };
         let path = carrying_file(store, loc)?;
-        let v = parse(&tree, &path)?;
+        let mut v = parse(&tree, &path)?;
+        let Some(mut relation) = crate::doctor_service::lenient_relation_from_value(v.clone())
+        else {
+            continue;
+        };
+        // RFC-062 [R8]: the slice is a new repository, so an id equal to the origin's would
+        // turn a local end into a foreign one. It is written as absent.
+        relation.clear_repository_id(&origin_repository_id);
+        let mut rewritten = false;
+        for (key, kept) in [
+            ("sourceRepositoryId", &relation.source_repository_id),
+            ("targetRepositoryId", &relation.target_repository_id),
+        ] {
+            if kept.is_none() {
+                rewritten |= v.as_object_mut().is_some_and(|o| o.remove(key).is_some());
+            }
+        }
+        // [R11]: a foreign end neither keeps the relation out nor counts as cut.
+        let held = |end: RelationEnd| end.local().map(|id| included.contains(id));
+        let ends = match (
+            held(relation.source_end(&origin_repository_id)),
+            held(relation.target_end(&origin_repository_id)),
+        ) {
+            (Some(s), Some(t)) => (s, t),
+            (Some(one), None) | (None, Some(one)) => (one, one),
+            (None, None) => (false, false),
+        };
         let (s, t) = (
             str_of(&v, "sourceInstanceId"),
             str_of(&v, "targetInstanceId"),
         );
-        match (included.contains(s), included.contains(t)) {
+        match ends {
             (true, true) => {
                 relation_types.insert(str_of(&v, "relationType").to_string());
                 doc_ids.extend(document_refs(&v));
-                out.insert(path.clone(), tree[&path].clone());
+                let bytes = if rewritten {
+                    pretty(&v)
+                } else {
+                    tree[&path].clone()
+                };
+                out.insert(path.clone(), bytes);
                 relation_count += 1;
             }
             (false, false) => {}

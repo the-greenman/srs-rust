@@ -7,7 +7,7 @@ use crate::record_store::{
     get_instance_by_id, list_records_filtered, LoadedInstance, RecordListFilter,
 };
 use crate::relation_graph;
-use crate::relation_service::load_relations;
+use crate::relation_service::local_relations;
 use crate::store::RepositoryStore;
 use serde_json::json;
 use srs_core::types::field::{Datatype, FieldType};
@@ -448,7 +448,7 @@ pub fn render_composition(
     let manifest = opts.store.load_manifest()?;
     let mut diagnostics = Diagnostics::new();
     let container_title = resolve_container_title(opts.store, &dv, &manifest, opts.container_id);
-    let relations = load_relations(opts.store)?;
+    let relations = local_relations(opts.store)?;
     let dv_export_config = dv.export_config.as_ref();
     let format = opts.format.unwrap_or(
         dv_export_config
@@ -6174,6 +6174,8 @@ mod tests {
         relation_service::create_relation_auto(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "precedes".to_string(),
@@ -6466,6 +6468,8 @@ mod tests {
         relation_service::create_relation_auto(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "contains".to_string(),
@@ -6482,6 +6486,8 @@ mod tests {
         relation_service::create_relation_auto(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "contains".to_string(),
@@ -6726,6 +6732,8 @@ mod tests {
         relation_service::create_relation_auto(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "contains".to_string(),
@@ -10627,6 +10635,8 @@ mod tests {
         relation_service::create_relation_auto(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "precedes".to_string(),
@@ -10756,6 +10766,8 @@ mod tests {
             relation_service::create_relation_auto(
                 &store,
                 Relation {
+                    source_repository_id: None,
+                    target_repository_id: None,
                     created_by: None,
                     relation_id: String::new(),
                     relation_type: "contains".to_string(),
@@ -10808,6 +10820,8 @@ mod tests {
         crate::relation_service::create_relation_auto(
             store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "contains".to_string(),
@@ -11104,6 +11118,8 @@ mod tests {
         relation_service::create_relation_auto(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "precedes".to_string(),
@@ -14556,6 +14572,8 @@ mod tests {
 
     fn test_rel(id: &str, rtype: &str, src: &str, tgt: &str) -> Relation {
         Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             created_by: None,
             relation_id: id.to_string(),
             relation_type: rtype.to_string(),

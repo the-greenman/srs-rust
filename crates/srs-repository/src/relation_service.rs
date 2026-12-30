@@ -20,13 +20,14 @@
 //! ```
 
 use crate::container_service;
+use crate::cross_repository::{holder_of, Neighbours, TARGET_NOT_FOUND};
 use crate::error::{RelationInverseFormDetail, RepositoryError};
 use crate::record_label;
 use crate::record_store;
 use crate::relation_graph;
 use crate::store::{relation_object_path, RepositoryStore};
 use crate::writer::new_instance_id;
-use srs_core::types::relation::{Relation, RelationsCollection};
+use srs_core::types::relation::{Relation, RelationEnd, RelationsCollection};
 use srs_core::types::relation_type_definition::RelationTypeDefinition;
 use srs_core::validation::relation::{validate_relation, RelationValidationContext};
 use srs_schema::{SchemaRegistry, RELATION_SCHEMA_ID};
@@ -40,6 +41,13 @@ pub struct RelationSummary {
     pub relation_type: String,
     pub source_instance_id: String,
     pub target_instance_id: String,
+    /// The repository holding `source_instance_id`, when that is not this one (RFC-062
+    /// [R10]). Omitted for a local end.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub source_repository_id: Option<String>,
+    /// The repository holding `target_instance_id`, when that is not this one.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub target_repository_id: Option<String>,
     /// Display label for `source_instance_id`, resolved via `record_label` (RFC-020 Rule
     /// [N+36] for Tier-2, `Note.title` for Tier-0) — srs-rust#1046. `None` when
     /// the endpoint isn't an instance the label helper can resolve (a Container,
@@ -55,6 +63,36 @@ pub struct RelationSummary {
     /// f3f7308e). Testimony, never authority.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub created_by: Option<srs_core::types::actor::Actor>,
+}
+
+impl RelationSummary {
+    /// The summary of `r` as `holder` reads it, without labels: a caller that wants them adds
+    /// them for the local ends (a delete cannot: the instance is on its way out).
+    pub(crate) fn of(r: &Relation, holder: &str) -> Self {
+        Self {
+            relation_id: r.relation_id.clone(),
+            relation_type: r.relation_type.clone(),
+            source_repository_id: r.source_end(holder).repository_id,
+            target_repository_id: r.target_end(holder).repository_id,
+            source_instance_id: r.source_instance_id.clone(),
+            target_instance_id: r.target_instance_id.clone(),
+            source_label: None,
+            target_label: None,
+            created_by: r.created_by.clone(),
+        }
+    }
+
+    /// Fill the labels of the local ends. A foreign end gets none: its id means nothing in
+    /// this repository, even when a local instance has the same one.
+    fn labelled(mut self, mut label_for: impl FnMut(&str) -> Option<String>) -> Self {
+        if self.source_repository_id.is_none() {
+            self.source_label = label_for(&self.source_instance_id);
+        }
+        if self.target_repository_id.is_none() {
+            self.target_label = label_for(&self.target_instance_id);
+        }
+        self
+    }
 }
 
 /// Resolve a relation endpoint's display label, reusing `record_label`'s
@@ -88,10 +126,20 @@ pub enum GetRelationResult {
     NotFound,
 }
 
-/// Result for create_relation
-#[derive(Debug, Clone)]
+/// Result for create_relation. Serialises as the relation itself, with the diagnostics beside
+/// its own keys when there are any.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CreateRelationResult {
+    #[serde(flatten)]
     pub relation: Relation,
+    /// Warnings about the end in another repository (RFC-062 [R6]): the relation is written,
+    /// and this says what could not be checked. Empty for a relation inside one repository.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics: Vec<String>,
+    /// The same warnings as structured entries (ADR-057); `code` is the outcome.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics_structured: Vec<crate::diagnostic::Diagnostic>,
 }
 
 /// Result for delete_relation
@@ -101,7 +149,8 @@ pub struct DeleteRelationResult {
     pub path: String,
 }
 
-/// Filter options for listing relations
+/// Filter options for listing relations. An id names an instance of this repository, so an end
+/// in another repository never matches one (RFC-062 [R9]).
 #[derive(Debug, Clone, Default)]
 pub struct ListRelationsFilter {
     pub source: Option<String>,
@@ -126,6 +175,7 @@ pub fn list_relations(
     };
 
     let relations = relations_snapshot(store)?;
+    let holder = holder_of(store, &relations)?;
 
     // One package load for both label indexes, and a per-id cache so a busy
     // endpoint (e.g. a hub record with many relations) is resolved once, not
@@ -148,21 +198,22 @@ pub fn list_relations(
     let filtered: Vec<_> = relations
         .iter()
         .filter(|r| {
+            let (source, target) = (r.source_end(&holder), r.target_end(&holder));
             // Container filter: both source AND target must be members
             if let Some(ref member_set) = member_ids {
-                if !member_set.contains(&r.source_instance_id)
-                    || !member_set.contains(&r.target_instance_id)
-                {
+                let member =
+                    |end: &RelationEnd| end.local().is_some_and(|i| member_set.contains(i));
+                if !member(&source) || !member(&target) {
                     return false;
                 }
             }
             if let Some(ref source_filter) = filter.source {
-                if &r.source_instance_id != source_filter {
+                if !source.is_local(source_filter) {
                     return false;
                 }
             }
             if let Some(ref target_filter) = filter.target {
-                if &r.target_instance_id != target_filter {
+                if !target.is_local(target_filter) {
                     return false;
                 }
             }
@@ -173,15 +224,7 @@ pub fn list_relations(
             }
             true
         })
-        .map(|r| RelationSummary {
-            relation_id: r.relation_id.clone(),
-            relation_type: r.relation_type.clone(),
-            source_label: label_for(&r.source_instance_id),
-            target_label: label_for(&r.target_instance_id),
-            source_instance_id: r.source_instance_id.clone(),
-            target_instance_id: r.target_instance_id.clone(),
-            created_by: r.created_by.clone(),
-        })
+        .map(|r| RelationSummary::of(r, &holder).labelled(&mut label_for))
         .collect();
 
     Ok(filtered)
@@ -268,6 +311,19 @@ pub fn create_relation(
     mut relation: Relation,
     definitions: &[RelationTypeDefinition],
 ) -> Result<CreateRelationResult, RepositoryError> {
+    // RFC-062 [R6]: `relation-not-local` is the first refusal. [R3]: the holder's own id is
+    // written as absent and another repository's in lower case, so one link has one form.
+    let holder = holder_of(store, std::slice::from_ref(&relation))?;
+    relation.source_repository_id = relation.source_end(&holder).repository_id;
+    relation.target_repository_id = relation.target_end(&holder).repository_id;
+    if relation.source_repository_id.is_some() && relation.target_repository_id.is_some() {
+        return Err(RepositoryError::BoundaryRefused {
+            code: "relation-not-local",
+            message: "relation-not-local: both ends are in other repositories; one end must be \
+                      an instance of the repository the relation is written to (RFC-062 [R2])"
+                .to_string(),
+        });
+    }
     // RFC-046 [R3]/[R4]: the one place a created relation is stamped; a request-supplied
     // createdBy is `actor-supplied`. Refuses before any write.
     relation.created_by =
@@ -298,6 +354,7 @@ pub fn create_relation(
     }
     let (known_instance_ids, instance_type_ids) = load_validation_data(store)?;
     let ctx = RelationValidationContext {
+        repository_id: &holder,
         definitions,
         known_instance_ids: &known_instance_ids,
         instance_type_ids: &instance_type_ids,
@@ -327,29 +384,49 @@ pub fn create_relation(
         });
     }
 
+    // JSON-schema gate preserved from the collection era, against `relation.json`.
+    schema_validate_relation(&relation)?;
+
+    // RFC-062 [R6]: last, the end in another repository. Only `target-not-found` refuses.
+    let mut diagnostics = crate::diagnostic::Diagnostics::new();
+    if let Some(found) =
+        Neighbours::default().check(store, &relation, &holder, definitions, &instance_type_ids)
+    {
+        if found.outcome == TARGET_NOT_FOUND {
+            return Err(RepositoryError::BoundaryRefused {
+                code: TARGET_NOT_FOUND,
+                message: found.message,
+            });
+        }
+        diagnostics.warning(found.outcome, found.message);
+    }
+    let (diagnostics, diagnostics_structured) = diagnostics.into_parts();
+
     // srs-rust#1680: an edge (source, type, target) that already exists is not written
     // twice. `repo validate` warns on a duplicate edge (srs-rust#557), so the write path
     // agrees: the create is idempotent and returns the stored relation unchanged.
-    if let Some(existing) = load_relations_with_locators(store)?.into_iter().find(|lr| {
-        lr.relation.relation_type == relation.relation_type
-            && lr.relation.source_instance_id == relation.source_instance_id
-            && lr.relation.target_instance_id == relation.target_instance_id
-    }) {
+    // `holder` is empty when the new relation names no repository; a stored one still might.
+    let stored = load_relations(store)?;
+    let holder = holder_of(store, &stored)?;
+    if let Some(existing) = stored
+        .into_iter()
+        .find(|existing| existing.same_edge(&relation, &holder))
+    {
         return Ok(CreateRelationResult {
-            relation: existing.relation,
+            relation: existing,
+            diagnostics,
+            diagnostics_structured,
         });
     }
-
-    // JSON-schema gate preserved from the collection era: validate the relation
-    // shape against the relations-collection schema's item definition. The
-    // standalone relation.json mirror schema is registered in srs-schema
-    // PR; until then this is the schema-level check available in srs-schema.
-    schema_validate_relation(&relation)?;
 
     // Write exactly one object — the relation's own file.
     store.save_relation(&relation)?;
 
-    Ok(CreateRelationResult { relation })
+    Ok(CreateRelationResult {
+        relation,
+        diagnostics,
+        diagnostics_structured,
+    })
 }
 
 /// Delete a relation by its relation ID.
@@ -491,7 +568,27 @@ pub(crate) fn relations_snapshot(
     Ok(all)
 }
 
-/// Remove every relation matching `pred`, across both storage forms.
+/// The relations with both ends in this repository: what every traversal walks (RFC-062
+/// [R7]). A relation into another repository gives no step, and its foreign id is never
+/// mistaken for a local one ([R9]).
+pub(crate) fn local_relations(
+    store: &dyn RepositoryStore,
+) -> Result<std::rc::Rc<Vec<Relation>>, RepositoryError> {
+    let all = relations_snapshot(store)?;
+    let holder = holder_of(store, &all)?;
+    if all.iter().all(|r| r.foreign_end(&holder).is_none()) {
+        return Ok(all);
+    }
+    Ok(std::rc::Rc::new(
+        all.iter()
+            .filter(|r| r.foreign_end(&holder).is_none())
+            .cloned()
+            .collect(),
+    ))
+}
+
+/// Remove every relation matching `pred`, across both storage forms. `pred` gets the holder's
+/// id, to read the ends as Addresses (RFC-062 [R9]).
 ///
 /// Standalone objects are deleted file-by-file; collection residents are
 /// removed via one collection rewrite (transitional). Returns the removed
@@ -499,14 +596,16 @@ pub(crate) fn relations_snapshot(
 /// responsibility so a cascade can group this with its other writes.
 pub(crate) fn remove_relations_where(
     store: &dyn RepositoryStore,
-    pred: impl Fn(&Relation) -> bool,
+    pred: impl Fn(&Relation, &str) -> bool,
 ) -> Result<Vec<Relation>, RepositoryError> {
     let mut removed = Vec::new();
+    let standalone = store.list_relations()?;
+    let holder = holder_of(store, &standalone)?;
 
     let (collection_path, mut collection) = load_relations_collection(store)?;
     let before = collection.relations.len();
     collection.relations.retain(|r| {
-        if pred(r) {
+        if pred(r, &holder) {
             removed.push(r.clone());
             false
         } else {
@@ -517,8 +616,8 @@ pub(crate) fn remove_relations_where(
         write_relations_collection(store, &collection_path, &collection)?;
     }
 
-    for relation in store.list_relations()? {
-        if pred(&relation) {
+    for relation in standalone {
+        if pred(&relation, &holder) {
             store.delete_relation(&relation.relation_id)?;
             removed.push(relation);
         }
@@ -540,29 +639,12 @@ pub(crate) fn delete_relations_incident_to(
     store: &dyn RepositoryStore,
     instance_id: &str,
 ) -> Result<Vec<RelationSummary>, RepositoryError> {
-    let removed = remove_relations_where(store, |r| {
-        r.source_instance_id == instance_id || r.target_instance_id == instance_id
-    })?;
-    Ok(removed.into_iter().map(RelationSummary::from).collect())
-}
-
-impl From<Relation> for RelationSummary {
-    fn from(r: Relation) -> Self {
-        // No labels here: every caller (currently only delete_relations_incident_to,
-        // reporting relations removed as a side effect of deleting one of their own
-        // endpoints) is reporting on an in-flight or already-gone instance, so a
-        // label lookup would race the delete it's reporting on. Callers that want
-        // labels use `list_relations`, which resolves them via `resolve_endpoint_label`.
-        Self {
-            relation_id: r.relation_id,
-            relation_type: r.relation_type,
-            source_instance_id: r.source_instance_id,
-            target_instance_id: r.target_instance_id,
-            source_label: None,
-            target_label: None,
-            created_by: r.created_by,
-        }
-    }
+    let removed = remove_relations_where(store, |r, holder| r.is_incident_to(holder, instance_id))?;
+    let holder = holder_of(store, &removed)?;
+    Ok(removed
+        .iter()
+        .map(|r| RelationSummary::of(r, &holder))
+        .collect())
 }
 
 /// Relations where `instance_id` is the **target** — the provenance-carrying
@@ -787,7 +869,7 @@ pub fn order_by_precedes(
         });
     }
 
-    let relations = load_relations(store)?;
+    let relations = local_relations(store)?;
 
     let entries: Vec<PrecedesEntry> = input
         .instance_ids
@@ -862,6 +944,8 @@ pub fn rebuild_precedes_chain(
         let package = store.load_package()?;
         let (known_instance_ids, instance_type_ids) = load_validation_data(store)?;
         let ctx = RelationValidationContext {
+            // Chain edges are always local: they name no repository.
+            repository_id: "",
             definitions: &package.relation_type_definitions,
             known_instance_ids: &known_instance_ids,
             instance_type_ids: &instance_type_ids,
@@ -870,6 +954,8 @@ pub fn rebuild_precedes_chain(
         let mut rels = Vec::with_capacity(input.instance_ids.len() - 1);
         for window in input.instance_ids.windows(2) {
             let relation = Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: actor.clone(),
                 relation_id: new_instance_id(),
                 relation_type: "precedes".to_string(),
@@ -899,8 +985,11 @@ pub fn rebuild_precedes_chain(
 
     store.begin_batch();
     let write_result = (|| {
-        remove_relations_where(store, |r| {
+        // A link into another repository is no part of the local chain: rebuilding the chain
+        // must not drop it (RFC-062 [R7], [R9]).
+        remove_relations_where(store, |r, holder| {
             r.relation_type == "precedes"
+                && r.foreign_end(holder).is_none()
                 && (clear_ids_set.contains(&r.source_instance_id)
                     || clear_ids_set.contains(&r.target_instance_id))
         })?;
@@ -920,18 +1009,12 @@ pub fn rebuild_precedes_chain(
     let label_indexes = record_label::build_label_indexes(store).ok();
     let created = new_relations
         .iter()
-        .map(|r| RelationSummary {
-            relation_id: r.relation_id.clone(),
-            relation_type: r.relation_type.clone(),
-            source_label: label_indexes.as_ref().and_then(|(fni, ifi)| {
-                resolve_endpoint_label(store, &r.source_instance_id, fni, ifi)
-            }),
-            target_label: label_indexes.as_ref().and_then(|(fni, ifi)| {
-                resolve_endpoint_label(store, &r.target_instance_id, fni, ifi)
-            }),
-            source_instance_id: r.source_instance_id.clone(),
-            target_instance_id: r.target_instance_id.clone(),
-            created_by: r.created_by.clone(),
+        .map(|r| {
+            RelationSummary::of(r, "").labelled(|id| {
+                label_indexes
+                    .as_ref()
+                    .and_then(|(fni, ifi)| resolve_endpoint_label(store, id, fni, ifi))
+            })
         })
         .collect();
     Ok(RebuildPrecedesChainResult { created })
@@ -1127,6 +1210,8 @@ fn apply_precedes_splice(
         let package = store.load_package()?;
         let (known_instance_ids, instance_type_ids) = load_validation_data(store)?;
         let ctx = RelationValidationContext {
+            // Chain edges are always local: they name no repository.
+            repository_id: "",
             definitions: &package.relation_type_definitions,
             known_instance_ids: &known_instance_ids,
             instance_type_ids: &instance_type_ids,
@@ -1135,6 +1220,8 @@ fn apply_precedes_splice(
         let mut rels = Vec::with_capacity(create_pairs.len());
         for (source, target) in create_pairs {
             let relation = Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: actor.clone(),
                 relation_id: new_instance_id(),
                 relation_type: "precedes".to_string(),
@@ -1194,6 +1281,8 @@ fn apply_precedes_splice(
         target_label: label_indexes
             .as_ref()
             .and_then(|(fni, ifi)| resolve_endpoint_label(store, target, fni, ifi)),
+        source_repository_id: None,
+        target_repository_id: None,
         source_instance_id: source.to_string(),
         target_instance_id: target.to_string(),
         created_by: None,
@@ -1227,7 +1316,7 @@ pub fn insert_into_precedes_chain(
     } = input;
     require_exactly_one_anchor(&instance_id, &after_id, &before_id)?;
 
-    let relations = load_relations(store)?;
+    let relations = local_relations(store)?;
     require_no_existing_precedes_edges(&relations, &instance_id)?;
 
     let mut edges = plan_edges_from_relations(&relations);
@@ -1247,7 +1336,7 @@ pub fn remove_from_precedes_chain(
     store: &dyn RepositoryStore,
     input: RemoveFromPrecedesChainInput,
 ) -> Result<PrecedesChainSpliceResult, RepositoryError> {
-    let relations = load_relations(store)?;
+    let relations = local_relations(store)?;
     let mut edges = plan_edges_from_relations(&relations);
     let removed = plan_remove_from_edges(&mut edges, &input.instance_id);
     let created = edges
@@ -1273,7 +1362,7 @@ pub fn move_in_precedes_chain(
     } = input;
     require_exactly_one_anchor(&instance_id, &after_id, &before_id)?;
 
-    let relations = load_relations(store)?;
+    let relations = local_relations(store)?;
     let mut edges = plan_edges_from_relations(&relations);
     let mut removed = plan_remove_from_edges(&mut edges, &instance_id);
     let (removed2, mut created) = plan_insert(
@@ -1345,6 +1434,8 @@ mod tests {
 
     fn make_relation(id: &str, src: &str, tgt: &str, rel_type: &str) -> Relation {
         Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             created_by: None,
             relation_id: id.to_string(),
             relation_type: rel_type.to_string(),

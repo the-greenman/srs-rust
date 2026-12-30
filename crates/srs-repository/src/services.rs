@@ -539,6 +539,8 @@ pub fn graduate_note(
     if let Err(e) = relation_service::create_relation(
         store,
         Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             created_by: None,
             relation_id: String::new(),
             relation_type: GRADUATION_RELATION_TYPE.to_string(),
@@ -1519,6 +1521,8 @@ mod tests {
         );
         store
             .save_relation(&srs_core::types::relation::Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: "dd000001-0000-4000-a000-000000000001".to_string(),
                 relation_type: "evidences".to_string(),
@@ -2263,6 +2267,8 @@ mod tests {
         relation_service::create_relation(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "derived-from".to_string(),

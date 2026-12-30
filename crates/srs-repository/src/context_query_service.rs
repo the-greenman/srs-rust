@@ -7,6 +7,7 @@ use crate::{
 };
 use relation_service::ListRelationsFilter;
 use srs_core::arrangement::OutlineEntry;
+use srs_core::types::relation::RelationEnd;
 use srs_core::types::relation_type_definition::RelationTypeCategory;
 
 #[derive(Debug, Clone, Deserialize)]
@@ -270,7 +271,17 @@ pub fn get_record_context(
                 EdgeDirection::Out => &relation.target_instance_id,
                 EdgeDirection::In => &relation.source_instance_id,
             };
-            let neighbour = record_store::get_instance_by_id(store, other)?;
+            // An end in another repository is named, never looked up here: this repository may
+            // hold a different record under the same id (RFC-062 [R9], [R10]).
+            let foreign = match direction {
+                EdgeDirection::Out => relation.target_repository_id.is_some(),
+                EdgeDirection::In => relation.source_repository_id.is_some(),
+            };
+            let neighbour = if foreign {
+                None
+            } else {
+                record_store::get_instance_by_id(store, other)?
+            };
             let created = neighbour
                 .as_ref()
                 .and_then(|n| n.created_at())
@@ -316,6 +327,7 @@ pub fn get_record_context(
         .iter()
         .filter(|r| {
             r.direction == EdgeDirection::In
+                && r.relation.source_repository_id.is_none()
                 && r.relation.relation_type == crate::comment_state_service::COMMENTS_ON
         })
         .map(|r| r.relation.source_instance_id.clone())
@@ -324,6 +336,7 @@ pub fn get_record_context(
         let states = crate::comment_state_service::comment_states(store, &commenters)?;
         for r in &mut relations {
             if r.direction == EdgeDirection::In
+                && r.relation.source_repository_id.is_none()
                 && r.relation.relation_type == crate::comment_state_service::COMMENTS_ON
             {
                 r.comment_state = states.get(&r.relation.source_instance_id).cloned();
@@ -447,10 +460,20 @@ fn context_markdown(ctx: &RecordContextResult, field_rows: &str) -> String {
             let _ = writeln!(out, "\n### {arrow} {}", rel.relation.relation_type);
             group = Some(key);
         }
-        let other = match rel.direction {
-            EdgeDirection::Out => &rel.relation.target_instance_id,
-            EdgeDirection::In => &rel.relation.source_instance_id,
+        let (other, other_repository) = match rel.direction {
+            EdgeDirection::Out => (
+                &rel.relation.target_instance_id,
+                &rel.relation.target_repository_id,
+            ),
+            EdgeDirection::In => (
+                &rel.relation.source_instance_id,
+                &rel.relation.source_repository_id,
+            ),
         };
+        if let Some(repository) = other_repository {
+            let _ = writeln!(out, "- (in repository `{repository}`) `{other}`");
+            continue;
+        }
         match &rel.neighbour {
             Some(ContextInstance::Card(c)) => {
                 let kind = c.type_name.as_deref().unwrap_or("note");
@@ -549,6 +572,7 @@ pub(crate) fn neighbour_summary(
     NeighbourSummary {
         uri: crate::resource_uri::record_uri(repo_id, id),
         instance_id: id.to_string(),
+        repository_id: None,
         label,
         type_namespace,
         type_name,
@@ -610,6 +634,10 @@ pub struct NeighboursPage {
 #[serde(rename_all = "camelCase")]
 pub struct NeighbourSummary {
     pub instance_id: String,
+    /// The repository holding the instance, when that is not this one (RFC-062 [R10]); it is
+    /// then named only, with no label. Omitted for a neighbour in this repository.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub repository_id: Option<String>,
     /// `srs://<repo>/record/<id>`, the same URI a `find` hit carries (#1227).
     pub uri: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -694,7 +722,9 @@ pub fn list_neighbours(
     }
     let wants = |d| query.direction.is_none_or(|q| q == d);
     let mut edges = Vec::new();
-    for r in relation_service::load_relations(store)? {
+    let relations = relation_service::load_relations(store)?;
+    let holder = crate::cross_repository::holder_of(store, &relations)?;
+    for r in relations {
         if query
             .relation_type
             .as_ref()
@@ -703,11 +733,15 @@ pub fn list_neighbours(
             continue;
         }
         // A self-relation is both an out and an in edge, as in `get_record_context`.
-        if r.source_instance_id == *id && wants(EdgeDirection::Out) {
-            edges.push((EdgeDirection::Out, r.target_instance_id.clone(), r.clone()));
+        let (source, target) = (r.source_end(&holder), r.target_end(&holder));
+        let (out, into) = (source.is_local(id), target.is_local(id));
+        let other = |end: RelationEnd| (end.repository_id, end.instance_id.to_string());
+        let (source, target) = (other(source), other(target));
+        if out && wants(EdgeDirection::Out) {
+            edges.push((EdgeDirection::Out, target, r.clone()));
         }
-        if r.target_instance_id == *id && wants(EdgeDirection::In) {
-            edges.push((EdgeDirection::In, r.source_instance_id.clone(), r));
+        if into && wants(EdgeDirection::In) {
+            edges.push((EdgeDirection::In, source, r));
         }
     }
     // createdAt: None sorts last (Option's own order puts it first).
@@ -734,15 +768,24 @@ pub fn list_neighbours(
         .into_iter()
         .skip(page.offset)
         .take(page.limit.unwrap_or(usize::MAX))
-        .map(|(direction, other, r)| {
-            let instance = record_store::get_instance_by_id(store, &other)
-                .ok()
-                .flatten();
+        .map(|(direction, (repository_id, other), r)| {
+            let neighbour = match &repository_id {
+                Some(foreign) => neighbour_summary(&other, None, None, foreign),
+                None => {
+                    let instance = record_store::get_instance_by_id(store, &other)
+                        .ok()
+                        .flatten();
+                    neighbour_summary(&other, instance.as_ref(), indexes.as_ref(), repo_id)
+                }
+            };
             NeighbourEdge {
                 direction,
                 relation_id: r.relation_id,
                 relation_type: r.relation_type,
-                neighbour: neighbour_summary(&other, instance.as_ref(), indexes.as_ref(), repo_id),
+                neighbour: NeighbourSummary {
+                    repository_id,
+                    ..neighbour
+                },
             }
         })
         .collect();
@@ -913,7 +956,8 @@ pub fn reach(
         }
     }
     // One relation load; keep only the edges the walk may take, indexed by both endpoints.
-    let mut relations = relation_service::load_relations(store)?;
+    // RFC-062 [R7]: a relation into another repository gives no step.
+    let mut relations = relation_service::local_relations(store)?.to_vec();
     relations.sort_by(|a, b| a.relation_id.cmp(&b.relation_id));
     let walkable = |r: &srs_core::types::relation::Relation| -> bool {
         if !query.relation_types.is_empty() && !query.relation_types.contains(&r.relation_type) {
@@ -1410,6 +1454,8 @@ pub(crate) mod tests {
         create_relation(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "depends-on".to_string(),
@@ -1428,6 +1474,8 @@ pub(crate) mod tests {
         create_relation(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "depends-on".to_string(),
@@ -1529,6 +1577,8 @@ pub(crate) mod tests {
             create_relation(
                 &store,
                 Relation {
+                    source_repository_id: None,
+                    target_repository_id: None,
                     created_by: None,
                     relation_id: String::new(),
                     relation_type: "depends-on".to_string(),
@@ -1632,6 +1682,8 @@ pub(crate) mod tests {
         create_relation(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "depends-on".to_string(),
@@ -1701,6 +1753,8 @@ pub(crate) mod tests {
             create_relation(
                 &store,
                 Relation {
+                    source_repository_id: None,
+                    target_repository_id: None,
                     created_by: None,
                     relation_id: String::new(),
                     relation_type: "depends-on".to_string(),
@@ -1800,6 +1854,8 @@ pub(crate) mod tests {
             create_relation(
                 &store,
                 Relation {
+                    source_repository_id: None,
+                    target_repository_id: None,
                     created_by: None,
                     relation_id: String::new(),
                     relation_type: ty.to_string(),
@@ -1873,6 +1929,8 @@ pub(crate) mod tests {
         ];
         let para = mk("para");
         let rel = |src: &str, tgt: &str| Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             created_by: None,
             relation_id: String::new(),
             relation_type: "depends-on".to_string(),
@@ -2091,6 +2149,8 @@ pub(crate) mod tests {
         let hub = mk("hub");
         let out_target = mk("target");
         let rel = |t: &str, s: &str, d: &str| Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             created_by: None,
             relation_id: String::new(),
             relation_type: t.to_string(),
@@ -2253,6 +2313,8 @@ pub(crate) mod tests {
         .unwrap()
         .instance_id;
         let rel = |id: &str, t: &str, at: Option<&str>| Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             created_by: None,
             relation_id: id.to_string(),
             relation_type: t.to_string(),
@@ -2312,6 +2374,8 @@ pub(crate) mod tests {
         .instance_id;
         store
             .save_relation(&Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: "00000000-0000-4000-8000-0000000000aa".into(),
                 relation_type: "depends-on".into(),
@@ -2380,6 +2444,8 @@ pub(crate) mod tests {
         crate::relation_service::create_relation(
             store,
             srs_core::types::relation::Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: ty.to_string(),
@@ -2502,6 +2568,8 @@ pub(crate) mod tests {
         crate::relation_service::create_relation(
             &store,
             srs_core::types::relation::Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "mystery".to_string(),
