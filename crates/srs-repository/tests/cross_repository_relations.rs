@@ -543,6 +543,72 @@ fn r8_the_migration_refuses_a_corpus_that_already_carries_either_property() {
     }
 }
 
+/// A repository may use a package from a folder beside it. The move stamps its own files and
+/// leaves the borrowed package to the repository it lives in.
+#[test]
+fn r8_the_migration_steps_over_a_package_borrowed_from_another_folder() {
+    let d = TempDir::new().unwrap();
+    repo(d.path(), "h", H, &[A, B]);
+    repo(d.path(), "o", O, &[X]);
+    let edit = |rel: &str, f: &dyn Fn(&mut Value)| {
+        let path = d.path().join(rel);
+        let mut v: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        f(&mut v);
+        std::fs::write(&path, v.to_string()).unwrap();
+        v
+    };
+    edit("h/package/package.json", &|p| {
+        p["dataModelRevision"] = json!(12)
+    });
+    let borrowed = edit("o/package/package.json", &|p| {
+        p["dataModelRevision"] = json!(12)
+    });
+    edit("h/manifest.json", &|m| {
+        m["dataModelRevision"] = json!(12);
+        m.as_object_mut().unwrap().remove("packageRef");
+        m["packageRefs"] = json!([{"mode": "local", "path": "../o/package"},
+            {"mode": "local", "path": "package"}]);
+    });
+    let store = FileStore::new(d.path().join("h")).with_rfc038_exemption();
+    apply_migration(&store, "rfc062-cross-repository-relations").unwrap();
+    for (rel, want) in [
+        ("h/manifest.json", 13),
+        ("h/package/package.json", 13),
+        ("o/package/package.json", 12),
+    ] {
+        assert_eq!(edit(rel, &|_| {})["dataModelRevision"], want, "{rel}");
+    }
+    assert_eq!(edit("o/package/package.json", &|_| {}), borrowed);
+
+    // The same package borrowed through a symlink is left alone too.
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(d.path().join("o/package"), d.path().join("h/linked")).unwrap();
+        edit("h/manifest.json", &|m| {
+            m["dataModelRevision"] = json!(12);
+            m["packageRefs"][0]["path"] = json!("linked");
+        });
+        apply_migration(&store, "rfc062-cross-repository-relations").unwrap();
+        assert_eq!(edit("h/manifest.json", &|_| {})["dataModelRevision"], 13);
+        assert_eq!(edit("o/package/package.json", &|_| {}), borrowed);
+    }
+}
+
+#[test]
+fn r8_the_migration_refuses_a_package_file_it_cannot_read_and_writes_nothing() {
+    let d = TempDir::new().unwrap();
+    repo(d.path(), "h", H, &[A]);
+    let manifest = d.path().join("h/manifest.json");
+    let mut m: Value = serde_json::from_str(&std::fs::read_to_string(&manifest).unwrap()).unwrap();
+    m["dataModelRevision"] = json!(12);
+    std::fs::write(&manifest, m.to_string()).unwrap();
+    std::fs::write(d.path().join("h/package/package.json"), "{ broken").unwrap();
+    let store = FileStore::new(d.path().join("h")).with_rfc038_exemption();
+    let e = apply_migration(&store, "rfc062-cross-repository-relations").unwrap_err();
+    assert!(e.to_string().contains("package/package.json"), "{e}");
+    assert_eq!(std::fs::read_to_string(&manifest).unwrap(), m.to_string());
+}
+
 #[test]
 fn r9_deleting_a_linked_record_removes_its_links_and_no_other() {
     let d = TempDir::new().unwrap();
