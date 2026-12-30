@@ -88,6 +88,8 @@ fn container(id: &str, title: &str) -> Container {
 
 fn relation(id: &str, source: &str, target: &str) -> Relation {
     Relation {
+        source_repository_id: None,
+        target_repository_id: None,
         created_by: None,
         relation_id: id.to_string(),
         relation_type: "depends-on".to_string(),
