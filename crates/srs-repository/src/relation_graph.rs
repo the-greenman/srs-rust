@@ -3,7 +3,7 @@ use crate::package::Package;
 use crate::record_store::{get_instance_by_id, LoadedInstance};
 use crate::store::RepositoryStore;
 use srs_core::types::record::Record;
-use srs_core::types::relation::Relation;
+use srs_core::types::relation::{Relation, RelationEnd};
 use srs_core::types::view::{OrderingSource, SectionOrdering, SectionSource, SortDirection};
 use std::collections::{HashMap, HashSet};
 
@@ -31,6 +31,10 @@ impl PrecedesSortable for crate::record_store::LoadedInstance {
         self.created_at()
     }
 }
+
+// RFC-062 [R7]: every function here that walks relations takes the holder's LOCAL relations
+// (`relation_service::local_relations`); a foreign end gives no step. Only
+// `relation_set_diagnostics` takes them all.
 
 /// Order records by their `precedes` relations — Rule [N+12]'s topological sort.
 ///
@@ -217,17 +221,22 @@ pub(crate) fn sort_by_precedes_chain_diagnosed<T: PrecedesSortable>(
 ///   (warning, once per distinct edge);
 /// * `precedes` is a 1:1 linked list, so a node with two successors or two
 ///   predecessors, or any cycle, is a warning naming the nodes.
+///
+/// Ends are compared as Addresses (RFC-062 [R9]): I-20 reads local ends only, a duplicate edge
+/// is the same Address at both ends, and the `precedes` shape is that of the local edges.
 pub(crate) fn relation_set_diagnostics(
     relations: &[Relation],
     container_ids: &HashSet<String>,
+    holder: &str,
 ) -> Vec<(bool, String)> {
     let mut out = Vec::new();
 
     for r in relations {
-        for (role, id) in [
-            ("source", &r.source_instance_id),
-            ("target", &r.target_instance_id),
+        for (role, end) in [
+            ("source", r.source_end(holder)),
+            ("target", r.target_end(holder)),
         ] {
+            let Some(id) = end.local() else { continue };
             if container_ids.contains(id) {
                 out.push((
                     true,
@@ -240,12 +249,12 @@ pub(crate) fn relation_set_diagnostics(
         }
     }
 
-    let mut seen: HashMap<(&str, &str, &str), Vec<&str>> = HashMap::new();
+    let mut seen: HashMap<(RelationEnd, &str, RelationEnd), Vec<&str>> = HashMap::new();
     for r in relations {
         seen.entry((
-            r.source_instance_id.as_str(),
+            r.source_end(holder),
             r.relation_type.as_str(),
-            r.target_instance_id.as_str(),
+            r.target_end(holder),
         ))
         .or_default()
         .push(r.relation_id.as_str());
@@ -257,7 +266,9 @@ pub(crate) fn relation_set_diagnostics(
         out.push((
             false,
             format!(
-                "duplicate relation edge ({src}, {ty}, {tgt}) asserted {} times by relationIds {}",
+                "duplicate relation edge ({}, {ty}, {}) asserted {} times by relationIds {}",
+                src,
+                tgt,
                 ids.len(),
                 ids.join(", ")
             ),
@@ -268,7 +279,7 @@ pub(crate) fn relation_set_diagnostics(
     let mut edges: Vec<(&str, &str)> = relations
         .iter()
         .filter(|r| r.relation_type == "precedes")
-        .map(|r| (r.source_instance_id.as_str(), r.target_instance_id.as_str()))
+        .filter_map(|r| Some((r.source_end(holder).local()?, r.target_end(holder).local()?)))
         .collect();
     edges.sort();
     edges.dedup();
@@ -494,6 +505,8 @@ mod tests {
 
     fn rel(id: &str, ty: &str, s: &str, t: &str) -> Relation {
         Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             relation_id: id.to_string(),
             relation_type: ty.to_string(),
             source_instance_id: s.to_string(),
@@ -513,13 +526,13 @@ mod tests {
             rel("1", "precedes", "a", "b"),
             rel("2", "precedes", "b", "c"),
         ];
-        assert!(relation_set_diagnostics(&rels, &HashSet::new()).is_empty());
+        assert!(relation_set_diagnostics(&rels, &HashSet::new(), "").is_empty());
     }
 
     #[test]
     fn relation_set_flags_container_endpoint_as_error() {
         let containers: HashSet<String> = ["c1".to_string()].into();
-        let d = relation_set_diagnostics(&[rel("1", "contains", "c1", "x")], &containers);
+        let d = relation_set_diagnostics(&[rel("1", "contains", "c1", "x")], &containers, "");
         assert_eq!(d.len(), 1);
         assert!(d[0].0 && d[0].1.starts_with("I-20"));
     }
@@ -531,7 +544,7 @@ mod tests {
             rel("2", "depends-on", "a", "b"),
             rel("3", "depends-on", "b", "a"),
         ];
-        let d = relation_set_diagnostics(&rels, &HashSet::new());
+        let d = relation_set_diagnostics(&rels, &HashSet::new(), "");
         assert_eq!(d.len(), 1);
         assert!(!d[0].0 && d[0].1.contains("duplicate relation edge"));
     }
@@ -542,7 +555,7 @@ mod tests {
             rel("1", "precedes", "a", "b"),
             rel("2", "precedes", "a", "c"),
         ];
-        let d = relation_set_diagnostics(&fan, &HashSet::new());
+        let d = relation_set_diagnostics(&fan, &HashSet::new(), "");
         assert!(d
             .iter()
             .any(|(e, m)| !e && m.contains("fork at a: 2 successors")));
@@ -550,7 +563,7 @@ mod tests {
             rel("1", "precedes", "a", "c"),
             rel("2", "precedes", "b", "c"),
         ];
-        let d = relation_set_diagnostics(&join, &HashSet::new());
+        let d = relation_set_diagnostics(&join, &HashSet::new(), "");
         assert!(d
             .iter()
             .any(|(_, m)| m.contains("fork at c: 2 predecessors")));
@@ -558,7 +571,7 @@ mod tests {
             rel("1", "precedes", "a", "b"),
             rel("2", "precedes", "b", "a"),
         ];
-        let d = relation_set_diagnostics(&cyc, &HashSet::new());
+        let d = relation_set_diagnostics(&cyc, &HashSet::new(), "");
         assert!(d.iter().any(|(_, m)| m.contains("cycle: a, b")));
     }
     use super::*;
@@ -585,6 +598,8 @@ mod tests {
 
     fn make_precedes(src: &str, tgt: &str) -> Relation {
         Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             created_by: None,
             relation_id: format!("rel-{src}-precedes-{tgt}"),
             relation_type: "precedes".to_string(),

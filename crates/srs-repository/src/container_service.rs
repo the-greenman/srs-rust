@@ -647,18 +647,21 @@ pub fn container_delete_plan(
     }
 
     // Lineage, to a fixed point: a record outside the going set that derives from a going one
-    // keeps it, and keeping it may keep what that one derives from.
+    // keeps it, and keeping it may keep what that one derives from. A record of another
+    // repository is always outside the going set (RFC-062 [R9]).
     let derived: Vec<_> = store
         .list_relations()?
         .into_iter()
         .filter(|r| r.relation_type == "derived-from")
         .collect();
+    let holder = crate::cross_repository::holder_of(store, &derived)?;
     loop {
         let set: HashSet<&String> = going.iter().collect();
         let (stay, lineage): (Vec<String>, Vec<String>) = going.iter().cloned().partition(|id| {
-            !derived
-                .iter()
-                .any(|r| &r.target_instance_id == id && !set.contains(&r.source_instance_id))
+            !derived.iter().any(|r| {
+                r.target_end(&holder).is_local(id)
+                    && (r.source_end(&holder).is_foreign() || !set.contains(&r.source_instance_id))
+            })
         });
         if lineage.is_empty() {
             break;
@@ -2068,6 +2071,8 @@ mod tests {
         .unwrap();
         store
             .save_relation(&srs_core::types::relation::Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: "de000001-0000-4000-a000-000000000001".to_string(),
                 relation_type: "contains".to_string(),
@@ -2288,6 +2293,8 @@ mod tests {
         for (n, (source, target)) in [(kept, mid), (mid, base)].into_iter().enumerate() {
             store
                 .save_relation(&srs_core::types::relation::Relation {
+                    source_repository_id: None,
+                    target_repository_id: None,
                     created_by: None,
                     relation_id: format!("de100000-0000-4000-a000-00000000000{n}"),
                     relation_type: "derived-from".to_string(),

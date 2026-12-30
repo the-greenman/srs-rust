@@ -939,7 +939,11 @@ impl SrsRepository {
     /// auto-generated if absent or empty). Also accepts the canonical standalone `relation.json`
     /// carrier's `$schema` property, which is validated (if present) and then discarded
     /// (srs-rust#1021).
-    /// Returns the created `Relation` as a JS value.
+    /// One end may be in another repository, named by `sourceRepositoryId` or
+    /// `targetRepositoryId` (RFC-062).
+    /// Returns the created `Relation` as a JS value, plus `diagnostics` and
+    /// `diagnosticsStructured` when that end could not be checked: always, here, since a
+    /// browser session serves one repository (`not-in-boundary`).
     pub fn create_relation(&self, input_json: &str) -> Result<JsValue, JsValue> {
         let raw: serde_json::Value = serde_json::from_str(input_json)
             .map_err(|e| js_invalid_input(format!("invalid relation input: {e}")))?;
@@ -950,7 +954,7 @@ impl SrsRepository {
         let relation = relation_service::parse_relation_input(raw).map_err(|e| js_err(&e))?;
         let result = relation_service::create_relation_auto(&self.store, relation)
             .map_err(|e| js_err(&e))?;
-        to_js(&result.relation)
+        to_js(&result)
     }
 
     /// Delete a relation by its `relation_id`. Returns `undefined` on success.

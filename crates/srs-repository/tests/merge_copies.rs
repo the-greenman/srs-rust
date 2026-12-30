@@ -120,6 +120,8 @@ fn relate(store: &dyn RepositoryStore, src: &str, dst: &str) -> Relation {
     relation_service::create_relation_auto(
         store,
         Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             relation_id: String::new(),
             relation_type: "evidences".to_string(),
             source_instance_id: src.to_string(),

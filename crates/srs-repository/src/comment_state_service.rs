@@ -17,7 +17,7 @@
 
 use crate::error::RepositoryError;
 use crate::record_store;
-use crate::relation_service::relations_snapshot;
+use crate::relation_service::local_relations;
 use crate::store::RepositoryStore;
 use chrono::{DateTime, FixedOffset};
 use serde::{Deserialize, Serialize};
@@ -210,7 +210,7 @@ fn comments_by_target(
     store: &dyn RepositoryStore,
 ) -> Result<BTreeMap<String, Vec<String>>, RepositoryError> {
     let mut by_target: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for r in relations_snapshot(store)?.iter() {
+    for r in local_relations(store)?.iter() {
         if r.relation_type == COMMENTS_ON {
             by_target
                 .entry(r.target_instance_id.clone())
@@ -477,6 +477,8 @@ mod tests {
         create_relation(
             store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: COMMENTS_ON.to_string(),

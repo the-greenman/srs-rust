@@ -22,6 +22,7 @@ pub mod context_query_service;
 pub(crate) mod core_package;
 pub(crate) mod core_purpose;
 pub mod core_relation_type_reference_cleanup_migration_service;
+pub(crate) mod cross_repository;
 pub mod detect;
 pub mod diagnostic;
 pub mod diff;
@@ -80,6 +81,7 @@ pub mod rfc039_carrier_migration_service;
 pub mod rfc043_container_entries_migration_service;
 pub mod rfc051_container_entries_migration_service;
 pub mod rfc052_root_container_migration_service;
+pub mod rfc062_cross_repository_relations_migration_service;
 #[cfg(test)]
 mod selector_parity_tests;
 pub mod serde_util;

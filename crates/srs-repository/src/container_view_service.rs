@@ -21,7 +21,7 @@ use crate::error::RepositoryError;
 use crate::record_label;
 use crate::record_store;
 use crate::relation_graph;
-use crate::relation_service::load_relations;
+use crate::relation_service::local_relations;
 use crate::repository_navigation_service;
 use crate::store::RepositoryStore;
 use crate::view_service::{self, GetCompositionResult, GetViewResult};
@@ -247,7 +247,7 @@ pub fn resolve_container_view(
     let ordered_tail = match governing_section {
         Some(section) => {
             let package = store.load_package()?;
-            let relations = load_relations(store)?;
+            let relations = local_relations(store)?;
 
             let mut instances = Vec::new();
             let mut unresolved_ids = Vec::new();

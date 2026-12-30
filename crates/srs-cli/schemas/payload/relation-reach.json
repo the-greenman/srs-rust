@@ -73,6 +73,13 @@
             "null"
           ]
         },
+        "repositoryId": {
+          "description": "The repository holding the instance, when that is not this one (RFC-062 [R10]).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "typeName": {
           "type": [
             "string",

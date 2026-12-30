@@ -686,6 +686,39 @@ static MIGRATIONS: &[MigrationDefinition] = &[
         },
     },
     MigrationDefinition {
+        id: "rfc062-cross-repository-relations",
+        title: "Adopt RFC-062: relations between records in different repositories",
+        description: "Stamps dataModelRevision: 13 on the manifest and every stamped package \
+                       manifest. This is data-model migration #13 (revision 12 -> 13), per \
+                       srs-rust#1782 (RFC-062, srs#1106). A pure re-stamp: no relation \
+                       changes, and an absent repository id keeps its meaning. It refuses \
+                       before any write when a relation already carries sourceRepositoryId or \
+                       targetRepositoryId (`schema-validation`). \
+                       Requires revision 12 (rfc006-lifecycle-state-identity) first.",
+        revision_step: Some(RevisionStep {
+            from: crate::field_type_migration_service::RFC062_CROSS_REPOSITORY_RELATIONS_REVISION
+                - 1,
+            to: crate::field_type_migration_service::RFC062_CROSS_REPOSITORY_RELATIONS_REVISION,
+            // A Package Bundle carries definitions, never relations (RFC-003 [C6]).
+            bundle: BundleForm::Restamp,
+        }),
+        status_fn: |store| {
+            if crate::rfc062_cross_repository_relations_migration_service::migration_needed(store) {
+                Ok(MigrationStatus::Needed)
+            } else {
+                Ok(MigrationStatus::AlreadyApplied)
+            }
+        },
+        apply_fn: |store| {
+            let result = crate::rfc062_cross_repository_relations_migration_service::migrate_rfc062_cross_repository_relations(store)?;
+            serde_json::to_value(&result).map_err(|e| RepositoryError::InvalidSnapshotData {
+                message: format!(
+                    "failed to serialize rfc062-cross-repository-relations migration result: {e}"
+                ),
+            })
+        },
+    },
+    MigrationDefinition {
         id: "migrate-identity",
         title: "Graduate identity to purpose record",
         description: "Converts a Tier-0 note identity (or a container with no identity \
@@ -1075,7 +1108,7 @@ mod tests {
     fn list_migrations_returns_every_entry_for_store_with_no_identity_note() {
         let store = make_store_with_container_no_identity();
         let migrations = list_migrations(&store).unwrap();
-        assert_eq!(migrations.len(), 18);
+        assert_eq!(migrations.len(), 19);
         assert_eq!(migrations[0].id, "graduated-at-cleanup");
         assert_eq!(migrations[1].id, "revisions-sidecar-cleanup");
         assert_eq!(migrations[2].id, "field-type");
@@ -1090,10 +1123,11 @@ mod tests {
         assert_eq!(migrations[11].id, "rfc052-root-container");
         assert_eq!(migrations[12].id, "rfc051-container-entries");
         assert_eq!(migrations[13].id, "rfc006-lifecycle-state-identity");
-        assert_eq!(migrations[14].id, "migrate-identity");
-        assert_eq!(migrations[15].id, "repo-upgrade");
-        assert_eq!(migrations[16].id, "core-relation-type-reference-cleanup");
-        assert_eq!(migrations[17].id, "rfc038-storage");
+        assert_eq!(migrations[14].id, "rfc062-cross-repository-relations");
+        assert_eq!(migrations[15].id, "migrate-identity");
+        assert_eq!(migrations[16].id, "repo-upgrade");
+        assert_eq!(migrations[17].id, "core-relation-type-reference-cleanup");
+        assert_eq!(migrations[18].id, "rfc038-storage");
         // No legacy graduatedAt Notes → AlreadyApplied
         assert_eq!(migrations[0].status, MigrationStatus::AlreadyApplied);
         // No .revisions.json sidecars → AlreadyApplied
@@ -1122,14 +1156,15 @@ mod tests {
         assert_eq!(migrations[12].status, MigrationStatus::Needed);
         // Revision < 12 → rfc006-lifecycle-state-identity Needed
         assert_eq!(migrations[13].status, MigrationStatus::Needed);
-        // Container exists but identity_instance_id is None → migrate-identity Needed
         assert_eq!(migrations[14].status, MigrationStatus::Needed);
+        // Container exists but identity_instance_id is None → migrate-identity Needed
+        assert_eq!(migrations[15].status, MigrationStatus::Needed);
         // Zero instances → all paths canonical → AlreadyApplied
-        assert_eq!(migrations[15].status, MigrationStatus::AlreadyApplied);
-        // No local relation-type definitions at all → nothing to clean up.
         assert_eq!(migrations[16].status, MigrationStatus::AlreadyApplied);
+        // No local relation-type definitions at all → nothing to clean up.
+        assert_eq!(migrations[17].status, MigrationStatus::AlreadyApplied);
         // MemoryStore is not a file tree — there is no storage layout to place.
-        assert_eq!(migrations[17].status, MigrationStatus::NotApplicable);
+        assert_eq!(migrations[18].status, MigrationStatus::NotApplicable);
     }
 
     fn indexed_srsj_store() -> crate::store::FileStore {

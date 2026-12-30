@@ -646,7 +646,8 @@ pub struct RelationListPayload {
     /// Uses `RelationSummary` directly — its `serde(rename_all = "camelCase")` produces
     /// `{ "relationId", "relationType", "sourceInstanceId", "targetInstanceId" }`, plus `sourceLabel`/
     /// `targetLabel` when the endpoint resolves to a display label (srs-rust#1046;
-    /// omitted, not null, when it doesn't).
+    /// omitted, not null, when it doesn't) and `sourceRepositoryId`/`targetRepositoryId` when
+    /// that end is in another repository (RFC-062).
     #[schemars(with = "Vec<serde_json::Value>")]
     pub relations: Vec<RelationSummary>,
 }
@@ -656,6 +657,19 @@ pub struct RelationListPayload {
 pub struct RelationPayload {
     #[schemars(schema_with = "entity_relation")]
     pub relation: Relation,
+}
+
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RelationCreatePayload {
+    #[schemars(schema_with = "entity_relation")]
+    pub relation: Relation,
+    /// Warnings about ends in other repositories that could not be checked (RFC-062 [R6]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics: Vec<String>,
+    /// `diagnostics` as structured findings, entry for entry (ADR-057).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics_structured: Vec<DiagnosticPayload>,
 }
 
 #[derive(Debug, Serialize, JsonSchema)]
@@ -743,6 +757,12 @@ pub struct RecordDuplicatePayload {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     #[schemars(with = "Option<serde_json::Value>")]
     pub carried_relations: Vec<Relation>,
+    /// Warnings about ends in other repositories that could not be checked (RFC-062 [R6]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics: Vec<String>,
+    /// `diagnostics` as structured findings, entry for entry (ADR-057).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics_structured: Vec<DiagnosticPayload>,
     /// The container the copy was added to (omitted when none was asked for).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub container_id: Option<String>,
@@ -762,6 +782,12 @@ pub struct RecordForkPayload {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     #[schemars(with = "Option<serde_json::Value>")]
     pub carried_relations: Vec<Relation>,
+    /// Warnings about ends in other repositories that could not be checked (RFC-062 [R6]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics: Vec<String>,
+    /// `diagnostics` as structured findings, entry for entry (ADR-057).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics_structured: Vec<DiagnosticPayload>,
 }
 
 #[derive(Debug, Serialize, JsonSchema)]
@@ -1228,6 +1254,9 @@ impl From<EdgeDirection> for EdgeDirectionPayload {
 #[serde(rename_all = "camelCase")]
 pub struct NeighbourSummaryPayload {
     pub instance_id: String,
+    /// The repository holding the instance, when that is not this one (RFC-062 [R10]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub repository_id: Option<String>,
     pub uri: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
@@ -1243,6 +1272,7 @@ impl From<NeighbourSummary> for NeighbourSummaryPayload {
         // never by `relation neighbours`, so this payload does not carry them.
         let NeighbourSummary {
             instance_id,
+            repository_id,
             uri,
             label,
             type_namespace,
@@ -1252,6 +1282,7 @@ impl From<NeighbourSummary> for NeighbourSummaryPayload {
         } = n;
         Self {
             instance_id,
+            repository_id,
             uri,
             label,
             type_namespace,
@@ -4213,6 +4244,10 @@ pub struct RepoMergeRelation {
     pub relation_type: String,
     pub source_instance_id: String,
     pub target_instance_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_repository_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target_repository_id: Option<String>,
 }
 
 #[derive(Debug, Serialize, JsonSchema)]
@@ -4304,6 +4339,8 @@ impl From<srs_repository::merge_service::MergeReport> for RepoMergePayload {
                         relation_type: x.relation_type,
                         source_instance_id: x.source_instance_id,
                         target_instance_id: x.target_instance_id,
+                        source_repository_id: x.source_repository_id,
+                        target_repository_id: x.target_repository_id,
                     })
                     .collect(),
                 containers: r
