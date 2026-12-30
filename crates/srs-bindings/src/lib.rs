@@ -54,6 +54,7 @@ use srs_repository::services::{
 };
 use srs_repository::store::RepositoryStore as _;
 use srs_repository::tag_service;
+use srs_repository::theme_service::{self, GetThemeResult};
 use srs_repository::type_schema_service::{self, TypeSchemaInput};
 use srs_repository::type_subtypes_service::{self, TypeSubtypesInput};
 use srs_repository::validation;
@@ -1754,6 +1755,23 @@ impl SrsRepository {
         match view_service::get_view_by_id(&self.store, id).map_err(|e| js_err(&e))? {
             GetViewResult::Found(view) => to_js(&*view),
             GetViewResult::NotFound => Ok(JsValue::NULL),
+        }
+    }
+
+    /// List Theme definitions from the compiled package (same service as `srs theme list`).
+    /// Returns a JS array of `ThemeSummary` objects (`{id, namespace, name, version,
+    /// description, targets, sourcePackage?}`).
+    pub fn list_themes(&self) -> Result<JsValue, JsValue> {
+        let themes = theme_service::list_themes_summary(&self.store).map_err(|e| js_err(&e))?;
+        to_js(&themes)
+    }
+
+    /// Read one Theme by id (same service as `srs theme get`). Returns the full `Theme`
+    /// object (`stylesheet`, `cssClassFields`, ...), or `null` when no Theme has that id.
+    pub fn get_theme(&self, id: &str) -> Result<JsValue, JsValue> {
+        match theme_service::get_theme_by_id(&self.store, id).map_err(|e| js_err(&e))? {
+            GetThemeResult::Found(theme) => to_js(&*theme),
+            GetThemeResult::NotFound => Ok(JsValue::NULL),
         }
     }
 
