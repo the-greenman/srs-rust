@@ -814,3 +814,209 @@ fn r8_a_merge_brings_a_link_whose_foreign_end_is_not_in_the_target() {
     let r = target.load_relation(LINK).unwrap();
     assert_eq!(r.target_repository_id.as_deref(), Some(O));
 }
+
+const P: &str = "aaaa1782-0000-4000-8000-0000000000a1";
+const Q: &str = "aaaa1782-0000-4000-8000-0000000000a2";
+const PART: &str = "cccc1782-0000-4000-8000-000000000001";
+
+/// H with the purposes P and Q in the container PART, and O with a P and a Q of its own.
+fn part(root: &Path) {
+    both(root);
+    for name in ["h", "o"] {
+        put_purpose(root, name, P);
+        put_purpose(root, name, Q);
+    }
+    let container = serde_json::from_value(json!({"containerId": PART, "title": "Part",
+        "anchorInstanceId": P, "memberInstanceIds": [{"instanceId": P}, {"instanceId": Q}]}))
+    .unwrap();
+    let store = FileStore::new(root.join("h"));
+    srs_repository::container_service::create_container(&store, container).unwrap();
+}
+
+#[test]
+fn r7_no_document_export_or_list_is_ordered_or_nested_by_a_foreign_end() {
+    use srs_repository::container_view_service::resolve_container_view;
+    use srs_repository::okf_export_service::{export_okf_bundle, OkfExportInput};
+    use srs_repository::render_service::{render_composition, RenderCompositionOptions};
+    let d = TempDir::new().unwrap();
+    part(d.path());
+    // Were O:P read as H's P, Q would come first, and P would be nested in it.
+    let to_o = json!({"targetRepositoryId": O});
+    let second = "dddd1782-0000-4000-8000-000000000002";
+    put_relation(d.path(), "h", LINK, "precedes", Q, P, to_o.clone());
+    put_relation(d.path(), "h", second, "contains", Q, P, to_o);
+    let store = served(d.path(), "h");
+    let view = "eeee1782-0000-4000-8000-000000000001";
+    let fields = json!({"id": view, "namespace": "com.example.h", "name": "statement",
+        "version": 1, "fieldViews": [{"fieldId": "3b000001-0000-4000-a000-000000000001", "order": 0, "visible": true}]});
+    srs_repository::view_service::create_view_normalized(&store, fields, None).unwrap();
+    let composition = json!({"id": "eeee1782-0000-4000-8000-000000000002",
+        "namespace": "com.example.h", "name": "part", "version": 1, "sections": [
+        {"sectionId": "all", "title": "All", "order": 0, "renderViewId": view,
+         "ordering": {"source": "rule"},
+         "source": {"type": "container-subset", "containerId": PART}}]});
+    let made =
+        srs_repository::view_service::create_composition_normalized(&store, composition, None)
+            .unwrap();
+    let id = made.composition.id;
+    let rendered = render_composition(RenderCompositionOptions {
+        store: &store,
+        view_id: &id,
+        format: Some("json"),
+        theme_variant: None,
+        container_id: None,
+        instance_id_filter: None,
+        exclude_instance_ids: &[],
+        section: None,
+        emit_ids: false,
+    })
+    .unwrap();
+    let ids: Vec<_> = rendered.projection.unwrap().sections[0]
+        .records
+        .iter()
+        .map(|r| r.instance_id.clone())
+        .collect();
+    assert_eq!(ids, [P, Q], "rendered");
+    let input = srs_repository::container_view_service::ResolveContainerViewInput {
+        container_id: PART.into(),
+        view_id: Some(id.clone()),
+    };
+    let ids: Vec<_> = resolve_container_view(&store, input)
+        .unwrap()
+        .members
+        .into_iter()
+        .map(|m| m.instance_id)
+        .collect();
+    assert_eq!(ids, [P, Q], "container view");
+    let input = OkfExportInput {
+        container_id: PART.into(),
+    };
+    let bundle = export_okf_bundle(&store, input).unwrap();
+    let ids: Vec<_> = bundle.entries.iter().map(|e| &e.instance_id).collect();
+    assert_eq!(ids, [P, Q], "export");
+    let depth = |i: usize| bundle.entries[i].path.matches('/').count();
+    assert_eq!(depth(0), depth(1), "neither is nested in the other");
+}
+
+#[test]
+fn r9_a_comment_on_or_by_the_other_repositorys_record_is_not_the_local_ones() {
+    use srs_repository::comment_state_service::{comments_on, COMMENTS_ON};
+    let d = TempDir::new().unwrap();
+    part(d.path());
+    let second = "dddd1782-0000-4000-8000-000000000002";
+    put_relation(
+        d.path(),
+        "h",
+        LINK,
+        COMMENTS_ON,
+        P,
+        X,
+        json!({"targetRepositoryId": O}),
+    );
+    put_relation(
+        d.path(),
+        "h",
+        second,
+        COMMENTS_ON,
+        P,
+        X,
+        json!({"sourceRepositoryId": O}),
+    );
+    let store = FileStore::new(d.path().join("h"));
+    assert!(comments_on(&store, X).unwrap().comments.is_empty());
+}
+
+#[test]
+fn r9_forking_a_record_carries_its_links_and_swaps_only_local_ids() {
+    let d = TempDir::new().unwrap();
+    part(d.path());
+    let id = |n: u8| format!("dddd1782-0000-4000-8000-0000000000{n:02}");
+    let to_o = json!({"targetRepositoryId": O});
+    put_relation(d.path(), "h", &id(1), "evidences", Q, Q, to_o.clone());
+    // P is a fork of O:X, so it does not stand in for H's X.
+    put_relation(d.path(), "h", &id(2), "derived-from", P, X, to_o);
+    put_relation(d.path(), "h", &id(3), "evidences", Q, X, json!({}));
+    let options = srs_repository::fork_service::ForkOptions {
+        target_container: None,
+        carry_relations: srs_repository::fork_service::CarryRelations::Outgoing,
+    };
+    let store = served(d.path(), "h");
+    let r = srs_repository::fork_service::fork_subtree(&store, Some(PART), Q, &options).unwrap();
+    let mut ends: Vec<_> = r
+        .carried_relations
+        .iter()
+        .map(|r| {
+            (
+                r.target_repository_id.as_deref(),
+                r.target_instance_id.as_str(),
+            )
+        })
+        .collect();
+    ends.sort();
+    assert_eq!(ends, [(None, X), (Some(O), Q)]);
+}
+
+#[test]
+fn r9_deleting_a_container_keeps_what_a_record_elsewhere_derives_from() {
+    let d = TempDir::new().unwrap();
+    part(d.path());
+    let second = "dddd1782-0000-4000-8000-000000000002";
+    // O:Q derives from H's P: P stays. H's A derives from O:Q: that says nothing of H's Q.
+    put_relation(
+        d.path(),
+        "h",
+        LINK,
+        "derived-from",
+        Q,
+        P,
+        json!({"sourceRepositoryId": O}),
+    );
+    put_relation(
+        d.path(),
+        "h",
+        second,
+        "derived-from",
+        A,
+        Q,
+        json!({"targetRepositoryId": O}),
+    );
+    let store = FileStore::new(d.path().join("h"));
+    let plan =
+        srs_repository::container_service::container_delete_plan(&store, &[PART.into()]).unwrap();
+    assert_eq!(plan.instance_ids, [Q]);
+    assert_eq!(plan.kept[0].instance_id, P);
+}
+
+#[test]
+fn r9_doctor_can_repair_a_duplicate_id_only_the_other_repository_is_linked_by() {
+    use srs_repository::doctor_service::{doctor, DoctorInput};
+    let d = TempDir::new().unwrap();
+    with_links_to_the_other_x(d.path(), &["evidences"]);
+    let from = d.path().join(format!("h/records/notes/{X}.json"));
+    std::fs::copy(from, d.path().join("h/records/notes/twin.json")).unwrap();
+    let store = FileStore::new(d.path().join("h"));
+    let report = doctor(&store, DoctorInput { fix: true }).unwrap();
+    assert_eq!((report.repaired, report.remaining), (1, 0), "{report:?}");
+}
+
+#[test]
+fn r9_duplicating_refuses_a_chosen_link_that_only_names_the_same_id_elsewhere() {
+    let d = TempDir::new().unwrap();
+    part(d.path());
+    put_relation(
+        d.path(),
+        "h",
+        LINK,
+        "evidences",
+        Q,
+        P,
+        json!({"targetRepositoryId": O}),
+    );
+    let input = srs_repository::duplicate_service::DuplicateRecordInput {
+        relation_ids: vec![LINK.into()],
+        ..Default::default()
+    };
+    let store = served(d.path(), "h");
+    let made = srs_repository::duplicate_service::duplicate_record(&store, P, &input);
+    assert_eq!(made.unwrap_err().code(), "invalid-input");
+}
