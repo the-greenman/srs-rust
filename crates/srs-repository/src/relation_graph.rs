@@ -267,8 +267,8 @@ pub(crate) fn relation_set_diagnostics(
             false,
             format!(
                 "duplicate relation edge ({}, {ty}, {}) asserted {} times by relationIds {}",
-                src.instance_id,
-                tgt.instance_id,
+                src,
+                tgt,
                 ids.len(),
                 ids.join(", ")
             ),

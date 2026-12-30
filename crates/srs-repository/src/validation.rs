@@ -1781,8 +1781,12 @@ pub fn validate_repository(
                         if let Err(errs) = validate_relation(relation, &ctx, false) {
                             for e in errs {
                                 diagnostics.push(ValidationDiagnostic {
-                                    code: (e.code == RelationValidationCode::RelationNotLocal)
-                                        .then(|| e.code.as_code().to_string()),
+                                    code: matches!(
+                                        e.code,
+                                        RelationValidationCode::RelationNotLocal
+                                            | RelationValidationCode::ForeignIdMalformed
+                                    )
+                                    .then(|| e.code.as_code().to_string()),
                                     severity: DiagnosticSeverity::Error,
                                     relative_path: rel_path.clone(),
                                     schema_id: None,

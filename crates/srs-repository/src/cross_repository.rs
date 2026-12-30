@@ -77,7 +77,10 @@ impl Neighbours {
         definitions: &[RelationTypeDefinition],
         instance_type_ids: &HashMap<String, String>,
     ) -> Option<ForeignEndFinding> {
-        let foreign = relation.foreign_end(holder)?;
+        // A malformed id is `validate_relation`'s error; there is nothing to look for.
+        let foreign = relation
+            .foreign_end(holder)
+            .filter(|end| !end.is_malformed())?;
         let repository_id = foreign.repository_id.as_deref()?;
         let finding = |outcome: &'static str, why: String| {
             Some(ForeignEndFinding {

@@ -655,11 +655,17 @@ fn build_plan(
             Some(_) if !held(r.source_end(&holder)) || !held(r.target_end(&holder)) => {
                 Some("relation-endpoint-missing")
             }
-            // RFC-062 Change E: a relation carried into the repository it names is judged as
-            // the local relation it now is, never kept silently when that breaks a rule.
+            // The source is read without being validated, so a copy edited by hand can hold
+            // either of the next two (RFC-062 [R1], [R2]).
             Some(_) if r.source_end(&holder).is_foreign() && r.target_end(&holder).is_foreign() => {
                 Some("relation-not-local")
             }
+            Some(_)
+                if r.source_end(&holder).is_malformed() || r.target_end(&holder).is_malformed() =>
+            {
+                Some("relation-foreign-id-malformed")
+            }
+            // `d` is the target's definition: the source's own may allow it.
             Some(d) if d.is_irreflexive() && r.source_end(&holder) == r.target_end(&holder) => {
                 Some("relation-irreflexive")
             }

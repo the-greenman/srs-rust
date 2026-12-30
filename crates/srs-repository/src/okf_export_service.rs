@@ -157,8 +157,8 @@ fn attach_relation_links(
         if !member_ids.contains(source) {
             continue;
         }
-        let target = rel.target_instance_id.as_str();
-        let local = rel.target_end(holder).local();
+        let target = rel.target_end(holder);
+        let local = target.local();
         match (
             local.and_then(|t| id_to_path.get(t)),
             local.and_then(|t| id_to_label.get(t)),

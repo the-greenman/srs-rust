@@ -467,7 +467,9 @@ pub(crate) fn note_has_graduation_relation(
             ..Default::default()
         },
     )?;
-    Ok(!relations.is_empty())
+    // A record in another repository may derive from this note without being its graduation
+    // (RFC-062 [R9]): graduation writes the record here.
+    Ok(relations.iter().any(|r| r.source_repository_id.is_none()))
 }
 
 /// Promote a Tier-0 Note to a typed Tier-2 Record in one atomic step: creates

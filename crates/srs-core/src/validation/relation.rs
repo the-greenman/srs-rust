@@ -44,6 +44,8 @@ pub enum RelationValidationCode {
     E4TypeConstraint,
     /// RFC-062 [R2]: both ends are in other repositories.
     RelationNotLocal,
+    /// RFC-062 [R1]: an id at the foreign end is not a UUID, so it can name nothing.
+    ForeignIdMalformed,
 }
 
 impl RelationValidationCode {
@@ -58,6 +60,7 @@ impl RelationValidationCode {
             Self::E3Irreflexive => "relation-irreflexive",
             Self::E4TypeConstraint => "relation-type-constraint",
             Self::RelationNotLocal => "relation-not-local",
+            Self::ForeignIdMalformed => "relation-foreign-id-malformed",
         }
     }
 }
@@ -88,6 +91,23 @@ pub fn validate_relation(
                 relation.relation_id
             ),
         });
+    }
+
+    // RFC-062 [R1] — no repository's instance set can catch a bad id at a foreign end ([R4]).
+    for (role, end) in [("source", &source), ("target", &target)] {
+        if end.is_malformed() {
+            errors.push(RelationValidationError {
+                relation_id: relation.relation_id.clone(),
+                code: RelationValidationCode::ForeignIdMalformed,
+                message: format!(
+                    "relation-foreign-id-malformed: the {role} of relation '{}' is '{}' in \
+                     repository '{}'; both must be UUIDs (RFC-062 [R1])",
+                    relation.relation_id,
+                    end.instance_id,
+                    end.repository_id.as_deref().unwrap_or_default()
+                ),
+            });
+        }
     }
 
     // E1 — resolve relationType
@@ -593,6 +613,8 @@ mod tests {
 
     const HOLDER: &str = "1782aaaa-0000-4000-8000-00000000000a";
     const OTHER: &str = "1782bbbb-0000-4000-8000-00000000000b";
+    const A: &str = "aaaa1782-0000-4000-8000-000000000001";
+    const X: &str = "aaaa1782-0000-4000-8000-0000000000ee";
 
     #[test]
     fn r2_two_foreign_ends_is_relation_not_local() {
@@ -600,13 +622,13 @@ mod tests {
         let (ids, types) = (HashSet::new(), HashMap::new());
         let ctx = ctx_with_defs(&defs, &ids, &types);
         assert_eq!(ctx.repository_id, HOLDER);
-        let mut r = make_relation("precedes", "a", "b");
+        let mut r = make_relation("precedes", A, X);
         r.source_repository_id = Some(OTHER.into());
         r.target_repository_id = Some("1782cccc-0000-4000-8000-00000000000c".into());
         let err = validate_relation(&r, &ctx, false).unwrap_err();
         assert_eq!(err.len(), 1, "{err:?}");
         assert_eq!(err[0].code.as_code(), "relation-not-local");
-        // The holder's own id, in any case, is not foreign: only `a` is missing here.
+        // The holder's own id, in any case, is not foreign: only A is missing here.
         r.source_repository_id = Some(HOLDER.to_ascii_uppercase());
         let err = validate_relation(&r, &ctx, false).unwrap_err();
         assert_eq!(err.len(), 1, "{err:?}");
@@ -619,10 +641,10 @@ mod tests {
         def.irreflexive = Some(true);
         def.require_same_type = Some(true);
         let defs = vec![def];
-        let ids: HashSet<String> = ["x".to_string()].into();
-        let types: HashMap<String, String> = [("x".to_string(), "t1".to_string())].into();
+        let ids: HashSet<String> = [X.to_string()].into();
+        let types: HashMap<String, String> = [(X.to_string(), "t1".to_string())].into();
         let ctx = ctx_with_defs(&defs, &ids, &types);
-        let mut r = make_relation("derived-from", "x", "x");
+        let mut r = make_relation("derived-from", X, X);
         assert_eq!(
             validate_relation(&r, &ctx, true).unwrap_err()[0].code,
             RelationValidationCode::E3Irreflexive

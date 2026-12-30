@@ -159,7 +159,7 @@ fn migrate_0_to_1(entries: &mut [Value]) {
 }
 
 /// A UUID in the 36-character hyphenated text form (any case).
-fn is_uuid_text(s: &str) -> bool {
+pub(crate) fn is_uuid_text(s: &str) -> bool {
     s.len() == 36 && uuid::Uuid::parse_str(s).is_ok()
 }
 

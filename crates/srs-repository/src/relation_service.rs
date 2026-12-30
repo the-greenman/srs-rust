@@ -258,9 +258,19 @@ pub fn parse_relation_input(mut value: serde_json::Value) -> Result<Relation, Re
             }
         }
     }
-    serde_json::from_value(value).map_err(|e| RepositoryError::InvalidInput {
-        message: format!("invalid relation JSON: {e}"),
-    })
+    let relation: Relation =
+        serde_json::from_value(value).map_err(|e| RepositoryError::InvalidInput {
+            message: format!("invalid relation JSON: {e}"),
+        })?;
+    // A stored relation carries an unknown key; a request may not. A misspelt
+    // `targetRepositoryId` would otherwise state a relation to the local record of that id.
+    if !relation.extra.is_empty() {
+        let keys: Vec<&str> = relation.extra.keys().map(String::as_str).collect();
+        return Err(RepositoryError::InvalidInput {
+            message: format!("invalid relation JSON: unknown key(s) {}", keys.join(", ")),
+        });
+    }
+    Ok(relation)
 }
 
 /// Create a relation, loading relation type definitions internally from the package.
@@ -347,8 +357,8 @@ pub fn create_relation(
                 relation_id: relation.relation_id.clone(),
                 relation_type: relation.relation_type.clone(),
                 canonical_type: canonical.key.clone(),
-                source_instance_id: relation.source_instance_id.clone(),
-                target_instance_id: relation.target_instance_id.clone(),
+                source_instance_id: relation.source_end(&holder).to_string(),
+                target_instance_id: relation.target_end(&holder).to_string(),
             },
         )));
     }
@@ -387,12 +397,25 @@ pub fn create_relation(
     // JSON-schema gate preserved from the collection era, against `relation.json`.
     schema_validate_relation(&relation)?;
 
-    // RFC-062 [R6]: last, the end in another repository. Only `target-not-found` refuses.
+    // srs-rust#1680: an edge (source, type, target) that already exists is not written
+    // twice. `repo validate` warns on a duplicate edge (srs-rust#557), so the write path
+    // agrees: the create is idempotent and returns the stored relation unchanged.
+    // `holder` is empty when the new relation names no repository; a stored one still might.
+    let stored = load_relations(store)?;
+    let holder = holder_of(store, &stored)?;
+    let existing = stored
+        .into_iter()
+        .find(|existing| existing.same_edge(&relation, &holder));
+    let is_new = existing.is_none();
+    let relation = existing.unwrap_or(relation);
+
+    // RFC-062 [R6]: last, the end in another repository. Only `target-not-found` refuses, and
+    // only a write: a stored link stays valid when its target goes ([R4]).
     let mut diagnostics = crate::diagnostic::Diagnostics::new();
     if let Some(found) =
         Neighbours::default().check(store, &relation, &holder, definitions, &instance_type_ids)
     {
-        if found.outcome == TARGET_NOT_FOUND {
+        if is_new && found.outcome == TARGET_NOT_FOUND {
             return Err(RepositoryError::BoundaryRefused {
                 code: TARGET_NOT_FOUND,
                 message: found.message,
@@ -402,25 +425,10 @@ pub fn create_relation(
     }
     let (diagnostics, diagnostics_structured) = diagnostics.into_parts();
 
-    // srs-rust#1680: an edge (source, type, target) that already exists is not written
-    // twice. `repo validate` warns on a duplicate edge (srs-rust#557), so the write path
-    // agrees: the create is idempotent and returns the stored relation unchanged.
-    // `holder` is empty when the new relation names no repository; a stored one still might.
-    let stored = load_relations(store)?;
-    let holder = holder_of(store, &stored)?;
-    if let Some(existing) = stored
-        .into_iter()
-        .find(|existing| existing.same_edge(&relation, &holder))
-    {
-        return Ok(CreateRelationResult {
-            relation: existing,
-            diagnostics,
-            diagnostics_structured,
-        });
-    }
-
     // Write exactly one object — the relation's own file.
-    store.save_relation(&relation)?;
+    if is_new {
+        store.save_relation(&relation)?;
+    }
 
     Ok(CreateRelationResult {
         relation,

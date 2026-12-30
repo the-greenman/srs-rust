@@ -1020,3 +1020,179 @@ fn r9_duplicating_refuses_a_chosen_link_that_only_names_the_same_id_elsewhere() 
     let made = srs_repository::duplicate_service::duplicate_record(&store, P, &input);
     assert_eq!(made.unwrap_err().code(), "invalid-input");
 }
+
+#[test]
+fn r9_a_note_a_record_elsewhere_derives_from_can_still_be_graduated() {
+    let d = TempDir::new().unwrap();
+    both(d.path());
+    let from_o = json!({"sourceRepositoryId": O});
+    put_relation(d.path(), "h", LINK, "derived-from", X, A, from_o);
+    let store = served(d.path(), "h");
+    let graduate = || {
+        let mut field_values = srs_core::types::record::FieldValues::new();
+        field_values.insert("statement", json!("s"));
+        let record_input = srs_repository::record_store::CreateRecordInput {
+            field_values,
+            field_meta: None,
+            tags: None,
+            lifecycle_state: None,
+            extra: Default::default(),
+        };
+        let input = srs_repository::services::GraduateNoteInput {
+            note_id: A.into(),
+            type_ref: "com.semanticops.core/purpose".into(),
+            type_version: None,
+            record_input,
+            container_id: None,
+        };
+        srs_repository::services::graduate_note(&store, input)
+    };
+    graduate().unwrap();
+    // The local graduation still counts.
+    assert!(graduate()
+        .err()
+        .unwrap()
+        .to_string()
+        .contains("already graduated"));
+}
+
+#[test]
+fn r1_a_foreign_end_whose_ids_are_not_uuids_is_refused_on_write_and_an_error_on_validate() {
+    let bad = |v: &str| json!(v);
+    // At each end: a repository id that is no UUID, then an instance id that is none.
+    for (side, local) in [("source", "target"), ("target", "source")] {
+        for (repository, instance) in [
+            (bad("not-a-uuid"), X),
+            (bad(""), X),
+            (bad(&O.replace('-', "")), X),
+            (bad(O), ""),
+            (bad(O), "../x"),
+        ] {
+            let d = TempDir::new().unwrap();
+            let store = both(d.path());
+            let relation = json!({"relationType": "evidences",
+                format!("{side}InstanceId"): instance, format!("{side}RepositoryId"): repository,
+                format!("{local}InstanceId"): A});
+            let e = create_relation_auto(&store, serde_json::from_value(relation).unwrap())
+                .unwrap_err();
+            let what = format!("{side} {repository} '{instance}'");
+            assert!(
+                e.to_string().contains("relation-foreign-id-malformed"),
+                "{what}: {e}"
+            );
+            assert!(store.list_relations().unwrap().is_empty(), "{what}");
+            let (s, t) = if side == "source" {
+                (instance, A)
+            } else {
+                (A, instance)
+            };
+            let extra = json!({format!("{side}RepositoryId"): repository});
+            put_relation(d.path(), "h", LINK, "evidences", s, t, extra);
+            let (found, errors) = findings(&served(d.path(), "h"));
+            assert_eq!(errors, 1, "{what}: {found:?}");
+            assert_eq!(found[0].1, "relation-foreign-id-malformed", "{what}");
+            assert_eq!(found.len(), 1, "no second finding about it: {found:?}");
+        }
+    }
+}
+
+#[test]
+fn r4_creating_a_stored_link_again_returns_it_even_when_its_target_has_gone() {
+    let d = TempDir::new().unwrap();
+    let store = both(d.path());
+    let to_o = json!({"targetRepositoryId": O});
+    let first = create(&store, A, X, to_o.clone()).unwrap().relation;
+    std::fs::remove_file(d.path().join(format!("o/records/notes/{X}.json"))).unwrap();
+    let again = create(&served(d.path(), "h"), A, X, to_o.clone()).unwrap();
+    assert_eq!(again.relation, first);
+    assert_eq!(again.diagnostics_structured[0].code, "target-not-found");
+    // The warning names the relation that is stored, not one that was never written.
+    assert!(
+        again.diagnostics[0].contains(&first.relation_id),
+        "{again:?}"
+    );
+    assert_eq!(store.list_relations().unwrap().len(), 1);
+    // A new link to it is still refused.
+    let e = create(&served(d.path(), "h"), B, X, to_o).unwrap_err();
+    assert_eq!(e.code(), "target-not-found");
+}
+
+#[test]
+fn r10_messages_about_a_link_name_the_other_repository() {
+    use srs_repository::okf_export_service::{export_okf_bundle, OkfExportInput};
+    let d = TempDir::new().unwrap();
+    part(d.path());
+    let second = "dddd1782-0000-4000-8000-000000000002";
+    for id in [LINK, second] {
+        let to_o = json!({"targetRepositoryId": O});
+        put_relation(d.path(), "h", id, "evidences", P, X, to_o);
+    }
+    let store = served(d.path(), "h");
+    let report = validate_repository(&store).unwrap();
+    let duplicate = report
+        .diagnostics
+        .iter()
+        .find(|m| m.message.contains("duplicate relation edge"))
+        .unwrap();
+    assert!(duplicate.message.contains(O), "{}", duplicate.message);
+    let input = OkfExportInput {
+        container_id: PART.into(),
+    };
+    let bundle = export_okf_bundle(&store, input).unwrap();
+    assert!(bundle.diagnostics[0].contains("outside the bundle"));
+    assert!(
+        bundle.diagnostics[0].contains(O),
+        "{:?}",
+        bundle.diagnostics
+    );
+}
+
+/// Merge does not validate the copy it reads, and judges a relation by the target's types.
+#[test]
+fn r2_r5_a_merge_holds_back_a_relation_that_would_be_invalid_in_the_target() {
+    use srs_repository::merge_service::merge_preview;
+    let d = TempDir::new().unwrap();
+    let store = both(d.path());
+    let target = FileStore::new(d.path().join("target"));
+    srs_repository::repository_portability::copy_repository(&store, &target).unwrap();
+    // The target's package says no record may relate to itself this way; the copy's does not.
+    for (store, irreflexive) in [(&store, false), (&target, true)] {
+        let ty = json!({"key": "com.example.h/like", "namespace": "com.example.h",
+            "version": 1, "label": "like", "description": "d", "category": "association",
+            "irreflexive": irreflexive});
+        srs_repository::package_service::create_relation_type_normalized(store, ty, None).unwrap();
+    }
+    let id = |n: u8| format!("dddd1782-0000-4000-8000-0000000000{n:02}");
+    let both_foreign = json!({"sourceRepositoryId": O, "targetRepositoryId": O});
+    let malformed = json!({"targetRepositoryId": "not-a-uuid"});
+    put_relation(d.path(), "h", &id(1), "com.example.h/like", A, A, json!({}));
+    put_relation(d.path(), "h", &id(2), "evidences", A, X, both_foreign);
+    put_relation(d.path(), "h", &id(3), "evidences", A, X, malformed);
+    let source = srs_repository::archive_to_vec(&FileStore::new(d.path().join("h"))).unwrap();
+    let report = merge_preview(&target, std::io::Cursor::new(source), None).unwrap();
+    let mut held: Vec<_> = report
+        .held_back
+        .iter()
+        .filter(|h| h.item.kind == "relation")
+        .map(|h| (h.item.id.clone(), h.reason.as_str()))
+        .collect();
+    held.sort();
+    assert_eq!(
+        held,
+        [
+            (id(1), "relation-irreflexive"),
+            (id(2), "relation-not-local"),
+            (id(3), "relation-foreign-id-malformed")
+        ]
+    );
+    assert!(report.bring.relations.is_empty());
+}
+
+#[test]
+fn a_misspelt_key_is_refused_and_never_makes_a_local_relation() {
+    let input = json!({"relationType": "evidences", "sourceInstanceId": A,
+        "targetInstanceId": X, "targetRepositoryID": O});
+    let e = srs_repository::relation_service::parse_relation_input(input).unwrap_err();
+    assert_eq!(e.code(), "invalid-input");
+    assert!(e.to_string().contains("targetRepositoryID"), "{e}");
+}

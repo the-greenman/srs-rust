@@ -1,3 +1,4 @@
+use crate::extensions::registry::is_uuid_text;
 use serde::{Deserialize, Serialize};
 
 pub use super::source_reference::{SourceReference, SourceType};
@@ -75,6 +76,24 @@ impl<'a> RelationEnd<'a> {
     /// Whether this end is the holder's instance `id`.
     pub fn is_local(&self, id: &str) -> bool {
         self.local() == Some(id)
+    }
+
+    /// Whether this end is foreign and one of its two ids is not a UUID ([R1]). A local end
+    /// has the holder's instance set to check it against.
+    pub fn is_malformed(&self) -> bool {
+        self.repository_id
+            .as_deref()
+            .is_some_and(|r| !is_uuid_text(r) || !is_uuid_text(self.instance_id))
+    }
+}
+
+/// How a message names an end: the instance id, and the repository when it is not the holder.
+impl std::fmt::Display for RelationEnd<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self.repository_id {
+            Some(repository) => write!(f, "{} in repository {repository}", self.instance_id),
+            None => f.write_str(self.instance_id),
+        }
     }
 }
 
