@@ -4,6 +4,8 @@ use std::collections::{HashMap, HashSet};
 
 /// Context required to validate a relation against the effective installed definitions.
 pub struct RelationValidationContext<'a> {
+    /// The holder's `repositoryId`: decides which ends are local (RFC-062 [R1]).
+    pub repository_id: &'a str,
     /// All installed relation type definitions in the effective package set.
     pub definitions: &'a [RelationTypeDefinition],
     /// All known instance IDs in the repository. Used for E2 endpoint checks.
@@ -40,6 +42,8 @@ pub enum RelationValidationCode {
     E3Irreflexive,
     /// E4: `requireSameType` violated — source and target resolve to different Types.
     E4TypeConstraint,
+    /// RFC-062 [R2]: both ends are in other repositories.
+    RelationNotLocal,
 }
 
 impl RelationValidationCode {
@@ -53,6 +57,7 @@ impl RelationValidationCode {
             Self::E2UnknownEndpoint => "relation-endpoint-unknown",
             Self::E3Irreflexive => "relation-irreflexive",
             Self::E4TypeConstraint => "relation-type-constraint",
+            Self::RelationNotLocal => "relation-not-local",
         }
     }
 }
@@ -68,41 +73,44 @@ pub fn validate_relation(
 ) -> Result<(), Vec<RelationValidationError>> {
     let mut errors: Vec<RelationValidationError> = Vec::new();
 
-    // E1 — resolve relationType
-    let definition = resolve_definition(relation, ctx, is_write, &mut errors);
+    let source = relation.source_end(ctx.repository_id);
+    let target = relation.target_end(ctx.repository_id);
 
-    // E2 — endpoints must exist in known_instance_ids
-    if !ctx
-        .known_instance_ids
-        .contains(&relation.source_instance_id)
-    {
+    // RFC-062 [R2] — at most one end may be in another repository. First, so a write reports
+    // it before anything else ([R6]).
+    if source.is_foreign() && target.is_foreign() {
         errors.push(RelationValidationError {
             relation_id: relation.relation_id.clone(),
-            code: RelationValidationCode::E2UnknownEndpoint,
+            code: RelationValidationCode::RelationNotLocal,
             message: format!(
-                "E2: source instance '{}' not found in repository",
-                relation.source_instance_id
+                "relation-not-local: relation '{}' has both ends in other repositories; one end \
+                 must be an instance of the repository that holds it (RFC-062 [R2])",
+                relation.relation_id
             ),
         });
     }
-    if !ctx
-        .known_instance_ids
-        .contains(&relation.target_instance_id)
-    {
-        errors.push(RelationValidationError {
-            relation_id: relation.relation_id.clone(),
-            code: RelationValidationCode::E2UnknownEndpoint,
-            message: format!(
-                "E2: target instance '{}' not found in repository",
-                relation.target_instance_id
-            ),
-        });
+
+    // E1 — resolve relationType
+    let definition = resolve_definition(relation, ctx, is_write, &mut errors);
+
+    // E2 — a local end must exist in known_instance_ids; a foreign end is never checked
+    // against the holder's instance set (RFC-062 [R4])
+    for (role, end) in [("source", &source), ("target", &target)] {
+        if let Some(id) = end.local() {
+            if !ctx.known_instance_ids.contains(id) {
+                errors.push(RelationValidationError {
+                    relation_id: relation.relation_id.clone(),
+                    code: RelationValidationCode::E2UnknownEndpoint,
+                    message: format!("E2: {role} instance '{id}' not found in repository"),
+                });
+            }
+        }
     }
 
     // E3 + E4 only apply when we have a resolved definition
     if let Some(def) = definition {
-        // E3 — irreflexive
-        if def.is_irreflexive() && relation.source_instance_id == relation.target_instance_id {
+        // E3 — irreflexive, by Address equality (RFC-062 [R5])
+        if def.is_irreflexive() && source == target {
             errors.push(RelationValidationError {
                 relation_id: relation.relation_id.clone(),
                 code: RelationValidationCode::E3Irreflexive,
@@ -114,7 +122,10 @@ pub fn validate_relation(
         }
 
         // E4 — semantic object type constraints
-        validate_e4(relation, def, ctx, &mut errors);
+        // (RFC-062 [R5]: with a foreign end it is a warning, and needs the end resolved)
+        if !source.is_foreign() && !target.is_foreign() {
+            validate_e4(relation, def, ctx, &mut errors);
+        }
     }
 
     if errors.is_empty() {
@@ -374,6 +385,8 @@ mod tests {
 
     fn make_relation(rel_type: &str, src: &str, tgt: &str) -> Relation {
         Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             created_by: None,
             relation_id: "r0000001-0000-4000-a000-000000000001".to_string(),
             relation_type: rel_type.to_string(),
@@ -393,6 +406,7 @@ mod tests {
         types: &'a HashMap<String, String>,
     ) -> RelationValidationContext<'a> {
         RelationValidationContext {
+            repository_id: "1782aaaa-0000-4000-8000-00000000000a",
             definitions: defs,
             known_instance_ids: ids,
             instance_type_ids: types,
@@ -575,6 +589,50 @@ mod tests {
         assert!(err
             .iter()
             .any(|e| e.code == RelationValidationCode::E4TypeConstraint));
+    }
+
+    const HOLDER: &str = "1782aaaa-0000-4000-8000-00000000000a";
+    const OTHER: &str = "1782bbbb-0000-4000-8000-00000000000b";
+
+    #[test]
+    fn r2_two_foreign_ends_is_relation_not_local() {
+        let defs = vec![make_def("precedes")];
+        let (ids, types) = (HashSet::new(), HashMap::new());
+        let ctx = ctx_with_defs(&defs, &ids, &types);
+        assert_eq!(ctx.repository_id, HOLDER);
+        let mut r = make_relation("precedes", "a", "b");
+        r.source_repository_id = Some(OTHER.into());
+        r.target_repository_id = Some("1782cccc-0000-4000-8000-00000000000c".into());
+        let err = validate_relation(&r, &ctx, false).unwrap_err();
+        assert_eq!(err.len(), 1, "{err:?}");
+        assert_eq!(err[0].code.as_code(), "relation-not-local");
+        // The holder's own id, in any case, is not foreign: only `a` is missing here.
+        r.source_repository_id = Some(HOLDER.to_ascii_uppercase());
+        let err = validate_relation(&r, &ctx, false).unwrap_err();
+        assert_eq!(err.len(), 1, "{err:?}");
+        assert_eq!(err[0].code, RelationValidationCode::E2UnknownEndpoint);
+    }
+
+    #[test]
+    fn r5_irreflexive_is_address_equality_and_same_type_is_no_error_across_repositories() {
+        let mut def = make_def("derived-from");
+        def.irreflexive = Some(true);
+        def.require_same_type = Some(true);
+        let defs = vec![def];
+        let ids: HashSet<String> = ["x".to_string()].into();
+        let types: HashMap<String, String> = [("x".to_string(), "t1".to_string())].into();
+        let ctx = ctx_with_defs(&defs, &ids, &types);
+        let mut r = make_relation("derived-from", "x", "x");
+        assert_eq!(
+            validate_relation(&r, &ctx, true).unwrap_err()[0].code,
+            RelationValidationCode::E3Irreflexive
+        );
+        // A copy's X and its origin's X are two addresses.
+        r.target_repository_id = Some(OTHER.into());
+        assert!(validate_relation(&r, &ctx, true).is_ok());
+        // Two spellings of the holder are one address.
+        r.target_repository_id = Some(HOLDER.to_ascii_uppercase());
+        assert!(validate_relation(&r, &ctx, true).is_err());
     }
 
     #[test]
