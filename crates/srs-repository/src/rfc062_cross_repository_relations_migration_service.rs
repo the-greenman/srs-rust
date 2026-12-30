@@ -81,8 +81,8 @@ pub(crate) fn refuse_early_repository_ids<'a>(
 
 /// What this stamp reads: the manifest, the relations and the repository's own package files. Not
 /// the archive enumeration, which refuses a repository that borrows a package from a folder
-/// beside it (`"path": "../other/package"`). A borrowed package is left alone: the repository it
-/// lives in stamps it.
+/// beside it (`"path": "../other/package"`). A borrowed package, by path or by symlink, is left
+/// alone: the repository it lives in stamps it.
 fn files_to_judge(
     store: &dyn RepositoryStore,
     manifest: &Value,
@@ -95,7 +95,8 @@ fn files_to_judge(
     let packages = package_roots(manifest)
         .into_iter()
         .filter(|root| crate::vfs::ensure_contained(root).is_ok())
-        .map(|root| format!("{root}/package.json"));
+        .map(|root| format!("{root}/package.json"))
+        .filter(|path| !store.path_has_symlink(path));
     for path in store
         .list_files_recursive("relations")
         .into_iter()
@@ -149,16 +150,24 @@ pub fn migrate_rfc062_cross_repository_relations(
         });
     }
 
-    // The manifest goes last: until it is written the corpus is still revision 12, and a re-run
-    // completes a half-applied one.
+    // Every package file is parsed before the first write: one skipped here would stay at the
+    // old revision for good, since a re-run finds the manifest already moved.
+    let mut packages = BTreeMap::new();
     for root in package_roots(&manifest_raw) {
         let path = format!("{root}/package.json");
-        let Some(mut package) = files
-            .get(&path)
-            .and_then(|b| serde_json::from_slice::<Value>(b).ok())
-        else {
-            continue;
-        };
+        if let Some(bytes) = files.get(&path) {
+            let package: Value =
+                serde_json::from_slice(bytes).map_err(|source| RepositoryError::Serialize {
+                    path: path.clone().into(),
+                    source,
+                })?;
+            packages.insert(path, package);
+        }
+    }
+
+    // The manifest goes last: until it is written the corpus is still revision 12, and a re-run
+    // completes a half-applied one.
+    for (path, mut package) in packages {
         if package
             .get(DATA_MODEL_REVISION_KEY)
             .is_some_and(|r| r != &json!(to))

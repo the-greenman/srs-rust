@@ -579,6 +579,34 @@ fn r8_the_migration_steps_over_a_package_borrowed_from_another_folder() {
         assert_eq!(edit(rel, &|_| {})["dataModelRevision"], want, "{rel}");
     }
     assert_eq!(edit("o/package/package.json", &|_| {}), borrowed);
+
+    // The same package borrowed through a symlink is left alone too.
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(d.path().join("o/package"), d.path().join("h/linked")).unwrap();
+        edit("h/manifest.json", &|m| {
+            m["dataModelRevision"] = json!(12);
+            m["packageRefs"][0]["path"] = json!("linked");
+        });
+        apply_migration(&store, "rfc062-cross-repository-relations").unwrap();
+        assert_eq!(edit("h/manifest.json", &|_| {})["dataModelRevision"], 13);
+        assert_eq!(edit("o/package/package.json", &|_| {}), borrowed);
+    }
+}
+
+#[test]
+fn r8_the_migration_refuses_a_package_file_it_cannot_read_and_writes_nothing() {
+    let d = TempDir::new().unwrap();
+    repo(d.path(), "h", H, &[A]);
+    let manifest = d.path().join("h/manifest.json");
+    let mut m: Value = serde_json::from_str(&std::fs::read_to_string(&manifest).unwrap()).unwrap();
+    m["dataModelRevision"] = json!(12);
+    std::fs::write(&manifest, m.to_string()).unwrap();
+    std::fs::write(d.path().join("h/package/package.json"), "{ broken").unwrap();
+    let store = FileStore::new(d.path().join("h")).with_rfc038_exemption();
+    let e = apply_migration(&store, "rfc062-cross-repository-relations").unwrap_err();
+    assert!(e.to_string().contains("package/package.json"), "{e}");
+    assert_eq!(std::fs::read_to_string(&manifest).unwrap(), m.to_string());
 }
 
 #[test]
