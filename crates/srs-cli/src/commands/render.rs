@@ -110,6 +110,12 @@ fn cmd_render_composition(
                         .map(Into::into)
                         .collect(),
                     projection,
+                    record_views: result.record_views,
+                    view_fields: result
+                        .view_fields
+                        .into_iter()
+                        .map(|(id, f)| (id, f.into_iter().map(Into::into).collect()))
+                        .collect(),
                 },
             )
         }

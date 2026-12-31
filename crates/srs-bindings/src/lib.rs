@@ -1181,6 +1181,9 @@ impl SrsRepository {
     /// array when `property` is `tags`.
     /// `fields` carries a composite value recursively under its own key (RFC-039 [R11]) —
     /// there is no separate `fieldGroups` projection.
+    /// With `format = "json"`, `recordViews` (`sectionId -> instanceId -> viewId`) and
+    /// `viewFields` (`viewId -> [{ name, visible, displayHint? }]`) sit beside `projection`
+    /// (srs-rust#1553), as in the CLI payload.
     pub fn render_composition(
         &self,
         view_id: &str,
@@ -3993,6 +3996,7 @@ mod tests {
             properties: None,
             children: vec![],
             depth: None,
+            view_id: None,
         };
         let json = serde_json::to_value(&record).expect("ProjectedRecord must serialize");
         assert_eq!(json["typeVersion"].as_u64(), Some(1));
@@ -4053,6 +4057,7 @@ mod tests {
             properties: None,
             children: vec![],
             depth: None,
+            view_id: None,
         };
         let json = serde_json::to_value(&record).expect("ProjectedRecord must serialize");
         assert_eq!(

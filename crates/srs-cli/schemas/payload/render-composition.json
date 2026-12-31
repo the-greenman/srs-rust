@@ -31,8 +31,28 @@
         }
       ]
     },
+    "recordViews": {
+      "description": "srs-rust#1553 (`--view-format json`): `sectionId -> instanceId -> viewId`.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      }
+    },
     "rendered": {
       "type": "string"
+    },
+    "viewFields": {
+      "description": "The field rows, in order, of each View named in `recordViews`.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/definitions/ViewFieldHint"
+        }
+      }
     }
   },
   "definitions": {
@@ -333,6 +353,27 @@
             "string",
             "null"
           ]
+        }
+      }
+    },
+    "ViewFieldHint": {
+      "type": "object",
+      "required": [
+        "name",
+        "visible"
+      ],
+      "properties": {
+        "displayHint": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
         }
       }
     }

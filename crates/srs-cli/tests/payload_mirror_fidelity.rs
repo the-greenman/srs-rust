@@ -217,6 +217,7 @@ fn svc_record(full: bool, children: Vec<svc::ProjectedRecord>) -> svc::Projected
         }),
         children,
         depth: full.then_some(2),
+        view_id: None,
     }
 }
 
@@ -271,6 +272,8 @@ fn render_goldens_accept_output_with_skipped_keys_absent() {
             diagnostics: vec![],
             diagnostics_structured: vec![],
             projection: Some(svc_projection(full).into()),
+            record_views: Default::default(),
+            view_fields: Default::default(),
         })
         .unwrap();
         if !full {
@@ -285,6 +288,8 @@ fn render_goldens_accept_output_with_skipped_keys_absent() {
         diagnostics: vec![],
         diagnostics_structured: vec![],
         projection: None,
+        record_views: Default::default(),
+        view_fields: Default::default(),
     })
     .unwrap();
     assert!(golden("render-composition").is_valid(&v));
