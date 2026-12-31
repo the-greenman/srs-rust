@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::error::RepositoryError;
+use crate::services::InstanceRead;
 use crate::store::RepositoryStore;
 use crate::{
     container_service, package_service, protocol_run_service, record_store, relation_service,
@@ -124,13 +125,8 @@ pub struct FieldContextResult {
 #[serde(rename_all = "camelCase")]
 pub struct RecordContextResult {
     pub record_id: String,
-    /// type_id/type_name/type_namespace are String (not Option) — always present on a
-    /// found Tier-2 Record
-    pub type_id: String,
-    pub type_name: String,
-    pub type_namespace: String,
-    pub display_label: String,
-    pub field_values: srs_core::types::record::FieldValues,
+    #[serde(flatten)]
+    pub focus: ContextFocus,
     /// Every relation touching the record, both directions, sorted by relationType, then
     /// neighbour `createdAt`, then relationId (a comment thread reads chronologically).
     pub relations: Vec<ContextRelation>,
@@ -146,6 +142,36 @@ pub struct RecordContextResult {
     pub tagged_chunks: Vec<serde_json::Value>,
     /// Protocol runs targeting this record
     pub protocol_run_history: Vec<serde_json::Value>,
+}
+
+/// What the context is about, tagged by tier like
+/// [`InstanceRead`](crate::services::InstanceRead) (srs-rust#1659).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum ContextFocus {
+    #[serde(rename_all = "camelCase")]
+    Record {
+        type_id: String,
+        type_name: String,
+        type_namespace: String,
+        display_label: String,
+        field_values: srs_core::types::record::FieldValues,
+    },
+    #[serde(rename_all = "camelCase")]
+    Note {
+        /// The title, or the instance id of an untitled note.
+        display_label: String,
+        note: Box<srs_core::types::note::Note>,
+    },
+}
+
+impl ContextFocus {
+    pub fn display_label(&self) -> &str {
+        match self {
+            ContextFocus::Record { display_label, .. }
+            | ContextFocus::Note { display_label, .. } => display_label,
+        }
+    }
 }
 
 /// Assemble field context: current value and aiGuidance from package.
@@ -199,18 +225,38 @@ pub fn get_field_context(
     })
 }
 
-/// Assemble record context: all field values, every relation touching the record (both
-/// directions, neighbour inline) and, given a container, the record's arrangement subtree.
+/// Assemble the context of a record or note: its content, every relation touching it (both
+/// directions, neighbour inline) and, given a container, its arrangement subtree.
 pub fn get_record_context(
     store: &dyn RepositoryStore,
     query: RecordContextQuery,
 ) -> Result<RecordContextResult, RepositoryError> {
-    let summary =
-        record_store::get_record_summary_by_id(store, &query.record_id)?.ok_or_else(|| {
+    let instance =
+        crate::services::get_instance_by_id(store, &query.record_id)?.ok_or_else(|| {
             RepositoryError::NotFound {
                 path: std::path::PathBuf::from(&query.record_id),
             }
         })?;
+    let focus = match instance {
+        InstanceRead::Record {
+            display_label,
+            record,
+            ..
+        } => ContextFocus::Record {
+            type_id: record.type_id,
+            type_name: record.type_name,
+            type_namespace: record.type_namespace,
+            display_label,
+            field_values: record.field_values,
+        },
+        InstanceRead::Note { note } => ContextFocus::Note {
+            display_label: note
+                .title
+                .clone()
+                .unwrap_or_else(|| query.record_id.clone()),
+            note,
+        },
+    };
 
     let compact = query.projection != ContextProjection::Full;
     // Only load the package when filtering or projecting: the default path stays as it was.
@@ -369,11 +415,7 @@ pub fn get_record_context(
 
     Ok(RecordContextResult {
         record_id: query.record_id,
-        type_id: summary.record.type_id.clone(),
-        type_name: summary.record.type_name.clone(),
-        type_namespace: summary.record.type_namespace.clone(),
-        display_label: summary.display_label.clone(),
-        field_values: summary.record.field_values.clone(),
+        focus,
         relations,
         container_id: query.container_id,
         entry,
@@ -397,34 +439,46 @@ pub fn render_record_context_markdown(
         query.projection = ContextProjection::Card;
     }
     let ctx = get_record_context(store, query)?;
-    let record = record_store::get_record_by_id(store, &ctx.record_id)?.ok_or_else(|| {
-        RepositoryError::NotFound {
-            path: std::path::PathBuf::from(&ctx.record_id),
-        }
-    })?;
-    let package = store.load_package().ok();
-    // Render diagnostics have no channel in a markdown read; the rows still render.
+    // Render diagnostics have no channel in a markdown read; the content still renders.
     let mut diagnostics = crate::diagnostic::Diagnostics::new();
-    let rows = crate::render_service::render_record_rows(
-        package.as_ref(),
-        &record,
-        "markdown",
-        Some(ctx.display_label.trim()),
-        &mut diagnostics,
-    );
-    Ok(context_markdown(&ctx, &rows))
+    let body = match &ctx.focus {
+        ContextFocus::Note { note, .. } => {
+            crate::render_service::render_note_sections(note, "markdown", 2, &mut diagnostics)
+        }
+        ContextFocus::Record { display_label, .. } => {
+            let record =
+                record_store::get_record_by_id(store, &ctx.record_id)?.ok_or_else(|| {
+                    RepositoryError::NotFound {
+                        path: std::path::PathBuf::from(&ctx.record_id),
+                    }
+                })?;
+            let package = store.load_package().ok();
+            crate::render_service::render_record_rows(
+                package.as_ref(),
+                &record,
+                "markdown",
+                Some(display_label.trim()),
+                &mut diagnostics,
+            )
+        }
+    };
+    Ok(context_markdown(&ctx, &body))
 }
 
-fn context_markdown(ctx: &RecordContextResult, field_rows: &str) -> String {
+fn context_markdown(ctx: &RecordContextResult, body: &str) -> String {
     use std::fmt::Write;
     let mut out = String::new();
-    let _ = writeln!(out, "# {}", ctx.display_label);
-    let _ = writeln!(
-        out,
-        "`{}` · {}/{}\n",
-        ctx.record_id, ctx.type_namespace, ctx.type_name
-    );
-    out.push_str(field_rows);
+    let _ = writeln!(out, "# {}", ctx.focus.display_label());
+    let kind = match &ctx.focus {
+        ContextFocus::Record {
+            type_namespace,
+            type_name,
+            ..
+        } => format!("{type_namespace}/{type_name}"),
+        ContextFocus::Note { .. } => "note".to_string(),
+    };
+    let _ = writeln!(out, "`{}` · {kind}\n", ctx.record_id);
+    out.push_str(body);
     if let (Some(cid), Some(subtree)) = (&ctx.container_id, &ctx.subtree) {
         let _ = writeln!(
             out,
@@ -1401,11 +1455,21 @@ pub(crate) mod tests {
         .unwrap();
 
         assert_eq!(result.record_id, rec.instance_id);
-        assert_eq!(result.type_id, "type-test-001");
-        assert_eq!(result.type_name, "test-type");
-        assert_eq!(result.type_namespace, "com.test");
-        assert_eq!(result.field_values.len(), 1);
-        assert_eq!(result.field_values.get("test-name"), Some(&json!("Eve")));
+        let ContextFocus::Record {
+            type_id,
+            type_name,
+            type_namespace,
+            field_values,
+            ..
+        } = result.focus
+        else {
+            panic!("expected a record focus");
+        };
+        assert_eq!(type_id, "type-test-001");
+        assert_eq!(type_name, "test-type");
+        assert_eq!(type_namespace, "com.test");
+        assert_eq!(field_values.len(), 1);
+        assert_eq!(field_values.get("test-name"), Some(&json!("Eve")));
         assert!(result.tagged_chunks.is_empty());
         assert!(result.protocol_run_history.is_empty());
     }
@@ -1629,7 +1693,10 @@ pub(crate) mod tests {
 
         // card: label, type and a truncated summary; the subject itself stays whole.
         let card = ctx(ContextProjection::Card);
-        assert_eq!(card.field_values, full.field_values);
+        assert_eq!(
+            serde_json::to_value(&card.focus).unwrap(),
+            serde_json::to_value(&full.focus).unwrap()
+        );
         // The card's label is the same display label `full` reports for that endpoint.
         let full_label = |id: &str| {
             full.relations

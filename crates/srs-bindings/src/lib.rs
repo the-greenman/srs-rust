@@ -2106,15 +2106,16 @@ impl SrsRepository {
         to_js(&result)
     }
 
-    /// Assemble context for a record: field values and every relation touching it (both
-    /// directions, neighbour inline).
+    /// Assemble context for a record or note: its content and every relation touching it
+    /// (both directions, neighbour inline).
     ///
     /// `input_json` is `{"recordId": "<id>", "containerId"?: "<id>", "excludeRelationCategories"?: ["composition","sequence"], "projection"?: "full"|"card"|"label"}`
     /// (`projection`, #1285: `card`/`label` inline each neighbour as a compact card instead of the whole instance);
     /// the latter drops edges by `RelationTypeDefinition.category` (#1188); with `containerId` the
     /// result also carries `entry` and `subtree` (the record's arrangement there).
-    /// Returns a `RecordContextResult` with `recordId`, `typeId`, `typeName`,
-    /// `typeNamespace`, `displayLabel`, `fieldValues`, `relations`, optional
+    /// Returns a `RecordContextResult` with `recordId`, `kind`, `displayLabel`, then for
+    /// `kind: "record"` `typeId`, `typeName`, `typeNamespace`, `fieldValues`, or for
+    /// `kind: "note"` `note` (the whole Note); then `relations`, optional
     /// `containerId`/`entry`/`subtree`, `taggedChunks`, and `protocolRunHistory`.
     pub fn context_record(&self, input_json: &str) -> Result<JsValue, JsValue> {
         let input: RecordContextQuery = serde_json::from_str(input_json)

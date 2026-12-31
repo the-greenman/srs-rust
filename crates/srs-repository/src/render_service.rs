@@ -2926,6 +2926,40 @@ fn build_container_subset_entries(
     Ok(entries)
 }
 
+/// A note's sections as body text, each section label (when present) a heading at
+/// `label_level`. Shared by compositions and the context markdown (srs-rust#1659).
+pub(crate) fn render_note_sections(
+    note: &srs_core::types::note::Note,
+    format: &str,
+    label_level: u32,
+    diagnostics: &mut Diagnostics,
+) -> String {
+    let mut out = String::new();
+    for note_section in &note.sections {
+        if let Some(label) = note_section.label.as_deref().filter(|l| !l.is_empty()) {
+            let label_level = clamp_heading_level(label_level, format, diagnostics);
+            out.push_str(&format_heading(label_level, format, label));
+        }
+        if note_section.content.is_empty() {
+            continue;
+        }
+        match format {
+            "html" => {
+                let name_class = normalise_css_class(&note_section.name);
+                out.push_str(&format!(
+                    "<div class=\"srs-note-section srs-note-section-{name_class}\">{}</div>\n",
+                    html_escape(&note_section.content)
+                ));
+            }
+            _ => {
+                out.push_str(&note_section.content);
+                out.push_str("\n\n");
+            }
+        }
+    }
+    out
+}
+
 /// Render a Tier-0 note as a composition entry: the note title becomes the
 /// heading and each note section's free-text content is emitted as body text
 /// (with the section label, when present, as a sub-heading). Notes are legal
@@ -2945,28 +2979,12 @@ fn render_note_at_level(
     }
     out.push_str(&id_comment(ctx, &note.instance_id));
 
-    for note_section in &note.sections {
-        if let Some(label) = note_section.label.as_deref().filter(|l| !l.is_empty()) {
-            let label_level = clamp_heading_level(heading_level + 1, ctx.format, diagnostics);
-            out.push_str(&format_heading(label_level, ctx.format, label));
-        }
-        if note_section.content.is_empty() {
-            continue;
-        }
-        match ctx.format {
-            "html" => {
-                let name_class = normalise_css_class(&note_section.name);
-                out.push_str(&format!(
-                    "<div class=\"srs-note-section srs-note-section-{name_class}\">{}</div>\n",
-                    html_escape(&note_section.content)
-                ));
-            }
-            _ => {
-                out.push_str(&note_section.content);
-                out.push_str("\n\n");
-            }
-        }
-    }
+    out.push_str(&render_note_sections(
+        note,
+        ctx.format,
+        heading_level + 1,
+        diagnostics,
+    ));
 
     if ctx.format == "html" {
         out = format!("<div class=\"srs-record srs-note\">{out}</div>\n");
