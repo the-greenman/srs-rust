@@ -42,8 +42,8 @@ use srs_repository::{
     container_service::ContainerSummary,
     container_view_service::ContainerView,
     context_query_service::{
-        EdgeDirection, NeighbourEdge, NeighbourSummary, NeighboursResult, ReachGroup, ReachResult,
-        ReachVia, ReachedInstance,
+        ContextFocus, EdgeDirection, NeighbourEdge, NeighbourSummary, NeighboursResult, ReachGroup,
+        ReachResult, ReachVia, ReachedInstance,
     },
     discovery_service::{
         DiscoveryFacets, DiscoveryHit, DiscoveryResult, FacetCount, FacetCounts, FieldFacet,
@@ -3575,17 +3575,64 @@ pub struct ContextRecordMarkdownPayload {
     pub rendered: String,
 }
 
+/// The focus of `context record`, tagged by tier (srs-rust#1659): a Tier 2 Record's type and
+/// values, or a Tier 0 `note`.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum ContextFocusPayload {
+    #[serde(rename_all = "camelCase")]
+    Record {
+        type_id: String,
+        type_name: String,
+        type_namespace: String,
+        display_label: String,
+        /// RFC-039 carrier: object keyed by Field.name ([R2b]).
+        #[schemars(with = "serde_json::Value")]
+        field_values: srs_core::types::record::FieldValues,
+    },
+    #[serde(rename_all = "camelCase")]
+    Note {
+        display_label: String,
+        #[schemars(schema_with = "entity_note")]
+        note: Box<Note>,
+    },
+}
+
+impl From<ContextFocus> for ContextFocusPayload {
+    fn from(f: ContextFocus) -> Self {
+        match f {
+            ContextFocus::Record {
+                type_id,
+                type_name,
+                type_namespace,
+                display_label,
+                field_values,
+            } => Self::Record {
+                type_id,
+                type_name,
+                type_namespace,
+                display_label,
+                field_values,
+            },
+            ContextFocus::Note {
+                display_label,
+                note,
+            } => Self::Note {
+                display_label,
+                note,
+            },
+        }
+    }
+}
+
+/// Payload for `context record`: a record's or note's content, tagged by `kind`, and every
+/// edge touching it.
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ContextRecordPayload {
     pub record_id: String,
-    pub type_id: String,
-    pub type_name: String,
-    pub type_namespace: String,
-    pub display_label: String,
-    /// RFC-039 carrier: object keyed by Field.name ([R2b]).
-    #[schemars(with = "serde_json::Value")]
-    pub field_values: srs_core::types::record::FieldValues,
+    #[serde(flatten)]
+    pub focus: ContextFocusPayload,
     /// BEHAVIOUR CHANGE (#1134): formerly outbound only. Consumers that assumed
     /// `sourceInstanceId == recordId` must check `direction`. Both directions; each entry is a RelationSummary plus `direction` (out|in), the
     /// other endpoint inline as `neighbour`, and the relation's own optional `createdAt` / `createdBy` (#1246).
