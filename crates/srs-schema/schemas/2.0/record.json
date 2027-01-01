@@ -75,7 +75,11 @@
     },
     "createdBy": {
       "$ref": "#/$defs/Actor",
-      "description": "RFC-046. The actor that created this instance, stamped by the implementation from the session actor at creation and never taken from a request. Optional: absent means unattributed, never invalid, and no actor is inferred. Set once and preserved by every other operation. Testimony, never authority: it never affects validity."
+      "description": "RFC-046. The actor that created this instance, stamped by the implementation from the session actor at creation and never taken from a request. Optional: absent means unattributed, never invalid, and no actor is inferred. Set once and preserved by every other operation; the last change's writer is updatedBy (RFC-063), on Record and Note. Testimony, never authority: it never affects validity."
+    },
+    "updatedBy": {
+      "$ref": "#/$defs/Actor",
+      "description": "RFC-063 [R6]. The actor of this instance's most recent change, stamped from the session actor by every update and never taken from a request (an update request's value is ignored). Optional: absent means not stated (never updated, updated before this revision, or by a session with no actor), never invalid, and no actor is inferred. Preserved by copy, archive, load and migration. Testimony, never authority."
     },
     "updatedAt": {
       "type": "string",
@@ -89,7 +93,7 @@
   "$defs": {
     "Actor": {
       "type": "object",
-      "description": "RFC-046 [R1]. Who performed an act. Exactly kind and id are required; no other property is allowed. The $defs/Actor entry is repeated byte-identically in record.json, note.json and relation.json (checked by scripts/check-actor-defs-identical.mjs). Testimony, never authority: it informs trust and diagnosis and never affects validity (RFC-046 [R8]).",
+      "description": "RFC-046 [R1]. Who performed an act. Exactly kind and id are required; name and onBehalfOf are optional; no other property is allowed. onBehalfOf is an Actor with no onBehalfOf of its own and a different id (RFC-063 [R7]; the id comparison is validator-checked, actor-self-delegation). The $defs/Actor entry is repeated byte-identically in record.json, note.json and relation.json (checked by scripts/check-actor-defs-identical.mjs). Testimony, never authority: it informs trust and diagnosis and never affects validity (RFC-046 [R8]).",
       "required": ["kind", "id"],
       "additionalProperties": false,
       "properties": {
@@ -106,6 +110,11 @@
         "name": {
           "type": "string",
           "description": "Display label captured when the stamp was made. A hint only: it may go stale and never identifies; on disagreement the id wins."
+        },
+        "onBehalfOf": {
+          "$ref": "#/$defs/Actor",
+          "not": { "required": ["onBehalfOf"] },
+          "description": "RFC-063 [R7]. The actor this one acted for, as the host that knew it supplied it with the session actor; never taken from a request. One level only: it carries no onBehalfOf of its own, and its id MUST differ from its holder's (actor-self-delegation). Absent means not stated, never 'acted for no one'. Testimony of whom the act was for, never of entitlement."
         }
       }
     },

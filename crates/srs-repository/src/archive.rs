@@ -525,6 +525,10 @@ pub fn archive_unpack(
 ) -> Result<String, RepositoryError> {
     let mut bytes_map = read_zip_to_map(reader)?;
     let manifest_val = parse_manifest_value(&bytes_map)?;
+    crate::rfc062_cross_repository_relations_migration_service::refuse_early_repository_ids(
+        &bytes_map,
+        crate::rfc052_root_container_migration_service::revision(&manifest_val),
+    )?;
     let repository_id = manifest_val
         .get("repositoryId")
         .and_then(|v| v.as_str())
@@ -590,6 +594,10 @@ pub fn archive_unpack(
 pub fn archive_to_tree(reader: impl Read + Seek) -> Result<FileStore, RepositoryError> {
     let mut bytes_map = read_zip_to_map(reader)?;
     let manifest_val = parse_manifest_value(&bytes_map)?;
+    crate::rfc062_cross_repository_relations_migration_service::refuse_early_repository_ids(
+        &bytes_map,
+        crate::rfc052_root_container_migration_service::revision(&manifest_val),
+    )?;
 
     let missing = missing_tree_definitions(&bytes_map, &manifest_val);
     if missing.is_empty() {

@@ -67,7 +67,7 @@ fn main() {
     write_schema!("relation-neighbours", NeighboursPayload);
     write_schema!("relation-reach", ReachPayload);
     write_schema!("relation-get", RelationPayload);
-    write_schema!("relation-create", RelationPayload);
+    write_schema!("relation-create", RelationCreatePayload);
     write_schema!("relation-delete", RelationDeletePayload);
     write_schema!("relation-chain-insert", PrecedesChainSplicePayload);
     write_schema!("relation-chain-remove", PrecedesChainSplicePayload);
@@ -283,6 +283,8 @@ fn main() {
     // Context query payloads (ext:addressability)
     write_schema!("context-field", ContextFieldPayload);
     write_schema!("context-record", ContextRecordPayload);
+    write_schema!("context-comment-state", ContextCommentStatePayload);
+    write_schema!("context-comments", ContextCommentsOnPayload);
     write_schema!("context-record-markdown", ContextRecordMarkdownPayload);
 
     // Archive payloads (ADR-033, ADR-036)

@@ -22,6 +22,7 @@ use crate::diff::diff_keyed;
 use crate::error::RepositoryError;
 use crate::field_type_migration_service::{
     data_model_revision, CURRENT_DATA_MODEL_REVISION, RFC046_ACTOR_PROVENANCE_REVISION,
+    RFC062_CROSS_REPOSITORY_RELATIONS_REVISION,
 };
 use crate::repository_portability::{
     export_repository_snapshot_with_options, ExportSnapshotOptions, RepositorySnapshot,
@@ -33,6 +34,7 @@ use base64::Engine as _;
 use serde_json::Value;
 use srs_core::container_decode::StoredEntry;
 use srs_core::types::container::Container;
+use srs_core::types::relation::RelationEnd;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Seek};
 
@@ -106,6 +108,11 @@ pub struct MergeRelation {
     pub relation_type: String,
     pub source_instance_id: String,
     pub target_instance_id: String,
+    /// The repository holding an end that is not in the target (RFC-062 [R10]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_repository_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target_repository_id: Option<String>,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -278,6 +285,23 @@ fn check_revisions(
                 ),
             ));
         }
+    }
+    // RFC-062 [R8], the same rule for a relation into another repository.
+    if target_revision < RFC062_CROSS_REPOSITORY_RELATIONS_REVISION
+        && source_snap.relations.iter().any(|r| {
+            chosen.relation(&r.relation_id)
+                && (r.source_repository_id.is_some() || r.target_repository_id.is_some())
+        })
+    {
+        return Err(refuse(
+            "revision-too-old",
+            format!(
+                "this would place a relation into another repository in a corpus at \
+                 dataModelRevision {target_revision} (< \
+                 {RFC062_CROSS_REPOSITORY_RELATIONS_REVISION}); migrate the target first \
+                 (RFC-062 [R8])"
+            ),
+        ));
     }
     if target_revision != source_revision {
         return Err(refuse(
@@ -589,7 +613,10 @@ fn build_plan(
         .iter()
         .map(|i| i.instance_id.clone())
         .collect();
+    let holder = crate::cross_repository::holder_of(target, &src.relations)?;
     let exists = |id: &str| target_instances.contains_key(id) || brought_instances.contains(id);
+    // A foreign end is never looked for here (RFC-062 [R4]).
+    let held = |end: RelationEnd| end.local().is_none_or(exists);
 
     // Relations.
     let relation_values = |s: &RepositorySnapshot| -> BTreeMap<String, Value> {
@@ -625,8 +652,22 @@ fn build_plan(
             _ if document_missing(&to_value(r)) => Some("attachment-unavailable"),
             None => Some("relation-type-not-resolved"),
             Some(d) if !d.accepts_new_relations() => Some("relation-type-closed"),
-            Some(_) if !exists(&r.source_instance_id) || !exists(&r.target_instance_id) => {
+            Some(_) if !held(r.source_end(&holder)) || !held(r.target_end(&holder)) => {
                 Some("relation-endpoint-missing")
+            }
+            // The source is read without being validated, so a copy edited by hand can hold
+            // either of the next two (RFC-062 [R1], [R2]).
+            Some(_) if r.source_end(&holder).is_foreign() && r.target_end(&holder).is_foreign() => {
+                Some("relation-not-local")
+            }
+            Some(_)
+                if r.source_end(&holder).is_malformed() || r.target_end(&holder).is_malformed() =>
+            {
+                Some("relation-foreign-id-malformed")
+            }
+            // `d` is the target's definition: the source's own may allow it.
+            Some(d) if d.is_irreflexive() && r.source_end(&holder) == r.target_end(&holder) => {
+                Some("relation-irreflexive")
             }
             Some(_) => None,
         };
@@ -640,6 +681,8 @@ fn build_plan(
             relation_type: r.relation_type.clone(),
             source_instance_id: r.source_instance_id.clone(),
             target_instance_id: r.target_instance_id.clone(),
+            source_repository_id: r.source_end(&holder).repository_id,
+            target_repository_id: r.target_end(&holder).repository_id,
         });
         plan_relations.push(r.clone());
     }

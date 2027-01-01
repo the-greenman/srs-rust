@@ -614,6 +614,8 @@ mod tests {
 
     fn contains_relation(id: &str, from: &str, to: &str) -> Relation {
         Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             relation_id: id.to_string(),
             relation_type: "contains".to_string(),
             source_instance_id: from.to_string(),
