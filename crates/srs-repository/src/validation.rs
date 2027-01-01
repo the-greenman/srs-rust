@@ -8,7 +8,7 @@ use srs_core::types::record::Record;
 use srs_core::types::relation::RelationsCollection;
 use srs_core::types::source_document_meta::SourceDocumentMeta;
 use srs_core::types::source_reference::{SourceRole, SourceType};
-use srs_core::validation::blueprint::{blueprint_unresolved_relation_types, validate_blueprint};
+use srs_core::validation::blueprint::validate_blueprint;
 use srs_core::validation::lifecycle::{
     validate_lifecycle, validate_type_lifecycle_v9, LifecycleDiagnosticSeverity,
 };
@@ -2197,19 +2197,11 @@ pub fn validate_repository(
                 match serde_json::from_value::<Blueprint>(bp_value) {
                     Ok(bp) => {
                         let mut bp_diags = validate_blueprint(&bp).diagnostics;
-                        // srs-rust#1784: relation types must resolve in the installed package.
-                        if let Ok(pkg) = store.load_package() {
-                            let resolves = |rt: &str| {
-                                pkg.resolve_relation_type(rt)
-                                    .is_some_and(|d| d.resolves_for_reads())
-                            };
-                            for message in blueprint_unresolved_relation_types(&bp, &resolves) {
-                                bp_diags.push(srs_core::types::blueprint::BlueprintDiagnostic {
-                                    message,
-                                    severity: BlueprintDiagnosticSeverity::Error,
-                                });
-                            }
-                        }
+                        bp_diags.extend(
+                            crate::blueprint_service::blueprint_unresolved_relation_type_diagnostics(
+                                store, &bp,
+                            ),
+                        );
                         for diag in bp_diags {
                             let severity = match diag.severity {
                                 BlueprintDiagnosticSeverity::Error => DiagnosticSeverity::Error,

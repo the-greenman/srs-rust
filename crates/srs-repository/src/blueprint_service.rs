@@ -385,6 +385,31 @@ pub fn delete_blueprint(
     })
 }
 
+/// srs-rust#1784: relation types must resolve in the installed package.
+/// A package that cannot load is reported elsewhere; skip rather than guess.
+///
+/// Shared by [`validate_blueprint_by_id`] and the repo-wide blueprint validator
+/// in `validation.rs` so the resolution rule has one definition.
+pub(crate) fn blueprint_unresolved_relation_type_diagnostics(
+    store: &dyn RepositoryStore,
+    bp: &Blueprint,
+) -> Vec<srs_core::types::blueprint::BlueprintDiagnostic> {
+    let mut diagnostics = Vec::new();
+    if let Ok(pkg) = store.load_package() {
+        let resolves = |rt: &str| {
+            pkg.resolve_relation_type(rt)
+                .is_some_and(|d| d.resolves_for_reads())
+        };
+        for message in blueprint_unresolved_relation_types(bp, &resolves) {
+            diagnostics.push(srs_core::types::blueprint::BlueprintDiagnostic {
+                message,
+                severity: srs_core::types::blueprint::BlueprintDiagnosticSeverity::Error,
+            });
+        }
+    }
+    diagnostics
+}
+
 /// Validate a Blueprint definition by ID.
 pub fn validate_blueprint_by_id(
     store: &dyn RepositoryStore,
@@ -393,23 +418,10 @@ pub fn validate_blueprint_by_id(
     match get_blueprint_by_id(store, blueprint_id)? {
         GetBlueprintResult::Found(bp) => {
             let mut result = validate_blueprint(&bp);
-            // srs-rust#1784: relation types must resolve in the installed package.
-            // A package that cannot load is reported elsewhere; skip rather than guess.
-            if let Ok(pkg) = store.load_package() {
-                let resolves = |rt: &str| {
-                    pkg.resolve_relation_type(rt)
-                        .is_some_and(|d| d.resolves_for_reads())
-                };
-                for message in blueprint_unresolved_relation_types(&bp, &resolves) {
-                    result.valid = false;
-                    result
-                        .diagnostics
-                        .push(srs_core::types::blueprint::BlueprintDiagnostic {
-                            message,
-                            severity:
-                                srs_core::types::blueprint::BlueprintDiagnosticSeverity::Error,
-                        });
-                }
+            let relation_type_diags = blueprint_unresolved_relation_type_diagnostics(store, &bp);
+            if !relation_type_diags.is_empty() {
+                result.valid = false;
+                result.diagnostics.extend(relation_type_diags);
             }
             let mut collected = crate::diagnostic::Diagnostics::new();
             for d in result.diagnostics {
