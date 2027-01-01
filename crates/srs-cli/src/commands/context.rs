@@ -122,11 +122,7 @@ fn cmd_context_record(
                 "context record",
                 ContextRecordPayload {
                     record_id: result.record_id,
-                    type_id: result.type_id,
-                    type_name: result.type_name,
-                    type_namespace: result.type_namespace,
-                    display_label: result.display_label,
-                    field_values: result.field_values,
+                    focus: result.focus.into(),
                     relations: result.relations,
                     container_id: result.container_id,
                     entry: result.entry,
