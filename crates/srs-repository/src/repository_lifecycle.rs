@@ -354,6 +354,9 @@ pub fn init_new_repository(
 
     let mut manifest = store.load_manifest()?;
 
+    let seed_id = crate::resource_uri::repository_id(&manifest)
+        .unwrap_or_default()
+        .to_string();
     manifest.extra.insert(
         "repositoryId".to_string(),
         Value::String(repository_id.clone()),
@@ -379,6 +382,16 @@ pub fn init_new_repository(
             message: "upstreamPackage is absent — store must be a seed with upstream provenance"
                 .to_string(),
         });
+    }
+
+    // RFC-062 [R8]: a seed gets a new repository id here, so a relation naming the seed's own
+    // id names the new repository from now on: written as absent.
+    for mut relation in store.list_relations()? {
+        let stored = relation.clone();
+        relation.clear_repository_id(&seed_id);
+        if relation != stored {
+            store.save_relation(&relation)?;
+        }
     }
 
     store.save_manifest(&manifest)?;

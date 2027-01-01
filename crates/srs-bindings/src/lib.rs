@@ -54,6 +54,7 @@ use srs_repository::services::{
 };
 use srs_repository::store::RepositoryStore as _;
 use srs_repository::tag_service;
+use srs_repository::theme_service::{self, GetThemeResult};
 use srs_repository::type_schema_service::{self, TypeSchemaInput};
 use srs_repository::type_subtypes_service::{self, TypeSubtypesInput};
 use srs_repository::validation;
@@ -938,7 +939,11 @@ impl SrsRepository {
     /// auto-generated if absent or empty). Also accepts the canonical standalone `relation.json`
     /// carrier's `$schema` property, which is validated (if present) and then discarded
     /// (srs-rust#1021).
-    /// Returns the created `Relation` as a JS value.
+    /// One end may be in another repository, named by `sourceRepositoryId` or
+    /// `targetRepositoryId` (RFC-062).
+    /// Returns the created `Relation` as a JS value, plus `diagnostics` and
+    /// `diagnosticsStructured` when that end could not be checked: always, here, since a
+    /// browser session serves one repository (`not-in-boundary`).
     pub fn create_relation(&self, input_json: &str) -> Result<JsValue, JsValue> {
         let raw: serde_json::Value = serde_json::from_str(input_json)
             .map_err(|e| js_invalid_input(format!("invalid relation input: {e}")))?;
@@ -949,7 +954,7 @@ impl SrsRepository {
         let relation = relation_service::parse_relation_input(raw).map_err(|e| js_err(&e))?;
         let result = relation_service::create_relation_auto(&self.store, relation)
             .map_err(|e| js_err(&e))?;
-        to_js(&result.relation)
+        to_js(&result)
     }
 
     /// Delete a relation by its `relation_id`. Returns `undefined` on success.
@@ -1757,6 +1762,23 @@ impl SrsRepository {
         }
     }
 
+    /// List Theme definitions from the compiled package (same service as `srs theme list`).
+    /// Returns a JS array of `ThemeSummary` objects (`{id, namespace, name, version,
+    /// description, targets, sourcePackage?}`).
+    pub fn list_themes(&self) -> Result<JsValue, JsValue> {
+        let themes = theme_service::list_themes_summary(&self.store).map_err(|e| js_err(&e))?;
+        to_js(&themes)
+    }
+
+    /// Read one Theme by id (same service as `srs theme get`). Returns the full `Theme`
+    /// object (`stylesheet`, `cssClassFields`, ...), or `null` when no Theme has that id.
+    pub fn get_theme(&self, id: &str) -> Result<JsValue, JsValue> {
+        match theme_service::get_theme_by_id(&self.store, id).map_err(|e| js_err(&e))? {
+            GetThemeResult::Found(theme) => to_js(&*theme),
+            GetThemeResult::NotFound => Ok(JsValue::NULL),
+        }
+    }
+
     /// List all package boundaries (primary + sub-packages) from the repository manifest.
     /// Returns a JS array of objects with shape `{id, namespace, name, version,
     /// boundaryPath: string | null, fieldCount, typeCount}`.
@@ -2084,15 +2106,16 @@ impl SrsRepository {
         to_js(&result)
     }
 
-    /// Assemble context for a record: field values and every relation touching it (both
-    /// directions, neighbour inline).
+    /// Assemble context for a record or note: its content and every relation touching it
+    /// (both directions, neighbour inline).
     ///
     /// `input_json` is `{"recordId": "<id>", "containerId"?: "<id>", "excludeRelationCategories"?: ["composition","sequence"], "projection"?: "full"|"card"|"label"}`
     /// (`projection`, #1285: `card`/`label` inline each neighbour as a compact card instead of the whole instance);
     /// the latter drops edges by `RelationTypeDefinition.category` (#1188); with `containerId` the
     /// result also carries `entry` and `subtree` (the record's arrangement there).
-    /// Returns a `RecordContextResult` with `recordId`, `typeId`, `typeName`,
-    /// `typeNamespace`, `displayLabel`, `fieldValues`, `relations`, optional
+    /// Returns a `RecordContextResult` with `recordId`, `kind`, `displayLabel`, then for
+    /// `kind: "record"` `typeId`, `typeName`, `typeNamespace`, `fieldValues`, or for
+    /// `kind: "note"` `note` (the whole Note); then `relations`, optional
     /// `containerId`/`entry`/`subtree`, `taggedChunks`, and `protocolRunHistory`.
     pub fn context_record(&self, input_json: &str) -> Result<JsValue, JsValue> {
         let input: RecordContextQuery = serde_json::from_str(input_json)
@@ -2109,6 +2132,25 @@ impl SrsRepository {
             .map_err(|e| js_invalid_input(format!("invalid input: {e}")))?;
         context_query_service::render_record_context_markdown(&self.store, input)
             .map_err(|e| js_err(&e))
+    }
+
+    /// A comment's current state (srs-rust#1527), the same shape as the CLI `context
+    /// comment-state` payload's `state`: `{commentId, kind?, task?: {state: "open"|"done"|
+    /// "rejected", reason?, by?, at?}, verdicts: {<actorId>: "agree"|"disagree"}}`. `task` only
+    /// on a `task` comment; verdicts under `""` are responses with no `createdBy`.
+    pub fn comment_state(&self, comment_id: &str) -> Result<JsValue, JsValue> {
+        let state = srs_repository::comment_state_service::comment_state(&self.store, comment_id)
+            .map_err(|e| js_err(&e))?;
+        to_js(&state)
+    }
+
+    /// The comments on an instance, oldest first, each with its current state (srs-rust#1527):
+    /// `{targetId, comments: [{text, createdAt?, createdBy?, commentId, kind?, task?, verdicts}]}`.
+    /// One relation read for the batch.
+    pub fn comments_on(&self, target_id: &str) -> Result<JsValue, JsValue> {
+        let result = srs_repository::comment_state_service::comments_on(&self.store, target_id)
+            .map_err(|e| js_err(&e))?;
+        to_js(&result)
     }
 
     // ── Protocol runs (ext:protocol execution) ────────────────────────────────

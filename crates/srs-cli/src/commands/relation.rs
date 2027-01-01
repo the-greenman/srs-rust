@@ -1,8 +1,8 @@
 use crate::commands::{with_store, CliContext, RelationCommand};
 use crate::output;
 use crate::payload::{
-    NeighboursPayload, PrecedesChainSplicePayload, ReachPayload, RelationDeletePayload,
-    RelationListPayload, RelationPayload,
+    NeighboursPayload, PrecedesChainSplicePayload, ReachPayload, RelationCreatePayload,
+    RelationDeletePayload, RelationListPayload, RelationPayload,
 };
 use anyhow::Result;
 use srs_repository::context_query_service::{
@@ -145,8 +145,14 @@ fn cmd_relation_create(ctx: CliContext) -> Result<String> {
     }) {
         Ok(result) => output::serialize(
             "relation create",
-            RelationPayload {
+            RelationCreatePayload {
                 relation: result.relation,
+                diagnostics: result.diagnostics,
+                diagnostics_structured: result
+                    .diagnostics_structured
+                    .into_iter()
+                    .map(Into::into)
+                    .collect(),
             },
         ),
         Err(e) => Ok(output::any_err("relation create", &e)),

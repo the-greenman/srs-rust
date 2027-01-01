@@ -159,7 +159,8 @@ fn a_revision_9_corpus_naming_its_root_is_refused_then_restamped() {
         serde_json::json!([
             "rfc052-root-container",
             "rfc051-container-entries",
-            "rfc006-lifecycle-state-identity"
+            "rfc006-lifecycle-state-identity",
+            "rfc062-cross-repository-relations"
         ])
     );
 
@@ -173,12 +174,13 @@ fn a_revision_9_corpus_naming_its_root_is_refused_then_restamped() {
     assert_eq!(manifest_without_stamp(tmp.path()), manifest_before);
     // RFC-051's step brings it the rest of the way.
     apply_migration(&tooling, "rfc051-container-entries").unwrap();
-    // ...and RFC-006 Revision 9's step to the current revision.
+    // ...and the later steps to the current revision.
     apply_migration(&tooling, "rfc006-lifecycle-state-identity").unwrap();
+    apply_migration(&tooling, "rfc062-cross-repository-relations").unwrap();
     let store = FileStore::new(tmp.path());
     assert_eq!(
         store.load_manifest().unwrap().extra["dataModelRevision"],
-        serde_json::json!(12)
+        serde_json::json!(13)
     );
     assert_eq!(validate_repository(&store).unwrap().summary.errors, 0);
 }

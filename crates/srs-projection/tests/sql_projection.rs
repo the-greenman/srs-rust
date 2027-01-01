@@ -6,7 +6,7 @@
 //! asserted.
 
 use srs_projection::{sql_projection, SqlProjectionInput};
-use srs_repository::store::FileStore;
+use srs_repository::store::{FileStore, RepositoryStore};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
@@ -95,4 +95,31 @@ fn projection_is_deterministic() {
     let a = sql_projection(&store, SqlProjectionInput { include_data: true }).unwrap();
     let b = sql_projection(&store, SqlProjectionInput { include_data: true }).unwrap();
     assert_eq!(a.sql, b.sql);
+}
+
+/// RFC-062: a relation into another repository has no row here to reference, so it goes to
+/// its own table; before, its foreign key refused the whole load.
+#[test]
+fn a_relation_into_another_repository_loads_in_its_own_table() {
+    let bytes = srs_repository::archive_to_vec(&FileStore::new(fixture("exploded-basic"))).unwrap();
+    let store = srs_repository::archive_to_tree(std::io::Cursor::new(bytes)).unwrap();
+    let id = store.catalog().unwrap().instances[0].id.clone();
+    let other = "1782bbbb-0000-4000-8000-00000000000b";
+    let relation = serde_json::from_value(serde_json::json!({
+        "relationId": "dddd1782-0000-4000-8000-000000000001", "relationType": "evidences",
+        "sourceInstanceId": id, "targetInstanceId": "aaaa1782-0000-4000-8000-0000000000ee",
+        "targetRepositoryId": other, "createdAt": "2026-12-30T00:00:00Z"
+    }))
+    .unwrap();
+    store.save_relation(&relation).unwrap();
+    let result = sql_projection(&store, SqlProjectionInput { include_data: true }).unwrap();
+    let insert = result
+        .sql
+        .lines()
+        .find(|l| l.starts_with("INSERT INTO cross_repository_relation"))
+        .unwrap();
+    assert!(insert.contains(other), "{insert}");
+    if let Some(stdout) = run_sqlite(&result.sql) {
+        assert_eq!(stdout.lines().count(), 1, "{stdout}");
+    }
 }

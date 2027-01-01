@@ -93,6 +93,7 @@ fn find_full_and_empty_facets_match() {
 fn neighbours_both_directions_match() {
     let n = |full: bool| NeighbourSummary {
         instance_id: "n".into(),
+        repository_id: full.then(|| "o".into()),
         uri: "srs://r/record/n".into(),
         label: full.then(|| "L".into()),
         type_namespace: full.then(|| "ns".into()),
@@ -139,6 +140,7 @@ fn reach_result_matches() {
     let hit = |id: &str, full: bool| ReachedInstance {
         neighbour: NeighbourSummary {
             instance_id: id.into(),
+            repository_id: None,
             uri: format!("srs://r/record/{id}"),
             label: full.then(|| "L".into()),
             type_namespace: full.then(|| "ns".into()),
@@ -337,6 +339,8 @@ fn repo_merge_payload_serializes_like_the_service_report() {
                     relation_type: "evidences".into(),
                     source_instance_id: "a".into(),
                     target_instance_id: "b".into(),
+                    source_repository_id: None,
+                    target_repository_id: Some("o".into()),
                 }],
                 containers: vec![MergeContainer {
                     container_id: "c".into(),

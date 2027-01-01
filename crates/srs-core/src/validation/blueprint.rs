@@ -71,3 +71,24 @@ pub fn validate_blueprint(blueprint: &Blueprint) -> BlueprintValidationResult {
         BlueprintValidationResult::with_errors(errors)
     }
 }
+
+/// Messages for every `structure[].relationType` that `resolves` rejects (srs-rust#1784).
+/// Kept apart from [`validate_blueprint`] because it needs the installed relation types,
+/// which the blueprint alone does not carry. Each relation type is reported once.
+pub fn blueprint_unresolved_relation_types(
+    blueprint: &Blueprint,
+    resolves: &dyn Fn(&str) -> bool,
+) -> Vec<String> {
+    let mut seen: HashSet<&str> = HashSet::new();
+    let mut out = vec![];
+    for rs in &blueprint.structure {
+        let rt = rs.relation_type.as_str();
+        if seen.insert(rt) && !resolves(rt) {
+            out.push(format!(
+                "Blueprint '{}' structure names relation type '{}' which does not resolve to a relation type in the package",
+                blueprint.name, rt
+            ));
+        }
+    }
+    out
+}

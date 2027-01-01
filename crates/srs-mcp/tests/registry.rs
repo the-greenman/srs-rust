@@ -516,3 +516,53 @@ async fn registry_guidance_is_capped_in_total() {
     );
     assert!(guidance.ends_with("for each."), "{guidance}");
 }
+
+/// RFC-062 [R6]: `relation_create` resolves the foreign end through the served registry.
+#[tokio::test]
+async fn relation_create_resolves_an_end_in_another_served_repository() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let (holder, other) = (repo(root, "holder"), repo(root, "other"));
+    let registry = json!({ "registryRevision": 1, "entries": [
+        { "kind": "repository", "id": holder, "locator": { "mode": "local", "path": "holder" } },
+        { "kind": "repository", "id": other, "locator": { "mode": "local", "path": "other" }, "readOnly": true },
+    ]});
+    let path = root.join("registry.json");
+    std::fs::write(&path, registry.to_string()).unwrap();
+    let client = connect(SrsMcpServer::from_registry(&path, None).unwrap()).await;
+    let note = |root: &Path, name: &str| {
+        let store = FileStore::new(root.join(name));
+        let note = serde_json::from_value(
+            json!({ "instanceId": "", "sections": [{ "name": "body", "content": "x" }] }),
+        )
+        .unwrap();
+        srs_repository::services::create_note(&store, note)
+            .unwrap()
+            .note
+            .instance_id
+    };
+    let (source, target) = (note(root, "holder"), note(root, "other"));
+    let create = |repository: &str, target: &str| {
+        let args = json!({ "relationType": "evidences", "sourceInstanceId": source,
+            "targetInstanceId": target, "targetRepositoryId": repository });
+        client.call_tool(
+            CallToolRequestParams::new("relation_create")
+                .with_arguments(args.as_object().cloned().unwrap()),
+        )
+    };
+    let made = create(&other, &target).await.unwrap();
+    assert_eq!(made.is_error, Some(false), "{made:?}");
+    let made = made.structured_content.unwrap();
+    assert_eq!(made["targetRepositoryId"], json!(other));
+    assert!(made.get("diagnostics").is_none(), "{made}");
+    // `source` is in the holder, not in the other repository.
+    assert_eq!(
+        code(&create(&other, &source).await.unwrap()),
+        "target-not-found"
+    );
+    let unchecked = create(UNKNOWN, &target).await.unwrap();
+    assert_eq!(
+        unchecked.structured_content.unwrap()["diagnosticsStructured"][0]["code"],
+        "not-in-boundary"
+    );
+}

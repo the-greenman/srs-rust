@@ -757,7 +757,7 @@ fn adopt_one(store: &dyn RepositoryStore, locator: &str) -> Result<String, Repos
 /// classify a relation the same way the catalog does, or a relation the
 /// catalog accepts as valid (and resolvable) could be silently skipped here,
 /// wrongly telling adopt an id has no incoming reference.
-fn lenient_relation_from_value(
+pub(crate) fn lenient_relation_from_value(
     mut value: serde_json::Value,
 ) -> Option<srs_core::types::relation::Relation> {
     if let Some(obj) = value.as_object_mut() {
@@ -785,7 +785,13 @@ fn instance_id_referenced(store: &dyn RepositoryStore, cat: &RepositoryCatalog, 
         let Some(relation) = lenient_relation_from_value(value) else {
             continue;
         };
-        if relation.source_instance_id == id || relation.target_instance_id == id {
+        // RFC-062 [R9]. A manifest that will not load leaves only the ids: say referenced.
+        let referenced =
+            match crate::cross_repository::holder_of(store, std::slice::from_ref(&relation)) {
+                Ok(holder) => relation.is_incident_to(&holder, id),
+                Err(_) => relation.source_instance_id == id || relation.target_instance_id == id,
+            };
+        if referenced {
             return true;
         }
     }

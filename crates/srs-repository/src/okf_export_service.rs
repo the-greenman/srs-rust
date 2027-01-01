@@ -66,7 +66,11 @@ pub fn export_okf_bundle(
 
     let package = store.load_package()?;
     let (fni, ifi) = record_label::build_label_indexes_from_package(&package);
+    // The tree walk stays inside the repository (RFC-062 [R7]); the links also report the
+    // targets that lie outside it.
     let all_relations = relation_service::load_relations(store)?;
+    let holder = crate::cross_repository::holder_of(store, &all_relations)?;
+    let local_relations = relation_service::local_relations(store)?;
     // RFC-034 [R1]: a container's own direct membership can duplicate what a
     // sibling's `contains` subtree already reaches (the same corpus shape
     // `tree_service::child_ids` merges as extra part-of children) — the
@@ -91,7 +95,7 @@ pub fn export_okf_bundle(
     // Direct members set the top-level order (unchanged from before); everything
     // each one transitively `contains` is then pulled in by descending the
     // tree rather than dropped, per srs-rust#1104.
-    let sorted_members = relation_graph::sort_by_precedes_chain(member_instances, &all_relations);
+    let sorted_members = relation_graph::sort_by_precedes_chain(member_instances, &local_relations);
 
     let mut entries = Vec::new();
     let mut visited: HashSet<String> = HashSet::new();
@@ -101,7 +105,7 @@ pub fn export_okf_bundle(
             store,
             member.instance_id(),
             "",
-            &all_relations,
+            &local_relations,
             &container_children,
             &package,
             &fni,
@@ -113,7 +117,7 @@ pub fn export_okf_bundle(
         )?;
     }
 
-    attach_relation_links(&mut entries, &all_relations, &mut diagnostics);
+    attach_relation_links(&mut entries, &all_relations, &holder, &mut diagnostics);
 
     let (diagnostics, diagnostics_structured) = diagnostics.into_parts();
     Ok(OkfBundle {
@@ -132,6 +136,7 @@ pub fn export_okf_bundle(
 fn attach_relation_links(
     entries: &mut [OkfEntry],
     all_relations: &[Relation],
+    holder: &str,
     diagnostics: &mut crate::diagnostic::Diagnostics,
 ) {
     let id_to_path: HashMap<&str, &str> = entries
@@ -146,12 +151,18 @@ fn attach_relation_links(
 
     let mut links_by_source: HashMap<&str, Vec<OkfRelationLink>> = HashMap::new();
     for rel in all_relations {
-        let source = rel.source_instance_id.as_str();
+        let Some(source) = rel.source_end(holder).local() else {
+            continue;
+        };
         if !member_ids.contains(source) {
             continue;
         }
-        let target = rel.target_instance_id.as_str();
-        match (id_to_path.get(target), id_to_label.get(target)) {
+        let target = rel.target_end(holder);
+        let local = target.local();
+        match (
+            local.and_then(|t| id_to_path.get(t)),
+            local.and_then(|t| id_to_label.get(t)),
+        ) {
             (Some(path), Some(label)) => {
                 links_by_source
                     .entry(source)
@@ -518,6 +529,8 @@ mod tests {
 
     fn make_relation(id: &str, relation_type: &str, src: &str, tgt: &str) -> Relation {
         Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             created_by: None,
             relation_id: id.to_string(),
             relation_type: relation_type.to_string(),

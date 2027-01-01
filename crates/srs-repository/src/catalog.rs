@@ -624,8 +624,8 @@ struct Builder<'a> {
     diagnostics: Vec<CatalogDiagnostic>,
     /// (referring locator, fieldIds) collected from Type definitions, for [R13].
     type_field_refs: Vec<(String, Vec<String>)>,
-    /// (relation id, source, target, locator) for [R13].
-    relation_endpoints: Vec<(String, String, String, String)>,
+    /// (relation, locator) for [R13].
+    relation_endpoints: Vec<(Relation, String)>,
     /// (container locator, referenced instance ids with property name) for [R13].
     container_refs: Vec<(String, &'static str, Vec<String>)>,
     /// RFC-051: every well-formed stored entry, as (directory id, locator, entry), for the
@@ -670,7 +670,7 @@ struct Contribution {
     entries: Sets,
     diagnostics: Vec<CatalogDiagnostic>,
     type_field_refs: Vec<(String, Vec<String>)>,
-    relation_endpoints: Vec<(String, String, String, String)>,
+    relation_endpoints: Vec<(Relation, String)>,
     container_refs: Vec<(String, &'static str, Vec<String>)>,
     container_entries: Vec<(String, String, StoredEntry)>,
     definition_dup_keys: Vec<(String, Option<u64>, String)>,
@@ -695,6 +695,8 @@ pub(crate) struct CatalogState {
     /// RFC-052 [R1]: the container `manifest.rootContainerId` names, which must
     /// be in the container set.
     root_container_id: Option<String>,
+    /// `manifest.repositoryId`, empty when absent: which relation ends are local (RFC-062).
+    repository_id: String,
     /// The declared `dataModelRevision`: at 11 a flat container file is
     /// `container-migration-needed` (RFC-051 [R13]).
     revision: u64,
@@ -745,6 +747,7 @@ impl CatalogState {
                     package_roots: Vec::new(),
                     file_set: BTreeSet::new(),
                     root_container_id: None,
+                    repository_id: String::new(),
                     revision: 0,
                     global: Contribution::default(),
                     per_file: BTreeMap::new(),
@@ -918,6 +921,7 @@ impl CatalogState {
             package_roots,
             file_set,
             root_container_id: manifest.root_container_id().map(str::to_string),
+            repository_id: repository_id.unwrap_or_default(),
             revision: manifest_value
                 .get(crate::field_type_migration_service::DATA_MODEL_REVISION_KEY)
                 .and_then(Value::as_u64)
@@ -1082,7 +1086,7 @@ impl CatalogState {
         // --- Set-level checks ([R12], [R13]) and ordering ([R14]) ---
         b.check_container_entries();
         b.detect_duplicates();
-        b.resolve_references();
+        b.resolve_references(&self.repository_id);
         b.finish(self.package_roots.clone())
     }
 }
@@ -1342,18 +1346,13 @@ impl<'a> Builder<'a> {
         } else {
             path.to_string()
         };
-        self.relation_endpoints.push((
-            relation.relation_id.clone(),
-            relation.source_instance_id.clone(),
-            relation.target_instance_id.clone(),
-            locator.clone(),
-        ));
         self.entries.relations.push(CatalogEntry {
-            id: relation.relation_id,
+            id: relation.relation_id.clone(),
             kind: CatalogKind::Relation,
             tier: None,
-            locator: Some(locator),
+            locator: Some(locator.clone()),
         });
+        self.relation_endpoints.push((relation, locator));
     }
 
     /// Dispatch a file under `containers/` by where it sits (RFC-051 [R1]): a head, an entry,
@@ -1892,8 +1891,9 @@ impl<'a> Builder<'a> {
         }
     }
 
-    /// [R13]: references resolve against the set they target.
-    fn resolve_references(&mut self) {
+    /// [R13]: references resolve against the set they target. `holder` is the repository's
+    /// own id, which says which relation ends are local.
+    fn resolve_references(&mut self, holder: &str) {
         let instance_ids: BTreeSet<&str> = self
             .entries
             .instances
@@ -1903,9 +1903,15 @@ impl<'a> Builder<'a> {
         let field_ids = resolvable_field_ids(&self.entries.definitions);
 
         let mut errors: Vec<(Vec<String>, String)> = Vec::new();
-        for (relation_id, source, target, locator) in &self.relation_endpoints {
-            for (prop, id) in [("sourceInstanceId", source), ("targetInstanceId", target)] {
-                if !instance_ids.contains(id.as_str()) {
+        for (relation, locator) in &self.relation_endpoints {
+            let relation_id = &relation.relation_id;
+            for (prop, end) in [
+                ("sourceInstanceId", relation.source_end(holder)),
+                ("targetInstanceId", relation.target_end(holder)),
+            ] {
+                // RFC-062 [R4]: an end in another repository is not in this instance set.
+                let Some(id) = end.local() else { continue };
+                if !instance_ids.contains(id) {
                     errors.push((
                         vec![locator.clone()],
                         format!(

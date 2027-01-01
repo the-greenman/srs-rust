@@ -7,7 +7,7 @@ use crate::record_store::{
     get_instance_by_id, list_records_filtered, LoadedInstance, RecordListFilter,
 };
 use crate::relation_graph;
-use crate::relation_service::load_relations;
+use crate::relation_service::local_relations;
 use crate::store::RepositoryStore;
 use serde_json::json;
 use srs_core::types::field::{Datatype, FieldType};
@@ -495,7 +495,7 @@ pub fn render_composition(
         &mut diagnostics,
     );
     let container_title = resolve_container_title(opts.store, &dv, &manifest, opts.container_id);
-    let relations = load_relations(opts.store)?;
+    let relations = local_relations(opts.store)?;
     let dv_export_config = dv.export_config.as_ref();
     let format = opts.format.unwrap_or(
         dv_export_config
@@ -2975,6 +2975,40 @@ fn build_container_subset_entries(
     Ok(entries)
 }
 
+/// A note's sections as body text, each section label (when present) a heading at
+/// `label_level`. Shared by compositions and the context markdown (srs-rust#1659).
+pub(crate) fn render_note_sections(
+    note: &srs_core::types::note::Note,
+    format: &str,
+    label_level: u32,
+    diagnostics: &mut Diagnostics,
+) -> String {
+    let mut out = String::new();
+    for note_section in &note.sections {
+        if let Some(label) = note_section.label.as_deref().filter(|l| !l.is_empty()) {
+            let label_level = clamp_heading_level(label_level, format, diagnostics);
+            out.push_str(&format_heading(label_level, format, label));
+        }
+        if note_section.content.is_empty() {
+            continue;
+        }
+        match format {
+            "html" => {
+                let name_class = normalise_css_class(&note_section.name);
+                out.push_str(&format!(
+                    "<div class=\"srs-note-section srs-note-section-{name_class}\">{}</div>\n",
+                    html_escape(&note_section.content)
+                ));
+            }
+            _ => {
+                out.push_str(&note_section.content);
+                out.push_str("\n\n");
+            }
+        }
+    }
+    out
+}
+
 /// Render a Tier-0 note as a composition entry: the note title becomes the
 /// heading and each note section's free-text content is emitted as body text
 /// (with the section label, when present, as a sub-heading). Notes are legal
@@ -2994,28 +3028,12 @@ fn render_note_at_level(
     }
     out.push_str(&id_comment(ctx, &note.instance_id));
 
-    for note_section in &note.sections {
-        if let Some(label) = note_section.label.as_deref().filter(|l| !l.is_empty()) {
-            let label_level = clamp_heading_level(heading_level + 1, ctx.format, diagnostics);
-            out.push_str(&format_heading(label_level, ctx.format, label));
-        }
-        if note_section.content.is_empty() {
-            continue;
-        }
-        match ctx.format {
-            "html" => {
-                let name_class = normalise_css_class(&note_section.name);
-                out.push_str(&format!(
-                    "<div class=\"srs-note-section srs-note-section-{name_class}\">{}</div>\n",
-                    html_escape(&note_section.content)
-                ));
-            }
-            _ => {
-                out.push_str(&note_section.content);
-                out.push_str("\n\n");
-            }
-        }
-    }
+    out.push_str(&render_note_sections(
+        note,
+        ctx.format,
+        heading_level + 1,
+        diagnostics,
+    ));
 
     if ctx.format == "html" {
         out = format!("<div class=\"srs-record srs-note\">{out}</div>\n");
@@ -6223,6 +6241,8 @@ mod tests {
         relation_service::create_relation_auto(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "precedes".to_string(),
@@ -6515,6 +6535,8 @@ mod tests {
         relation_service::create_relation_auto(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "contains".to_string(),
@@ -6531,6 +6553,8 @@ mod tests {
         relation_service::create_relation_auto(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "contains".to_string(),
@@ -6775,6 +6799,8 @@ mod tests {
         relation_service::create_relation_auto(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "contains".to_string(),
@@ -10739,6 +10765,8 @@ mod tests {
         relation_service::create_relation_auto(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "precedes".to_string(),
@@ -10868,6 +10896,8 @@ mod tests {
             relation_service::create_relation_auto(
                 &store,
                 Relation {
+                    source_repository_id: None,
+                    target_repository_id: None,
                     created_by: None,
                     relation_id: String::new(),
                     relation_type: "contains".to_string(),
@@ -10920,6 +10950,8 @@ mod tests {
         crate::relation_service::create_relation_auto(
             store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "contains".to_string(),
@@ -11216,6 +11248,8 @@ mod tests {
         relation_service::create_relation_auto(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "precedes".to_string(),
@@ -14668,6 +14702,8 @@ mod tests {
 
     fn test_rel(id: &str, rtype: &str, src: &str, tgt: &str) -> Relation {
         Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             created_by: None,
             relation_id: id.to_string(),
             relation_type: rtype.to_string(),

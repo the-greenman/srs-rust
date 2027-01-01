@@ -1,12 +1,14 @@
 use serde::{Deserialize, Serialize};
 
 use crate::error::RepositoryError;
+use crate::services::InstanceRead;
 use crate::store::RepositoryStore;
 use crate::{
     container_service, package_service, protocol_run_service, record_store, relation_service,
 };
 use relation_service::ListRelationsFilter;
 use srs_core::arrangement::OutlineEntry;
+use srs_core::types::relation::RelationEnd;
 use srs_core::types::relation_type_definition::RelationTypeCategory;
 
 #[derive(Debug, Clone, Deserialize)]
@@ -99,6 +101,10 @@ pub struct ContextRelation {
     pub created_at: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub created_by: Option<srs_core::types::actor::Actor>,
+    /// On an inbound `comments-on` edge, the commenting record's current state (srs-rust#1527):
+    /// its task state and each author's verdict, so a reader never recomputes them.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub comment_state: Option<crate::comment_state_service::CommentState>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -119,13 +125,8 @@ pub struct FieldContextResult {
 #[serde(rename_all = "camelCase")]
 pub struct RecordContextResult {
     pub record_id: String,
-    /// type_id/type_name/type_namespace are String (not Option) — always present on a
-    /// found Tier-2 Record
-    pub type_id: String,
-    pub type_name: String,
-    pub type_namespace: String,
-    pub display_label: String,
-    pub field_values: srs_core::types::record::FieldValues,
+    #[serde(flatten)]
+    pub focus: ContextFocus,
     /// Every relation touching the record, both directions, sorted by relationType, then
     /// neighbour `createdAt`, then relationId (a comment thread reads chronologically).
     pub relations: Vec<ContextRelation>,
@@ -141,6 +142,36 @@ pub struct RecordContextResult {
     pub tagged_chunks: Vec<serde_json::Value>,
     /// Protocol runs targeting this record
     pub protocol_run_history: Vec<serde_json::Value>,
+}
+
+/// What the context is about, tagged by tier like
+/// [`InstanceRead`](crate::services::InstanceRead) (srs-rust#1659).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum ContextFocus {
+    #[serde(rename_all = "camelCase")]
+    Record {
+        type_id: String,
+        type_name: String,
+        type_namespace: String,
+        display_label: String,
+        field_values: srs_core::types::record::FieldValues,
+    },
+    #[serde(rename_all = "camelCase")]
+    Note {
+        /// The title, or the instance id of an untitled note.
+        display_label: String,
+        note: Box<srs_core::types::note::Note>,
+    },
+}
+
+impl ContextFocus {
+    pub fn display_label(&self) -> &str {
+        match self {
+            ContextFocus::Record { display_label, .. }
+            | ContextFocus::Note { display_label, .. } => display_label,
+        }
+    }
 }
 
 /// Assemble field context: current value and aiGuidance from package.
@@ -194,18 +225,38 @@ pub fn get_field_context(
     })
 }
 
-/// Assemble record context: all field values, every relation touching the record (both
-/// directions, neighbour inline) and, given a container, the record's arrangement subtree.
+/// Assemble the context of a record or note: its content, every relation touching it (both
+/// directions, neighbour inline) and, given a container, its arrangement subtree.
 pub fn get_record_context(
     store: &dyn RepositoryStore,
     query: RecordContextQuery,
 ) -> Result<RecordContextResult, RepositoryError> {
-    let summary =
-        record_store::get_record_summary_by_id(store, &query.record_id)?.ok_or_else(|| {
+    let instance =
+        crate::services::get_instance_by_id(store, &query.record_id)?.ok_or_else(|| {
             RepositoryError::NotFound {
                 path: std::path::PathBuf::from(&query.record_id),
             }
         })?;
+    let focus = match instance {
+        InstanceRead::Record {
+            display_label,
+            record,
+            ..
+        } => ContextFocus::Record {
+            type_id: record.type_id,
+            type_name: record.type_name,
+            type_namespace: record.type_namespace,
+            display_label,
+            field_values: record.field_values,
+        },
+        InstanceRead::Note { note } => ContextFocus::Note {
+            display_label: note
+                .title
+                .clone()
+                .unwrap_or_else(|| query.record_id.clone()),
+            note,
+        },
+    };
 
     let compact = query.projection != ContextProjection::Full;
     // Only load the package when filtering or projecting: the default path stays as it was.
@@ -266,7 +317,17 @@ pub fn get_record_context(
                 EdgeDirection::Out => &relation.target_instance_id,
                 EdgeDirection::In => &relation.source_instance_id,
             };
-            let neighbour = record_store::get_instance_by_id(store, other)?;
+            // An end in another repository is named, never looked up here: this repository may
+            // hold a different record under the same id (RFC-062 [R9], [R10]).
+            let foreign = match direction {
+                EdgeDirection::Out => relation.target_repository_id.is_some(),
+                EdgeDirection::In => relation.source_repository_id.is_some(),
+            };
+            let neighbour = if foreign {
+                None
+            } else {
+                record_store::get_instance_by_id(store, other)?
+            };
             let created = neighbour
                 .as_ref()
                 .and_then(|n| n.created_at())
@@ -292,6 +353,7 @@ pub fn get_record_context(
                     created_by: own.and_then(|r| r.created_by),
                     relation,
                     neighbour,
+                    comment_state: None,
                 },
             ));
         }
@@ -305,7 +367,28 @@ pub fn get_record_context(
             &b.relation.relation_id,
         ))
     });
-    let relations = relations.into_iter().map(|(_, r)| r).collect();
+    let mut relations: Vec<ContextRelation> = relations.into_iter().map(|(_, r)| r).collect();
+    // Comments on this record carry their state (srs-rust#1527): one relation read for all.
+    let commenters: Vec<String> = relations
+        .iter()
+        .filter(|r| {
+            r.direction == EdgeDirection::In
+                && r.relation.source_repository_id.is_none()
+                && r.relation.relation_type == crate::comment_state_service::COMMENTS_ON
+        })
+        .map(|r| r.relation.source_instance_id.clone())
+        .collect();
+    if !commenters.is_empty() {
+        let states = crate::comment_state_service::comment_states(store, &commenters)?;
+        for r in &mut relations {
+            if r.direction == EdgeDirection::In
+                && r.relation.source_repository_id.is_none()
+                && r.relation.relation_type == crate::comment_state_service::COMMENTS_ON
+            {
+                r.comment_state = states.get(&r.relation.source_instance_id).cloned();
+            }
+        }
+    }
 
     let (entry, subtree) = match query.container_id.as_deref() {
         None => (None, None),
@@ -332,11 +415,7 @@ pub fn get_record_context(
 
     Ok(RecordContextResult {
         record_id: query.record_id,
-        type_id: summary.record.type_id.clone(),
-        type_name: summary.record.type_name.clone(),
-        type_namespace: summary.record.type_namespace.clone(),
-        display_label: summary.display_label.clone(),
-        field_values: summary.record.field_values.clone(),
+        focus,
         relations,
         container_id: query.container_id,
         entry,
@@ -360,34 +439,46 @@ pub fn render_record_context_markdown(
         query.projection = ContextProjection::Card;
     }
     let ctx = get_record_context(store, query)?;
-    let record = record_store::get_record_by_id(store, &ctx.record_id)?.ok_or_else(|| {
-        RepositoryError::NotFound {
-            path: std::path::PathBuf::from(&ctx.record_id),
-        }
-    })?;
-    let package = store.load_package().ok();
-    // Render diagnostics have no channel in a markdown read; the rows still render.
+    // Render diagnostics have no channel in a markdown read; the content still renders.
     let mut diagnostics = crate::diagnostic::Diagnostics::new();
-    let rows = crate::render_service::render_record_rows(
-        package.as_ref(),
-        &record,
-        "markdown",
-        Some(ctx.display_label.trim()),
-        &mut diagnostics,
-    );
-    Ok(context_markdown(&ctx, &rows))
+    let body = match &ctx.focus {
+        ContextFocus::Note { note, .. } => {
+            crate::render_service::render_note_sections(note, "markdown", 2, &mut diagnostics)
+        }
+        ContextFocus::Record { display_label, .. } => {
+            let record =
+                record_store::get_record_by_id(store, &ctx.record_id)?.ok_or_else(|| {
+                    RepositoryError::NotFound {
+                        path: std::path::PathBuf::from(&ctx.record_id),
+                    }
+                })?;
+            let package = store.load_package().ok();
+            crate::render_service::render_record_rows(
+                package.as_ref(),
+                &record,
+                "markdown",
+                Some(display_label.trim()),
+                &mut diagnostics,
+            )
+        }
+    };
+    Ok(context_markdown(&ctx, &body))
 }
 
-fn context_markdown(ctx: &RecordContextResult, field_rows: &str) -> String {
+fn context_markdown(ctx: &RecordContextResult, body: &str) -> String {
     use std::fmt::Write;
     let mut out = String::new();
-    let _ = writeln!(out, "# {}", ctx.display_label);
-    let _ = writeln!(
-        out,
-        "`{}` · {}/{}\n",
-        ctx.record_id, ctx.type_namespace, ctx.type_name
-    );
-    out.push_str(field_rows);
+    let _ = writeln!(out, "# {}", ctx.focus.display_label());
+    let kind = match &ctx.focus {
+        ContextFocus::Record {
+            type_namespace,
+            type_name,
+            ..
+        } => format!("{type_namespace}/{type_name}"),
+        ContextFocus::Note { .. } => "note".to_string(),
+    };
+    let _ = writeln!(out, "`{}` · {kind}\n", ctx.record_id);
+    out.push_str(body);
     if let (Some(cid), Some(subtree)) = (&ctx.container_id, &ctx.subtree) {
         let _ = writeln!(
             out,
@@ -423,10 +514,20 @@ fn context_markdown(ctx: &RecordContextResult, field_rows: &str) -> String {
             let _ = writeln!(out, "\n### {arrow} {}", rel.relation.relation_type);
             group = Some(key);
         }
-        let other = match rel.direction {
-            EdgeDirection::Out => &rel.relation.target_instance_id,
-            EdgeDirection::In => &rel.relation.source_instance_id,
+        let (other, other_repository) = match rel.direction {
+            EdgeDirection::Out => (
+                &rel.relation.target_instance_id,
+                &rel.relation.target_repository_id,
+            ),
+            EdgeDirection::In => (
+                &rel.relation.source_instance_id,
+                &rel.relation.source_repository_id,
+            ),
         };
+        if let Some(repository) = other_repository {
+            let _ = writeln!(out, "- (in repository `{repository}`) `{other}`");
+            continue;
+        }
         match &rel.neighbour {
             Some(ContextInstance::Card(c)) => {
                 let kind = c.type_name.as_deref().unwrap_or("note");
@@ -525,6 +626,7 @@ pub(crate) fn neighbour_summary(
     NeighbourSummary {
         uri: crate::resource_uri::record_uri(repo_id, id),
         instance_id: id.to_string(),
+        repository_id: None,
         label,
         type_namespace,
         type_name,
@@ -586,6 +688,10 @@ pub struct NeighboursPage {
 #[serde(rename_all = "camelCase")]
 pub struct NeighbourSummary {
     pub instance_id: String,
+    /// The repository holding the instance, when that is not this one (RFC-062 [R10]); it is
+    /// then named only, with no label. Omitted for a neighbour in this repository.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub repository_id: Option<String>,
     /// `srs://<repo>/record/<id>`, the same URI a `find` hit carries (#1227).
     pub uri: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -670,7 +776,9 @@ pub fn list_neighbours(
     }
     let wants = |d| query.direction.is_none_or(|q| q == d);
     let mut edges = Vec::new();
-    for r in relation_service::load_relations(store)? {
+    let relations = relation_service::load_relations(store)?;
+    let holder = crate::cross_repository::holder_of(store, &relations)?;
+    for r in relations {
         if query
             .relation_type
             .as_ref()
@@ -679,11 +787,15 @@ pub fn list_neighbours(
             continue;
         }
         // A self-relation is both an out and an in edge, as in `get_record_context`.
-        if r.source_instance_id == *id && wants(EdgeDirection::Out) {
-            edges.push((EdgeDirection::Out, r.target_instance_id.clone(), r.clone()));
+        let (source, target) = (r.source_end(&holder), r.target_end(&holder));
+        let (out, into) = (source.is_local(id), target.is_local(id));
+        let other = |end: RelationEnd| (end.repository_id, end.instance_id.to_string());
+        let (source, target) = (other(source), other(target));
+        if out && wants(EdgeDirection::Out) {
+            edges.push((EdgeDirection::Out, target, r.clone()));
         }
-        if r.target_instance_id == *id && wants(EdgeDirection::In) {
-            edges.push((EdgeDirection::In, r.source_instance_id.clone(), r));
+        if into && wants(EdgeDirection::In) {
+            edges.push((EdgeDirection::In, source, r));
         }
     }
     // createdAt: None sorts last (Option's own order puts it first).
@@ -710,15 +822,24 @@ pub fn list_neighbours(
         .into_iter()
         .skip(page.offset)
         .take(page.limit.unwrap_or(usize::MAX))
-        .map(|(direction, other, r)| {
-            let instance = record_store::get_instance_by_id(store, &other)
-                .ok()
-                .flatten();
+        .map(|(direction, (repository_id, other), r)| {
+            let neighbour = match &repository_id {
+                Some(foreign) => neighbour_summary(&other, None, None, foreign),
+                None => {
+                    let instance = record_store::get_instance_by_id(store, &other)
+                        .ok()
+                        .flatten();
+                    neighbour_summary(&other, instance.as_ref(), indexes.as_ref(), repo_id)
+                }
+            };
             NeighbourEdge {
                 direction,
                 relation_id: r.relation_id,
                 relation_type: r.relation_type,
-                neighbour: neighbour_summary(&other, instance.as_ref(), indexes.as_ref(), repo_id),
+                neighbour: NeighbourSummary {
+                    repository_id,
+                    ..neighbour
+                },
             }
         })
         .collect();
@@ -889,7 +1010,8 @@ pub fn reach(
         }
     }
     // One relation load; keep only the edges the walk may take, indexed by both endpoints.
-    let mut relations = relation_service::load_relations(store)?;
+    // RFC-062 [R7]: a relation into another repository gives no step.
+    let mut relations = relation_service::local_relations(store)?.to_vec();
     relations.sort_by(|a, b| a.relation_id.cmp(&b.relation_id));
     let walkable = |r: &srs_core::types::relation::Relation| -> bool {
         if !query.relation_types.is_empty() && !query.relation_types.contains(&r.relation_type) {
@@ -1035,7 +1157,7 @@ pub fn reach(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::manifest::Manifest;
     use crate::package::Package;
@@ -1047,11 +1169,11 @@ mod tests {
     use srs_core::types::record_type::{FieldAssignment, RecordType};
     use std::path::PathBuf;
 
-    fn make_store() -> MemoryStore {
+    pub(crate) fn make_store() -> MemoryStore {
         make_store_with(vec![])
     }
 
-    fn make_store_with(
+    pub(crate) fn make_store_with(
         relation_type_definitions: Vec<
             srs_core::types::relation_type_definition::RelationTypeDefinition,
         >,
@@ -1148,7 +1270,7 @@ mod tests {
         MemoryStore::new(manifest, package)
     }
 
-    fn make_field_values(name: &str, value: serde_json::Value) -> FieldValues {
+    pub(crate) fn make_field_values(name: &str, value: serde_json::Value) -> FieldValues {
         let mut fv = FieldValues::new();
         fv.insert(name, value);
         fv
@@ -1333,11 +1455,21 @@ mod tests {
         .unwrap();
 
         assert_eq!(result.record_id, rec.instance_id);
-        assert_eq!(result.type_id, "type-test-001");
-        assert_eq!(result.type_name, "test-type");
-        assert_eq!(result.type_namespace, "com.test");
-        assert_eq!(result.field_values.len(), 1);
-        assert_eq!(result.field_values.get("test-name"), Some(&json!("Eve")));
+        let ContextFocus::Record {
+            type_id,
+            type_name,
+            type_namespace,
+            field_values,
+            ..
+        } = result.focus
+        else {
+            panic!("expected a record focus");
+        };
+        assert_eq!(type_id, "type-test-001");
+        assert_eq!(type_name, "test-type");
+        assert_eq!(type_namespace, "com.test");
+        assert_eq!(field_values.len(), 1);
+        assert_eq!(field_values.get("test-name"), Some(&json!("Eve")));
         assert!(result.tagged_chunks.is_empty());
         assert!(result.protocol_run_history.is_empty());
     }
@@ -1386,6 +1518,8 @@ mod tests {
         create_relation(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "depends-on".to_string(),
@@ -1404,6 +1538,8 @@ mod tests {
         create_relation(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "depends-on".to_string(),
@@ -1505,6 +1641,8 @@ mod tests {
             create_relation(
                 &store,
                 Relation {
+                    source_repository_id: None,
+                    target_repository_id: None,
                     created_by: None,
                     relation_id: String::new(),
                     relation_type: "depends-on".to_string(),
@@ -1555,7 +1693,10 @@ mod tests {
 
         // card: label, type and a truncated summary; the subject itself stays whole.
         let card = ctx(ContextProjection::Card);
-        assert_eq!(card.field_values, full.field_values);
+        assert_eq!(
+            serde_json::to_value(&card.focus).unwrap(),
+            serde_json::to_value(&full.focus).unwrap()
+        );
         // The card's label is the same display label `full` reports for that endpoint.
         let full_label = |id: &str| {
             full.relations
@@ -1608,6 +1749,8 @@ mod tests {
         create_relation(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "depends-on".to_string(),
@@ -1677,6 +1820,8 @@ mod tests {
             create_relation(
                 &store,
                 Relation {
+                    source_repository_id: None,
+                    target_repository_id: None,
                     created_by: None,
                     relation_id: String::new(),
                     relation_type: "depends-on".to_string(),
@@ -1776,6 +1921,8 @@ mod tests {
             create_relation(
                 &store,
                 Relation {
+                    source_repository_id: None,
+                    target_repository_id: None,
                     created_by: None,
                     relation_id: String::new(),
                     relation_type: ty.to_string(),
@@ -1849,6 +1996,8 @@ mod tests {
         ];
         let para = mk("para");
         let rel = |src: &str, tgt: &str| Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             created_by: None,
             relation_id: String::new(),
             relation_type: "depends-on".to_string(),
@@ -2067,6 +2216,8 @@ mod tests {
         let hub = mk("hub");
         let out_target = mk("target");
         let rel = |t: &str, s: &str, d: &str| Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             created_by: None,
             relation_id: String::new(),
             relation_type: t.to_string(),
@@ -2229,6 +2380,8 @@ mod tests {
         .unwrap()
         .instance_id;
         let rel = |id: &str, t: &str, at: Option<&str>| Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             created_by: None,
             relation_id: id.to_string(),
             relation_type: t.to_string(),
@@ -2288,6 +2441,8 @@ mod tests {
         .instance_id;
         store
             .save_relation(&Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: "00000000-0000-4000-8000-0000000000aa".into(),
                 relation_type: "depends-on".into(),
@@ -2356,6 +2511,8 @@ mod tests {
         crate::relation_service::create_relation(
             store,
             srs_core::types::relation::Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: ty.to_string(),
@@ -2478,6 +2635,8 @@ mod tests {
         crate::relation_service::create_relation(
             &store,
             srs_core::types::relation::Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "mystery".to_string(),
