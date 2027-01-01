@@ -286,6 +286,8 @@ mod tests {
         create_relation_auto(
             store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: GRADUATION_RELATION_TYPE.to_string(),

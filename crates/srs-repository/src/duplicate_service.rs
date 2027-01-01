@@ -18,7 +18,7 @@ use crate::record_store::attempt_rollback_delete;
 use crate::relation_service;
 use crate::store::RepositoryStore;
 use serde::{Deserialize, Serialize};
-use srs_core::types::relation::Relation;
+use srs_core::types::relation::{Relation, RelationEnd};
 use std::collections::BTreeSet;
 
 /// Input of [`duplicate_record`].
@@ -54,6 +54,11 @@ pub struct DuplicateRecordResult {
     /// The relations recreated on the copy; omitted when none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub carried_relations: Vec<Relation>,
+    /// Warnings about carried links into other repositories (RFC-062 [R6]); omitted when none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics_structured: Vec<crate::diagnostic::Diagnostic>,
     /// The container the copy was added to, when one was asked for.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub container_id: Option<String>,
@@ -75,6 +80,7 @@ pub fn duplicate_record(
         container_service::get_container(store, cid)?;
     }
     let all = relation_service::load_relations(store)?;
+    let holder = crate::cross_repository::holder_of(store, &all)?;
     // Resolve the selection up front so a bad relation id creates nothing.
     let mut selected: Vec<Relation> = Vec::new();
     let mut seen: BTreeSet<String> = BTreeSet::new();
@@ -84,7 +90,7 @@ pub fn duplicate_record(
                 message: format!("relation {rid} does not exist"),
             }
         })?;
-        if r.source_instance_id != source_id && r.target_instance_id != source_id {
+        if !r.is_incident_to(&holder, source_id) {
             return Err(RepositoryError::InvalidInput {
                 message: format!("relation {rid} does not touch {source_id}"),
             });
@@ -95,9 +101,9 @@ pub fn duplicate_record(
     }
     if input.carry_relations != CarryRelations::None {
         for r in &all {
-            let touches = r.source_instance_id == source_id
+            let touches = r.source_end(&holder).is_local(source_id)
                 || (input.carry_relations == CarryRelations::All
-                    && r.target_instance_id == source_id);
+                    && r.target_end(&holder).is_local(source_id));
             let typed =
                 input.relation_types.is_empty() || input.relation_types.contains(&r.relation_type);
             if touches
@@ -113,41 +119,32 @@ pub fn duplicate_record(
     let (pairs, relations) = fork_records(store, &[source_id.to_string()])?;
     let dup = pairs[0].fork_id.clone();
     let mut carried: Vec<Relation> = Vec::new();
+    let (mut diagnostics, mut diagnostics_structured) = (Vec::new(), Vec::new());
     let mut added_to: Option<String> = None;
     let done = (|| -> Result<(), RepositoryError> {
-        let mut existing: BTreeSet<(String, String, String)> = all
-            .iter()
-            .map(|r| {
-                (
-                    r.relation_type.clone(),
-                    r.source_instance_id.clone(),
-                    r.target_instance_id.clone(),
-                )
-            })
-            .collect();
         for r in &selected {
-            let swap = |id: &str| {
-                if id == source_id {
+            // Only the source's own id is swapped: the same id in another repository is
+            // another record (RFC-062 [R9]).
+            let swap = |end: RelationEnd| {
+                if end.is_local(source_id) {
                     dup.clone()
                 } else {
-                    id.to_string()
+                    end.instance_id.to_string()
                 }
             };
             let mut c = r.clone();
             c.relation_id = String::new();
             c.created_at = None;
             c.created_by = None;
-            c.source_instance_id = swap(&r.source_instance_id);
-            c.target_instance_id = swap(&r.target_instance_id);
-            let key = (
-                c.relation_type.clone(),
-                c.source_instance_id.clone(),
-                c.target_instance_id.clone(),
-            );
-            if !existing.insert(key) {
+            c.source_instance_id = swap(r.source_end(&holder));
+            c.target_instance_id = swap(r.target_end(&holder));
+            if all.iter().chain(&carried).any(|e| e.same_edge(&c, &holder)) {
                 continue;
             }
-            carried.push(relation_service::create_relation_auto(store, c)?.relation);
+            let made = relation_service::create_relation_auto(store, c)?;
+            diagnostics.extend(made.diagnostics);
+            diagnostics_structured.extend(made.diagnostics_structured);
+            carried.push(made.relation);
         }
         if let Some(cid) = input.target_container.as_deref() {
             container_service::add_member(store, cid, &dup, None, None)?;
@@ -170,6 +167,8 @@ pub fn duplicate_record(
             .next()
             .expect("one fork, one relation"),
         carried_relations: carried,
+        diagnostics,
+        diagnostics_structured,
         container_id: added_to,
     })
 }

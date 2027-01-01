@@ -734,7 +734,8 @@ pub enum RepositoryError {
 
     /// RFC-049 [R5], [R16], [R17]: a read or write refused at the boundary. `code` is
     /// one of `read-only`, `locator-unusable`, `id-mismatch`, `revision-unsupported`,
-    /// `write-not-routed`, `write-refused`.
+    /// `write-not-routed`, `write-refused`; or RFC-062 [R6]: a relation refused for its end in
+    /// another repository, `relation-not-local` or `target-not-found`.
     #[error("{message}")]
     BoundaryRefused {
         #[serde(skip)]

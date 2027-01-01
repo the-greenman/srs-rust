@@ -221,16 +221,33 @@ pub struct ChangeEntry {
     pub kind: ChangeKind,
     /// Relation entries only: the edge's endpoints (srs-rust#1205), so a client can
     /// find the instances a changed relation touches without a read.
+    #[serde(flatten)]
+    pub ends: ChangedEnds,
+}
+
+/// The ends of a changed relation, as stored. A repository id says the instance is that
+/// repository's, not a local one with the same id (RFC-062 [R9]).
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
+pub struct ChangedEnds {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source_instance_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target_instance_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_repository_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target_repository_id: Option<String>,
 }
 
 /// Relation endpoints read from a stored relation object's JSON.
-fn relation_ends(v: &serde_json::Value) -> Option<(String, String)> {
+fn relation_ends(v: &serde_json::Value) -> Option<ChangedEnds> {
     let get = |k: &str| v.get(k)?.as_str().map(str::to_string);
-    Some((get("sourceInstanceId")?, get("targetInstanceId")?))
+    Some(ChangedEnds {
+        source_instance_id: Some(get("sourceInstanceId")?),
+        target_instance_id: Some(get("targetInstanceId")?),
+        source_repository_id: get("sourceRepositoryId"),
+        target_repository_id: get("targetRepositoryId"),
+    })
 }
 
 /// A candidate file as read for the catalog build (srs-rust#1197).
@@ -290,6 +307,15 @@ pub trait RepositoryStore {
     /// Host-only setter for [`RepositoryStore::session_actor`] (adapters call this;
     /// requests never do). A no-op for stores that cannot carry a session actor.
     fn set_session_actor(&self, _actor: Option<serde_json::Value>) {}
+
+    /// The repositories the host serves beside this one (RFC-049 [R8]), so a relation's end
+    /// in one of them can be resolved (RFC-062 [R4], [R6]). `None` = this one alone.
+    fn boundary(&self) -> Option<Rc<crate::boundary_service::Boundary>> {
+        None
+    }
+
+    /// Host-only setter for [`RepositoryStore::boundary`]; a no-op for other stores.
+    fn set_boundary(&self, _boundary: Rc<crate::boundary_service::Boundary>) {}
 
     /// In-memory session attention (srs-rust#1344), shared by every clone of the store;
     /// `None` for stores that hold no session state. See [`crate::attention_service`].
@@ -1536,6 +1562,8 @@ pub struct FileStore {
     /// RFC-046 session actor (raw, unvalidated JSON) — see
     /// [`RepositoryStore::session_actor`].
     session_actor: RefCell<Option<serde_json::Value>>,
+    /// See [`RepositoryStore::boundary`].
+    boundary: RefCell<Option<Rc<crate::boundary_service::Boundary>>>,
     /// Session attention (srs-rust#1344): shared by every clone like `epoch`, never persisted.
     attention: crate::attention_service::AttentionBoard,
     /// Session baselines (srs-rust#1522): shared by every clone like `attention`, never persisted.
@@ -1571,6 +1599,7 @@ impl Clone for FileStore {
             epoch: self.epoch.clone(),
             cache_epoch: Cell::new(self.epoch.get()),
             session_actor: RefCell::new(self.session_actor.borrow().clone()),
+            boundary: RefCell::new(self.boundary.borrow().clone()),
             attention: self.attention.clone(),
             baselines: self.baselines.clone(),
             changes: self.changes.clone(),
@@ -1596,6 +1625,7 @@ impl FileStore {
             epoch: Rc::new(Cell::new(0)),
             cache_epoch: Cell::new(0),
             session_actor: RefCell::new(None),
+            boundary: RefCell::new(None),
             attention: Default::default(),
             baselines: Default::default(),
             changes: Rc::default(),
@@ -1619,6 +1649,7 @@ impl FileStore {
             epoch: Rc::new(Cell::new(0)),
             cache_epoch: Cell::new(0),
             session_actor: RefCell::new(None),
+            boundary: RefCell::new(None),
             attention: Default::default(),
             baselines: Default::default(),
             changes: Rc::default(),
@@ -1856,9 +1887,8 @@ impl FileStore {
         id: String,
         removal: bool,
         existed: bool,
-        ends: Option<(String, String)>,
+        ends: Option<ChangedEnds>,
     ) {
-        let (source_instance_id, target_instance_id) = ends.unzip();
         let mut log = self.changes.borrow_mut();
         let pos = log
             .iter()
@@ -1875,16 +1905,14 @@ impl FileStore {
                     target,
                     id,
                     kind,
-                    source_instance_id,
-                    target_instance_id,
+                    ends: ends.unwrap_or_default(),
                 },
             ));
             return;
         };
         let (cur_path, entry) = &mut log[i];
-        if source_instance_id.is_some() {
-            entry.source_instance_id = source_instance_id;
-            entry.target_instance_id = target_instance_id;
+        if let Some(ends) = ends {
+            entry.ends = ends;
         }
         if removal {
             if cur_path != path {
@@ -2192,6 +2220,14 @@ impl RepositoryStore for FileStore {
 
     fn set_session_actor(&self, actor: Option<serde_json::Value>) {
         *self.session_actor.borrow_mut() = actor;
+    }
+
+    fn boundary(&self) -> Option<Rc<crate::boundary_service::Boundary>> {
+        self.boundary.borrow().clone()
+    }
+
+    fn set_boundary(&self, boundary: Rc<crate::boundary_service::Boundary>) {
+        *self.boundary.borrow_mut() = Some(boundary);
     }
 
     fn attention_board(&self) -> Option<crate::attention_service::AttentionBoard> {
@@ -5451,8 +5487,7 @@ mod tests {
             target,
             id: id.into(),
             kind,
-            source_instance_id: None,
-            target_instance_id: None,
+            ends: ChangedEnds::default(),
         }
     }
 
@@ -5873,6 +5908,8 @@ mod tests {
 
     fn minimal_relation_for_store(id: &str) -> srs_core::types::relation::Relation {
         srs_core::types::relation::Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             created_by: None,
             relation_id: id.to_string(),
             relation_type: "precedes".to_string(),
@@ -7161,6 +7198,8 @@ mod tests {
         for (i, (from, to)) in edges.iter().enumerate() {
             store
                 .save_relation(&srs_core::types::relation::Relation {
+                    source_repository_id: None,
+                    target_repository_id: None,
                     created_by: None,
                     relation_id: format!("60000000-0000-4000-a000-{i:012}"),
                     relation_type: "contains".to_string(),

@@ -42,8 +42,8 @@ use srs_repository::{
     container_service::ContainerSummary,
     container_view_service::ContainerView,
     context_query_service::{
-        EdgeDirection, NeighbourEdge, NeighbourSummary, NeighboursResult, ReachGroup, ReachResult,
-        ReachVia, ReachedInstance,
+        ContextFocus, EdgeDirection, NeighbourEdge, NeighbourSummary, NeighboursResult, ReachGroup,
+        ReachResult, ReachVia, ReachedInstance,
     },
     discovery_service::{
         DiscoveryFacets, DiscoveryHit, DiscoveryResult, FacetCount, FacetCounts, FieldFacet,
@@ -646,7 +646,8 @@ pub struct RelationListPayload {
     /// Uses `RelationSummary` directly — its `serde(rename_all = "camelCase")` produces
     /// `{ "relationId", "relationType", "sourceInstanceId", "targetInstanceId" }`, plus `sourceLabel`/
     /// `targetLabel` when the endpoint resolves to a display label (srs-rust#1046;
-    /// omitted, not null, when it doesn't).
+    /// omitted, not null, when it doesn't) and `sourceRepositoryId`/`targetRepositoryId` when
+    /// that end is in another repository (RFC-062).
     #[schemars(with = "Vec<serde_json::Value>")]
     pub relations: Vec<RelationSummary>,
 }
@@ -656,6 +657,19 @@ pub struct RelationListPayload {
 pub struct RelationPayload {
     #[schemars(schema_with = "entity_relation")]
     pub relation: Relation,
+}
+
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RelationCreatePayload {
+    #[schemars(schema_with = "entity_relation")]
+    pub relation: Relation,
+    /// Warnings about ends in other repositories that could not be checked (RFC-062 [R6]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics: Vec<String>,
+    /// `diagnostics` as structured findings, entry for entry (ADR-057).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics_structured: Vec<DiagnosticPayload>,
 }
 
 #[derive(Debug, Serialize, JsonSchema)]
@@ -743,6 +757,12 @@ pub struct RecordDuplicatePayload {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     #[schemars(with = "Option<serde_json::Value>")]
     pub carried_relations: Vec<Relation>,
+    /// Warnings about ends in other repositories that could not be checked (RFC-062 [R6]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics: Vec<String>,
+    /// `diagnostics` as structured findings, entry for entry (ADR-057).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics_structured: Vec<DiagnosticPayload>,
     /// The container the copy was added to (omitted when none was asked for).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub container_id: Option<String>,
@@ -762,6 +782,12 @@ pub struct RecordForkPayload {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     #[schemars(with = "Option<serde_json::Value>")]
     pub carried_relations: Vec<Relation>,
+    /// Warnings about ends in other repositories that could not be checked (RFC-062 [R6]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics: Vec<String>,
+    /// `diagnostics` as structured findings, entry for entry (ADR-057).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics_structured: Vec<DiagnosticPayload>,
 }
 
 #[derive(Debug, Serialize, JsonSchema)]
@@ -1228,6 +1254,9 @@ impl From<EdgeDirection> for EdgeDirectionPayload {
 #[serde(rename_all = "camelCase")]
 pub struct NeighbourSummaryPayload {
     pub instance_id: String,
+    /// The repository holding the instance, when that is not this one (RFC-062 [R10]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub repository_id: Option<String>,
     pub uri: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
@@ -1243,6 +1272,7 @@ impl From<NeighbourSummary> for NeighbourSummaryPayload {
         // never by `relation neighbours`, so this payload does not carry them.
         let NeighbourSummary {
             instance_id,
+            repository_id,
             uri,
             label,
             type_namespace,
@@ -1252,6 +1282,7 @@ impl From<NeighbourSummary> for NeighbourSummaryPayload {
         } = n;
         Self {
             instance_id,
+            repository_id,
             uri,
             label,
             type_namespace,
@@ -3544,17 +3575,64 @@ pub struct ContextRecordMarkdownPayload {
     pub rendered: String,
 }
 
+/// The focus of `context record`, tagged by tier (srs-rust#1659): a Tier 2 Record's type and
+/// values, or a Tier 0 `note`.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum ContextFocusPayload {
+    #[serde(rename_all = "camelCase")]
+    Record {
+        type_id: String,
+        type_name: String,
+        type_namespace: String,
+        display_label: String,
+        /// RFC-039 carrier: object keyed by Field.name ([R2b]).
+        #[schemars(with = "serde_json::Value")]
+        field_values: srs_core::types::record::FieldValues,
+    },
+    #[serde(rename_all = "camelCase")]
+    Note {
+        display_label: String,
+        #[schemars(schema_with = "entity_note")]
+        note: Box<Note>,
+    },
+}
+
+impl From<ContextFocus> for ContextFocusPayload {
+    fn from(f: ContextFocus) -> Self {
+        match f {
+            ContextFocus::Record {
+                type_id,
+                type_name,
+                type_namespace,
+                display_label,
+                field_values,
+            } => Self::Record {
+                type_id,
+                type_name,
+                type_namespace,
+                display_label,
+                field_values,
+            },
+            ContextFocus::Note {
+                display_label,
+                note,
+            } => Self::Note {
+                display_label,
+                note,
+            },
+        }
+    }
+}
+
+/// Payload for `context record`: a record's or note's content, tagged by `kind`, and every
+/// edge touching it.
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ContextRecordPayload {
     pub record_id: String,
-    pub type_id: String,
-    pub type_name: String,
-    pub type_namespace: String,
-    pub display_label: String,
-    /// RFC-039 carrier: object keyed by Field.name ([R2b]).
-    #[schemars(with = "serde_json::Value")]
-    pub field_values: srs_core::types::record::FieldValues,
+    #[serde(flatten)]
+    pub focus: ContextFocusPayload,
     /// BEHAVIOUR CHANGE (#1134): formerly outbound only. Consumers that assumed
     /// `sourceInstanceId == recordId` must check `direction`. Both directions; each entry is a RelationSummary plus `direction` (out|in), the
     /// other endpoint inline as `neighbour`, and the relation's own optional `createdAt` / `createdBy` (#1246).
@@ -3576,6 +3654,26 @@ pub struct ContextRecordPayload {
     pub subtree: Option<Vec<srs_core::arrangement::OutlineEntry>>,
     pub tagged_chunks: Vec<serde_json::Value>,
     pub protocol_run_history: Vec<serde_json::Value>,
+}
+
+/// Payload for `context comment-state` (srs-rust#1527): a comment's current state.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextCommentStatePayload {
+    /// `{commentId, kind?, task?: {state: open|done|rejected, reason?, by?, at?}, verdicts: {<actorId>: agree|disagree}}`;
+    /// `task` only on a `task` comment; verdicts under `""` are responses with no `createdBy`.
+    #[schemars(with = "serde_json::Value")]
+    pub state: srs_repository::comment_state_service::CommentState,
+}
+
+/// Payload for `context comments` (srs-rust#1527): a target's comments, oldest first.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextCommentsOnPayload {
+    pub target_id: String,
+    /// Each `{text, createdAt?, createdBy?}` plus the fields of `context comment-state`.
+    #[schemars(with = "Vec<serde_json::Value>")]
+    pub comments: Vec<srs_repository::comment_state_service::CommentOn>,
 }
 
 // ── Attachment payloads ───────────────────────────────────────────────────────
@@ -4193,6 +4291,10 @@ pub struct RepoMergeRelation {
     pub relation_type: String,
     pub source_instance_id: String,
     pub target_instance_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_repository_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target_repository_id: Option<String>,
 }
 
 #[derive(Debug, Serialize, JsonSchema)]
@@ -4284,6 +4386,8 @@ impl From<srs_repository::merge_service::MergeReport> for RepoMergePayload {
                         relation_type: x.relation_type,
                         source_instance_id: x.source_instance_id,
                         target_instance_id: x.target_instance_id,
+                        source_repository_id: x.source_repository_id,
+                        target_repository_id: x.target_repository_id,
                     })
                     .collect(),
                 containers: r

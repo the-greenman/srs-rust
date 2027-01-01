@@ -3,7 +3,7 @@ use crate::error::RepositoryError;
 use crate::record_label;
 use crate::record_store::{get_instance_by_id, get_record_by_id, LoadedInstance};
 use crate::relation_graph;
-use crate::relation_service::load_relations;
+use crate::relation_service::local_relations;
 use crate::store::RepositoryStore;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
@@ -158,7 +158,7 @@ pub fn build_tree(
         });
     }
 
-    let relations = load_relations(store)?;
+    let relations = local_relations(store)?;
     let (field_name_index, identity_field_index) = record_label::build_label_indexes(store)?;
     // RFC-034 [R1] direct membership as extra part-of children (srs-rust#1096) —
     // only meaningful for the "contains" part-of tree, never an arbitrary
@@ -591,6 +591,8 @@ mod tests {
 
     fn make_relation(relation_type: &str, from: &str, to: &str) -> Relation {
         Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             created_by: None,
             relation_id: uuid::Uuid::new_v4().to_string(),
             relation_type: relation_type.to_string(),

@@ -1412,8 +1412,8 @@ mod write_guard {
         let e = &s.changed[0];
         assert_eq!(e.id, mine);
         assert_eq!(e.kind, srs_repository::ChangeKind::Deleted);
-        assert_eq!(e.source_instance_id.as_deref(), Some(a.as_str()));
-        assert_eq!(e.target_instance_id.as_deref(), Some(c.as_str()));
+        assert_eq!(e.ends.source_instance_id.as_deref(), Some(a.as_str()));
+        assert_eq!(e.ends.target_instance_id.as_deref(), Some(c.as_str()));
 
         d.application_mut().set_write_guard(None);
         assert_ok(&mut d, "relation_delete", json!({ "relationId": theirs }));

@@ -121,6 +121,7 @@ impl SrsMcpServer {
         let target = self.boundary.resolve(repository_id, access)?;
         let mut app = SrsMcpApplication::new(FileStore::new(&target.path), target.id);
         app.set_session_actor(self.session_actor.clone());
+        app.set_boundary(std::rc::Rc::new(self.boundary.clone()));
         app.set_tool_profile(self.tool_profile);
         Ok(app)
     }
@@ -250,7 +251,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("manifest.json"),
-            r#"{"repositoryId": "test", "dataModelRevision": 12}"#,
+            r#"{"repositoryId": "test", "dataModelRevision": 13}"#,
         )
         .unwrap();
         SrsMcpServer::with_boundary(Boundary::single(dir.path()).unwrap())

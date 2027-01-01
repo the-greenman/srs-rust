@@ -1,17 +1,71 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "ContextRecordPayload",
+  "description": "Payload for `context record`: a record's or note's content, tagged by `kind`, and every edge touching it.",
   "type": "object",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "displayLabel",
+        "fieldValues",
+        "kind",
+        "typeId",
+        "typeName",
+        "typeNamespace"
+      ],
+      "properties": {
+        "displayLabel": {
+          "type": "string"
+        },
+        "fieldValues": {
+          "description": "RFC-039 carrier: object keyed by Field.name ([R2b])."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "record"
+          ]
+        },
+        "typeId": {
+          "type": "string"
+        },
+        "typeName": {
+          "type": "string"
+        },
+        "typeNamespace": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "displayLabel",
+        "kind",
+        "note"
+      ],
+      "properties": {
+        "displayLabel": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "note"
+          ]
+        },
+        "note": {
+          "$ref": "https://srs.semanticops.com/schema/2.0/note.json"
+        }
+      }
+    }
+  ],
   "required": [
-    "displayLabel",
-    "fieldValues",
     "protocolRunHistory",
     "recordId",
     "relations",
-    "taggedChunks",
-    "typeId",
-    "typeName",
-    "typeNamespace"
+    "taggedChunks"
   ],
   "properties": {
     "containerId": {
@@ -21,14 +75,8 @@
         "null"
       ]
     },
-    "displayLabel": {
-      "type": "string"
-    },
     "entry": {
       "description": "This record's outline entry in `container_id`."
-    },
-    "fieldValues": {
-      "description": "RFC-039 carrier: object keyed by Field.name ([R2b])."
     },
     "protocolRunHistory": {
       "type": "array",
@@ -53,15 +101,6 @@
     "taggedChunks": {
       "type": "array",
       "items": true
-    },
-    "typeId": {
-      "type": "string"
-    },
-    "typeName": {
-      "type": "string"
-    },
-    "typeNamespace": {
-      "type": "string"
     }
   }
 }

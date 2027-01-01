@@ -63,6 +63,7 @@ cp -a "$FIXTURE" "${WORK}/current"
 "$SRS" repo apply-migration --repo "${WORK}/current" --id rfc052-root-container >/dev/null
 "$SRS" repo apply-migration --repo "${WORK}/current" --id rfc051-container-entries >/dev/null
 "$SRS" repo apply-migration --repo "${WORK}/current" --id rfc006-lifecycle-state-identity >/dev/null
+"$SRS" repo apply-migration --repo "${WORK}/current" --id rfc062-cross-repository-relations >/dev/null
 out="$(gate 0 current="${WORK}/current")"
 grep -q "current: checked [1-9]" <<<"$out" || fail "current corpus did not validate as-is" "$out"
 grep -q "migration pending" <<<"$out" && fail "current corpus reported migration pending" "$out"

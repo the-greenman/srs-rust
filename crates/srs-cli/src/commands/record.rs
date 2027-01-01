@@ -340,6 +340,12 @@ fn cmd_record_duplicate(
                 duplicate_id: r.duplicate_id,
                 relation: r.relation,
                 carried_relations: r.carried_relations,
+                diagnostics: r.diagnostics,
+                diagnostics_structured: r
+                    .diagnostics_structured
+                    .into_iter()
+                    .map(Into::into)
+                    .collect(),
                 container_id: r.container_id,
             },
         ),
@@ -381,6 +387,12 @@ fn cmd_record_fork(
                 forks: r.forks,
                 relations: r.relations,
                 carried_relations: r.carried_relations,
+                diagnostics: r.diagnostics,
+                diagnostics_structured: r
+                    .diagnostics_structured
+                    .into_iter()
+                    .map(Into::into)
+                    .collect(),
             },
         ),
         Err(e) => Ok(output::any_err("record fork", &e)),

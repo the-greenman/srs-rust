@@ -8834,7 +8834,7 @@ fn repo_migrations_lists_the_registered_migrations() {
     let migrations = result["payload"]["migrations"]
         .as_array()
         .expect("migrations must be an array");
-    assert_eq!(migrations.len(), 18, "expected exactly eighteen migrations");
+    assert_eq!(migrations.len(), 19, "expected exactly nineteen migrations");
 
     let ids: Vec<&str> = migrations
         .iter()
@@ -8857,6 +8857,7 @@ fn repo_migrations_lists_the_registered_migrations() {
             "rfc052-root-container",
             "rfc051-container-entries",
             "rfc006-lifecycle-state-identity",
+            "rfc062-cross-repository-relations",
             "migrate-identity",
             "repo-upgrade",
             "core-relation-type-reference-cleanup",
@@ -8922,6 +8923,7 @@ fn repo_migrations_flags_revision_steps_on_revision_9_and_10_repos() {
                 "rfc052-root-container",
                 "rfc051-container-entries",
                 "rfc006-lifecycle-state-identity",
+                "rfc062-cross-repository-relations",
             ],
         ),
         (
@@ -8929,9 +8931,17 @@ fn repo_migrations_flags_revision_steps_on_revision_9_and_10_repos() {
             vec![
                 "rfc051-container-entries",
                 "rfc006-lifecycle-state-identity",
+                "rfc062-cross-repository-relations",
             ],
         ),
-        (11, vec!["rfc006-lifecycle-state-identity"]),
+        (
+            11,
+            vec![
+                "rfc006-lifecycle-state-identity",
+                "rfc062-cross-repository-relations",
+            ],
+        ),
+        (12, vec!["rfc062-cross-repository-relations"]),
     ] {
         let temp = create_temp_repo();
         write_json(
@@ -8993,6 +9003,10 @@ fn repo_migrations_flags_revision_steps_on_revision_9_and_10_repos() {
         assert_eq!(
             step("rfc006-lifecycle-state-identity"),
             serde_json::json!({"from": 11, "to": 12})
+        );
+        assert_eq!(
+            step("rfc062-cross-repository-relations"),
+            serde_json::json!({"from": 12, "to": 13})
         );
         for structural in ["migrate-identity", "repo-upgrade", "rfc038-storage"] {
             assert!(step(structural).is_null(), "{structural} is structural");
@@ -9307,6 +9321,16 @@ fn repo_apply_migration_field_type_rewrites_a_legacy_field_end_to_end() {
         ],
     );
     assert_eq!(rfc006["ok"], true, "expected ok: {rfc006:?}");
+    let rfc062 = run_srs_in_dir(
+        repo,
+        &[
+            "repo",
+            "apply-migration",
+            "--id",
+            "rfc062-cross-repository-relations",
+        ],
+    );
+    assert_eq!(rfc062["ok"], true, "expected ok: {rfc062:?}");
     let storage = run_srs_in_dir(repo, &["repo", "apply-migration", "--id", "rfc038-storage"]);
     assert_eq!(storage["ok"], true, "expected ok: {storage:?}");
     let after = run_srs_in_dir(repo, &["repo", "validate"]);

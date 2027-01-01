@@ -467,7 +467,9 @@ pub(crate) fn note_has_graduation_relation(
             ..Default::default()
         },
     )?;
-    Ok(!relations.is_empty())
+    // A record in another repository may derive from this note without being its graduation
+    // (RFC-062 [R9]): graduation writes the record here.
+    Ok(relations.iter().any(|r| r.source_repository_id.is_none()))
 }
 
 /// Promote a Tier-0 Note to a typed Tier-2 Record in one atomic step: creates
@@ -539,6 +541,8 @@ pub fn graduate_note(
     if let Err(e) = relation_service::create_relation(
         store,
         Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             created_by: None,
             relation_id: String::new(),
             relation_type: GRADUATION_RELATION_TYPE.to_string(),
@@ -1519,6 +1523,8 @@ mod tests {
         );
         store
             .save_relation(&srs_core::types::relation::Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: "dd000001-0000-4000-a000-000000000001".to_string(),
                 relation_type: "evidences".to_string(),
@@ -2263,6 +2269,8 @@ mod tests {
         relation_service::create_relation(
             &store,
             Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: String::new(),
                 relation_type: "derived-from".to_string(),
