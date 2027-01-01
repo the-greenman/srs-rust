@@ -118,6 +118,8 @@ fn make_note(store: &dyn RepositoryStore, title: &str) -> Note {
 
 fn relation(src: &str, dst: &str) -> Relation {
     Relation {
+        source_repository_id: None,
+        target_repository_id: None,
         relation_id: String::new(),
         relation_type: "evidences".to_string(),
         source_instance_id: src.to_string(),
@@ -545,7 +547,8 @@ fn actor_session_in_a_pre_9_corpus_is_refused_until_migrated() {
                     "rfc046-actor-provenance",
                     "rfc052-root-container",
                     "rfc051-container-entries",
-                    "rfc006-lifecycle-state-identity"
+                    "rfc006-lifecycle-state-identity",
+                    "rfc062-cross-repository-relations"
                 ]
             );
         }
@@ -567,7 +570,7 @@ fn actor_session_in_a_pre_9_corpus_is_refused_until_migrated() {
     }
     assert_eq!(snapshot(&exempt(&d)).len(), n_before, "nothing written");
 
-    // Migration 8 -> 9 is a pure re-stamp preserving every instance; then 9 -> 10 -> 11 -> 12.
+    // Migration 8 -> 9 is a pure re-stamp preserving every instance; then 9 -> 10 -> 11 -> 12 -> 13.
     let tooling = exempt(&d);
     let before = snapshot(&tooling);
     let statuses = migration_registry_service::list_migrations(&tooling).unwrap();
@@ -592,6 +595,8 @@ fn actor_session_in_a_pre_9_corpus_is_refused_until_migrated() {
     migration_registry_service::apply_migration(&tooling, "rfc052-root-container").unwrap();
     migration_registry_service::apply_migration(&tooling, "rfc051-container-entries").unwrap();
     migration_registry_service::apply_migration(&tooling, "rfc006-lifecycle-state-identity")
+        .unwrap();
+    migration_registry_service::apply_migration(&tooling, "rfc062-cross-repository-relations")
         .unwrap();
     let store = FileStore::new(d.path());
     store.set_session_actor(Some(agent()));

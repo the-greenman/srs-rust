@@ -18,7 +18,7 @@ use crate::record_store::{self, attempt_rollback_delete, CreateRecordSuccessorIn
 use crate::store::RepositoryStore;
 use serde::{Deserialize, Serialize};
 use srs_core::arrangement;
-use srs_core::types::relation::Relation;
+use srs_core::types::relation::{Relation, RelationEnd};
 use std::collections::BTreeMap;
 
 /// The relation type a fork asserts (fork -> original).
@@ -67,6 +67,11 @@ pub struct ForkResult {
     /// The relations carried onto the forks (srs-rust#1354); omitted when none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub carried_relations: Vec<Relation>,
+    /// Warnings about carried links into other repositories (RFC-062 [R6]); omitted when none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagnostics_structured: Vec<crate::diagnostic::Diagnostic>,
 }
 
 /// The record to fork. An id the repository does not hold is `instance-not-found`, as
@@ -152,6 +157,7 @@ fn carry_relations(
     mode: CarryRelations,
     container_id: &str,
     created: &mut Vec<Relation>,
+    diagnostics: &mut (Vec<String>, Vec<crate::diagnostic::Diagnostic>),
 ) -> Result<(), RepositoryError> {
     if mode == CarryRelations::None {
         return Ok(());
@@ -161,33 +167,31 @@ fn carry_relations(
             .into_iter()
             .collect();
     let all = crate::relation_service::load_relations(store)?;
+    let holder = crate::cross_repository::holder_of(store, &all)?;
     // original -> its forks that are members of the target container (before this call's swap).
     let mut counterparts: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     for r in &all {
-        if r.relation_type == FORK_RELATION_TYPE && members.contains(&r.source_instance_id) {
+        if r.relation_type == FORK_RELATION_TYPE
+            && r.foreign_end(&holder).is_none()
+            && members.contains(&r.source_instance_id)
+        {
             counterparts
                 .entry(&r.target_instance_id)
                 .or_default()
                 .push(r.source_instance_id.clone());
         }
     }
-    let mut existing: std::collections::BTreeSet<(String, String, String)> = all
-        .iter()
-        .map(|r| {
-            (
-                r.relation_type.clone(),
-                r.source_instance_id.clone(),
-                r.target_instance_id.clone(),
-            )
-        })
-        .collect();
     let map: BTreeMap<String, usize> = forks
         .iter()
         .enumerate()
         .map(|(i, p)| (p.original_id.clone(), i))
         .collect();
     let fork_ids: Vec<String> = forks.iter().map(|p| p.fork_id.clone()).collect();
-    let sub = |id: &str| -> Result<String, RepositoryError> {
+    // An end in another repository stays as it is (RFC-062 [R9]).
+    let sub = |end: RelationEnd| -> Result<String, RepositoryError> {
+        let Some(id) = end.local() else {
+            return Ok(end.instance_id.to_string());
+        };
         if let Some(&i) = map.get(id) {
             return Ok(fork_ids[i].clone());
         }
@@ -201,36 +205,36 @@ fn carry_relations(
             }),
         }
     };
+    let forked = |end: RelationEnd| end.local().and_then(|id| map.get(id)).copied();
     let todo: Vec<Relation> = all
         .iter()
         .filter(|r| {
             r.relation_type != FORK_RELATION_TYPE
-                && (map.contains_key(&r.source_instance_id)
-                    || (mode == CarryRelations::All && map.contains_key(&r.target_instance_id)))
+                && (forked(r.source_end(&holder)).is_some()
+                    || (mode == CarryRelations::All && forked(r.target_end(&holder)).is_some()))
         })
         .cloned()
         .collect();
     for r in todo {
         // The fork the relation hangs off (source side first) lists it.
-        let owner = map
-            .get(&r.source_instance_id)
-            .or_else(|| map.get(&r.target_instance_id))
-            .copied();
+        let owner = forked(r.source_end(&holder)).or_else(|| forked(r.target_end(&holder)));
         let mut c = r.clone();
         c.relation_id = String::new();
         c.created_at = None;
         c.created_by = None;
-        c.source_instance_id = sub(&r.source_instance_id)?;
-        c.target_instance_id = sub(&r.target_instance_id)?;
-        let key = (
-            c.relation_type.clone(),
-            c.source_instance_id.clone(),
-            c.target_instance_id.clone(),
-        );
-        if !existing.insert(key) {
+        c.source_instance_id = sub(r.source_end(&holder))?;
+        c.target_instance_id = sub(r.target_end(&holder))?;
+        if all
+            .iter()
+            .chain(created.iter())
+            .any(|e| e.same_edge(&c, &holder))
+        {
             continue;
         }
-        let made = crate::relation_service::create_relation_auto(store, c)?.relation;
+        let made = crate::relation_service::create_relation_auto(store, c)?;
+        diagnostics.0.extend(made.diagnostics);
+        diagnostics.1.extend(made.diagnostics_structured);
+        let made = made.relation;
         if let Some(i) = owner {
             forks[i].carried_relation_ids.push(made.relation_id.clone());
         }
@@ -320,6 +324,7 @@ pub fn fork_subtree(
         }
     };
     let mut carried = Vec::new();
+    let mut diagnostics = (Vec::new(), Vec::new());
     let swaps: Vec<(String, String)> = forks
         .iter()
         .map(|p| (p.original_id.clone(), p.fork_id.clone()))
@@ -330,6 +335,7 @@ pub fn fork_subtree(
         opts.carry_relations,
         container_id,
         &mut carried,
+        &mut diagnostics,
     )
     .and_then(|()| container_service::replace_members(store, container_id, &swaps).map(|_| ()));
     if let Err(e) = done {
@@ -347,6 +353,8 @@ pub fn fork_subtree(
         forks,
         relations,
         carried_relations: carried,
+        diagnostics: diagnostics.0,
+        diagnostics_structured: diagnostics.1,
     })
 }
 

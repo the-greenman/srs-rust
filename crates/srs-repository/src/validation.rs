@@ -15,7 +15,9 @@ use srs_core::validation::lifecycle::{
 use srs_core::validation::protocol::validate_protocol;
 use srs_core::validation::record::validate_record;
 use srs_core::validation::record_type::{cross_field_type_map, validate_cross_field_rules};
-use srs_core::validation::relation::{validate_relation, RelationValidationContext};
+use srs_core::validation::relation::{
+    validate_relation, RelationValidationCode, RelationValidationContext,
+};
 use srs_schema::{SchemaRegistry, NOTE_SCHEMA_ID, RECORD_SCHEMA_ID};
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -180,6 +182,60 @@ fn created_by_revision_diagnostic(
              rfc046-actor-provenance`"
         ),
     })
+}
+
+/// RFC-062 on the stored form: a repository id below revision 13 is the closed-schema error it
+/// always was there (Change G); one equal to the holder's own is reported at info ([R8]).
+fn repository_id_diagnostics(
+    relation: &srs_core::types::relation::Relation,
+    holder: &str,
+    manifest_value: &Value,
+    rel_path: &str,
+) -> Vec<ValidationDiagnostic> {
+    use crate::field_type_migration_service::{
+        DATA_MODEL_REVISION_KEY, RFC062_CROSS_REPOSITORY_RELATIONS_REVISION as REVISION,
+    };
+    let declared = manifest_value
+        .get(DATA_MODEL_REVISION_KEY)
+        .and_then(|v| v.as_u64())
+        .unwrap_or(0);
+    let mut out = Vec::new();
+    for (property, id) in [
+        ("sourceRepositoryId", &relation.source_repository_id),
+        ("targetRepositoryId", &relation.target_repository_id),
+    ] {
+        let Some(id) = id else { continue };
+        let mut push = |code: &str, severity, message: String| {
+            out.push(ValidationDiagnostic {
+                code: Some(code.to_string()),
+                severity,
+                relative_path: rel_path.to_string(),
+                schema_id: None,
+                message,
+            })
+        };
+        if declared < REVISION {
+            push(
+                "revision-too-old",
+                DiagnosticSeverity::Error,
+                format!(
+                    "revision-too-old: {property} requires dataModelRevision >= {REVISION} \
+                     (RFC-062); the manifest declares {declared}"
+                ),
+            );
+        }
+        if id.eq_ignore_ascii_case(holder) {
+            push(
+                "relation-self-repository-id",
+                DiagnosticSeverity::Info,
+                format!(
+                    "relation-self-repository-id: {property} names this repository itself, \
+                     which means the same as leaving it out (RFC-062 [R8])"
+                ),
+            );
+        }
+    }
+    out
 }
 
 /// `guidance-unset` (srs-rust#1686): `manifest.aiGuidance` is absent or has no non-blank `summary`.
@@ -932,10 +988,14 @@ pub fn validate_repository(
                                             let satisfied = rels.iter().any(|r| {
                                                 let anchored = match direction {
                                                     RelationDirection::Incoming => {
-                                                        r.target_instance_id == record.instance_id
+                                                        r.target_repository_id.is_none()
+                                                            && r.target_instance_id
+                                                                == record.instance_id
                                                     }
                                                     RelationDirection::Outgoing => {
-                                                        r.source_instance_id == record.instance_id
+                                                        r.source_repository_id.is_none()
+                                                            && r.source_instance_id
+                                                                == record.instance_id
                                                     }
                                                 };
                                                 anchored && declared.contains(&r.relation_type)
@@ -1664,6 +1724,8 @@ pub fn validate_repository(
         };
 
         let ctx = RelationValidationContext {
+            // The retired collection form predates RFC-062: its entries name no repository.
+            repository_id: "",
             definitions: &pkg.relation_type_definitions,
             known_instance_ids: &known_instance_ids,
             instance_type_ids: &instance_type_ids,
@@ -1698,7 +1760,13 @@ pub fn validate_repository(
                 Ok(pkg) => {
                     let (known_instance_ids, instance_type_ids) =
                         crate::writer::known_instances_and_type_ids(store, &cat);
+                    let holder = manifest_value
+                        .get("repositoryId")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default();
+                    let mut neighbours = crate::cross_repository::Neighbours::default();
                     let ctx = RelationValidationContext {
+                        repository_id: holder,
                         definitions: &pkg.relation_type_definitions,
                         known_instance_ids: &known_instance_ids,
                         instance_type_ids: &instance_type_ids,
@@ -1715,13 +1783,49 @@ pub fn validate_repository(
                         if let Err(errs) = validate_relation(relation, &ctx, false) {
                             for e in errs {
                                 diagnostics.push(ValidationDiagnostic {
-                                    code: None,
+                                    code: matches!(
+                                        e.code,
+                                        RelationValidationCode::RelationNotLocal
+                                            | RelationValidationCode::ForeignIdMalformed
+                                    )
+                                    .then(|| e.code.as_code().to_string()),
                                     severity: DiagnosticSeverity::Error,
                                     relative_path: rel_path.clone(),
                                     schema_id: None,
                                     message: e.message,
                                 });
                             }
+                        }
+                        diagnostics.extend(repository_id_diagnostics(
+                            relation,
+                            holder,
+                            &manifest_value,
+                            &rel_path,
+                        ));
+                        // RFC-062 [R4], [R5]: never an error, so a repository does not become
+                        // invalid on a machine that lacks its neighbours.
+                        if let Some(found) = neighbours.check(
+                            store,
+                            relation,
+                            holder,
+                            &pkg.relation_type_definitions,
+                            &instance_type_ids,
+                        ) {
+                            use crate::cross_repository::{NOT_IN_BOUNDARY, TYPE_MISMATCH};
+                            let (code, severity) = match found.outcome {
+                                TYPE_MISMATCH => (TYPE_MISMATCH, DiagnosticSeverity::Warning),
+                                NOT_IN_BOUNDARY => {
+                                    ("foreign-endpoint-unresolved", DiagnosticSeverity::Info)
+                                }
+                                _ => ("foreign-endpoint-unresolved", DiagnosticSeverity::Warning),
+                            };
+                            diagnostics.push(ValidationDiagnostic {
+                                code: Some(code.to_string()),
+                                severity,
+                                relative_path: rel_path.clone(),
+                                schema_id: None,
+                                message: found.message,
+                            });
                         }
                         // [R12]: the same relationId in the collection and as a
                         // standalone object — name both locators.
@@ -1776,8 +1880,9 @@ pub fn validate_repository(
             all_relations.extend(standalone);
         }
         let container_ids: HashSet<String> = cat.containers.iter().map(|c| c.id.clone()).collect();
+        let holder = crate::cross_repository::holder_of(store, &all_relations)?;
         for (is_error, message) in
-            crate::relation_graph::relation_set_diagnostics(&all_relations, &container_ids)
+            crate::relation_graph::relation_set_diagnostics(&all_relations, &container_ids, &holder)
         {
             diagnostics.push(ValidationDiagnostic {
                 code: None,
@@ -2093,7 +2198,13 @@ pub fn validate_repository(
                 }
                 match serde_json::from_value::<Blueprint>(bp_value) {
                     Ok(bp) => {
-                        for diag in validate_blueprint(&bp).diagnostics {
+                        let mut bp_diags = validate_blueprint(&bp).diagnostics;
+                        bp_diags.extend(
+                            crate::blueprint_service::blueprint_unresolved_relation_type_diagnostics(
+                                store, &bp,
+                            ),
+                        );
+                        for diag in bp_diags {
                             let severity = match diag.severity {
                                 BlueprintDiagnosticSeverity::Error => DiagnosticSeverity::Error,
                                 BlueprintDiagnosticSeverity::Warning => DiagnosticSeverity::Warning,
@@ -9128,6 +9239,45 @@ mod tests {
             "expected at least one ERROR for blueprint with empty rootTypes, got: {:?}",
             report.diagnostics
         );
+    }
+
+    #[test]
+    fn test_validate_blueprint_unknown_relation_type_reports_diagnostic() {
+        // srs-rust#1784: repo validate must report an unresolved structure relationType.
+        let ty = json!({"typeId": "00000000-0000-4000-8000-000000000031", "typeVersion": 1});
+        let make = |rel: &str| {
+            json!({
+                "id": "00000000-0000-4000-8000-000000000032",
+                "namespace": "com.test",
+                "name": "rel-blueprint",
+                "version": 1,
+                "description": "A test blueprint",
+                "rootTypes": [ty.clone()],
+                "structure": [{"relationType": rel, "sourceType": ty.clone(), "targetType": ty.clone()}],
+                "createdAt": "2026-01-01T00:00:00Z"
+            })
+        };
+        let errors_for = |rel: &str| {
+            let temp = TempDir::new().unwrap();
+            setup_repo_with_blueprint(&temp, "blueprints/rel-bp.json", &make(rel));
+            let store = crate::store::FileStore::new(temp.path());
+            validate_repository(&store)
+                .unwrap()
+                .diagnostics
+                .into_iter()
+                .filter(|d| {
+                    d.relative_path.contains("blueprints")
+                        && d.severity == DiagnosticSeverity::Error
+                })
+                .collect::<Vec<_>>()
+        };
+        let bad = errors_for("no-such-relation");
+        assert!(
+            bad.iter().any(|d| d.message.contains("no-such-relation")),
+            "got: {bad:?}"
+        );
+        let good = errors_for("contains");
+        assert!(good.is_empty(), "got: {good:?}");
     }
 
     #[test]

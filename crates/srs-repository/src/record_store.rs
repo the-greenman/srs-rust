@@ -1782,6 +1782,8 @@ fn assert_fulfillment_relation(
     let result = relation_service::create_relation_auto(
         store,
         Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             created_by: None,
             relation_id: String::new(),
             relation_type: relation_type.to_string(),
@@ -1943,6 +1945,8 @@ pub fn create_record_successor(
     let rel_result = match relation_service::create_relation(
         store,
         Relation {
+            source_repository_id: None,
+            target_repository_id: None,
             created_by: None,
             relation_id: String::new(),
             relation_type: resolved_relation_type,
@@ -3272,6 +3276,8 @@ pub(crate) mod tests {
         // …one incident standalone object, and one untouched bystander edge.
         store
             .save_relation(&srs_core::types::relation::Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: "dc000002-0000-4000-a000-000000000002".to_string(),
                 relation_type: "refines".to_string(),
@@ -3286,6 +3292,8 @@ pub(crate) mod tests {
             .unwrap();
         store
             .save_relation(&srs_core::types::relation::Relation {
+                source_repository_id: None,
+                target_repository_id: None,
                 created_by: None,
                 relation_id: "dc000003-0000-4000-a000-000000000003".to_string(),
                 relation_type: "refines".to_string(),

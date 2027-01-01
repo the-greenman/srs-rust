@@ -7,7 +7,8 @@
 //! The wasm-pack build proves the binding methods compile and are exported.
 
 use srs_repository::context_query_service::{
-    get_field_context, get_record_context, FieldContextQuery, RecordContextQuery,
+    get_field_context, get_record_context, render_record_context_markdown, ContextFocus,
+    FieldContextQuery, RecordContextQuery,
 };
 use srs_repository::FileStore;
 
@@ -16,6 +17,7 @@ const TYPE_ID: &str = "bbbb0001-0000-4000-8000-000000000001";
 const RECORD_ID: &str = "cccc0001-0000-4000-8000-000000000001";
 
 const OTHER_ID: &str = "cccc0001-0000-4000-8000-000000000002";
+const NOTE_ID: &str = "eeee0001-0000-4000-8000-000000000001";
 
 fn fixture_srsj() -> String {
     serde_json::json!({
@@ -83,6 +85,19 @@ fn fixture_srsj() -> String {
                 "typeNamespace": "com.test",
                 "typeName": "decision",
                 "fieldValues": {"title": "Second Decision"}
+            },
+            format!("records/notes/{NOTE_ID}.json"): {
+                "instanceId": NOTE_ID,
+                "title": "A Note",
+                "sections": [{"name": "body", "label": "Body", "content": "Note text"}]
+            },
+            "relations/dddd0001-0000-4000-8000-000000000002.json": {
+                "$schema": "https://srs.semanticops.com/schema/2.0/relation.json",
+                "relationId": "dddd0001-0000-4000-8000-000000000002",
+                "relationType": "derived-from",
+                "sourceInstanceId": OTHER_ID,
+                "targetInstanceId": NOTE_ID,
+                "createdAt": "2026-01-01T00:00:00Z"
             },
             "relations/dddd0001-0000-4000-8000-000000000001.json": {
                 "$schema": "https://srs.semanticops.com/schema/2.0/relation.json",
@@ -172,13 +187,55 @@ fn context_record_returns_type_and_fields() {
     .expect("get_record_context must succeed");
 
     assert_eq!(result.record_id, RECORD_ID);
-    assert_eq!(result.type_id, TYPE_ID);
-    assert_eq!(result.type_name, "decision");
-    assert_eq!(result.field_values.len(), 1);
+    let ContextFocus::Record {
+        type_id,
+        type_name,
+        field_values,
+        ..
+    } = result.focus
+    else {
+        panic!("expected a record focus");
+    };
+    assert_eq!(type_id, TYPE_ID);
+    assert_eq!(type_name, "decision");
+    assert_eq!(field_values.len(), 1);
     assert_eq!(
-        result.field_values.get("title"),
+        field_values.get("title"),
         Some(&serde_json::json!("First Decision"))
     );
+}
+
+/// srs-rust#1659: a Tier-0 note is a focus like any instance, tagged by `kind`.
+#[test]
+fn context_record_on_a_note_returns_its_content_and_edges() {
+    let store = fixture_store();
+    let query = |id: &str| RecordContextQuery {
+        record_id: id.to_string(),
+        container_id: None,
+        exclude_relation_categories: vec![],
+        projection: Default::default(),
+    };
+    let note = serde_json::to_value(get_record_context(&store, query(NOTE_ID)).unwrap()).unwrap();
+    assert_eq!(note["kind"], "note");
+    assert_eq!(note["recordId"], NOTE_ID);
+    assert_eq!(note["displayLabel"], "A Note");
+    assert_eq!(note["note"]["sections"][0]["content"], "Note text");
+    assert_eq!(note["relations"][0]["direction"], "in");
+    assert_eq!(note["relations"][0]["sourceInstanceId"], OTHER_ID);
+    assert!(note.get("typeId").is_none());
+
+    let record =
+        serde_json::to_value(get_record_context(&store, query(RECORD_ID)).unwrap()).unwrap();
+    assert_eq!(record["kind"], "record");
+    assert_eq!(record["typeId"], TYPE_ID);
+
+    let text = render_record_context_markdown(&store, query(NOTE_ID)).unwrap();
+    assert!(text.starts_with(&format!("# A Note\n`{NOTE_ID}` · note\n")));
+    assert!(
+        text.contains("## Body\n") && text.contains("Note text"),
+        "{text}"
+    );
+    assert!(text.contains("← derived-from"), "{text}");
 }
 
 #[test]
