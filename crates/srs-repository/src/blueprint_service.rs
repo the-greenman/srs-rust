@@ -396,8 +396,10 @@ pub(crate) fn blueprint_unresolved_relation_type_diagnostics(
 ) -> Vec<srs_core::types::blueprint::BlueprintDiagnostic> {
     let mut diagnostics = Vec::new();
     if let Ok(pkg) = store.load_package() {
-        let resolves =
-            |rt: &str| pkg.resolve_relation_type(rt).is_some_and(|d| d.resolves_for_reads());
+        let resolves = |rt: &str| {
+            pkg.resolve_relation_type(rt)
+                .is_some_and(|d| d.resolves_for_reads())
+        };
         for message in blueprint_unresolved_relation_types(bp, &resolves) {
             diagnostics.push(srs_core::types::blueprint::BlueprintDiagnostic {
                 message,
