@@ -582,3 +582,56 @@ fn install_refuses_when_a_boundary_lists_a_missing_definition_file() {
         "{err}"
     );
 }
+
+fn copy_dir(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap() {
+        let e = e.unwrap();
+        let dest = to.join(e.file_name());
+        if e.file_type().unwrap().is_dir() {
+            copy_dir(&e.path(), &dest);
+        } else {
+            std::fs::copy(e.path(), dest).unwrap();
+        }
+    }
+}
+
+/// srs-rust#1786: a package whose Type assigns a Field that is in neither the
+/// repository nor the package (a missing dependency) is refused, naming the
+/// problem, and writes nothing, so the repository stays loadable.
+#[test]
+fn install_refused_when_a_type_reaches_a_missing_field() {
+    let (_temp, store) = fresh_file_repo();
+    let src = TempDir::new().unwrap();
+    copy_dir(&fixture_dir(), src.path());
+    // Drop one field the type assigns: it now resolves to nothing.
+    let manifest_path = src.path().join("package.json");
+    let mut manifest: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&manifest_path).unwrap()).unwrap();
+    let removed = manifest["fields"].as_array_mut().unwrap().remove(0);
+    std::fs::remove_file(src.path().join(removed.as_str().unwrap())).unwrap();
+    std::fs::write(
+        &manifest_path,
+        serde_json::to_string_pretty(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    let err = install_package(
+        &store,
+        InstallPackageInput {
+            source_dir: src.path().display().to_string(),
+            boundary_path: None,
+            strict: false,
+        },
+    )
+    .expect_err("install must be refused");
+    assert!(
+        matches!(
+            err,
+            srs_repository::error::RepositoryError::PackageInstallDanglingReferences { .. }
+        ),
+        "got: {err:?}"
+    );
+    assert_eq!(package_service::list_packages(&store).unwrap().len(), 1);
+    assert_zero_errors(&store);
+}
