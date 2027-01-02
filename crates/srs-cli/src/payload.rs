@@ -61,6 +61,7 @@ use srs_repository::{
     view_service::{CompositionSummary, ViewSummary},
     vocabulary_service::TagSetEntry,
 };
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 // ── Canonical entity schemas ──────────────────────────────────────────────────
@@ -2256,6 +2257,7 @@ impl From<svc_render::ProjectedRecord> for ProjectedRecord {
             properties,
             children,
             depth,
+            view_id: _, // serde(skip): published as `recordViews`
         } = r;
         Self {
             instance_id,
@@ -2326,6 +2328,36 @@ pub struct RenderCompositionPayload {
     pub diagnostics_structured: Vec<DiagnosticPayload>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub projection: Option<CompositionProjection>,
+    /// srs-rust#1553 (`--view-format json`): `sectionId -> instanceId -> viewId`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub record_views: BTreeMap<String, BTreeMap<String, String>>,
+    /// The field rows, in order, of each View named in `recordViews`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub view_fields: BTreeMap<String, Vec<ViewFieldHint>>,
+}
+
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewFieldHint {
+    pub name: String,
+    pub visible: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub display_hint: Option<String>,
+}
+
+impl From<svc_render::ViewFieldHint> for ViewFieldHint {
+    fn from(h: svc_render::ViewFieldHint) -> Self {
+        let svc_render::ViewFieldHint {
+            name,
+            visible,
+            display_hint,
+        } = h;
+        Self {
+            name,
+            visible,
+            display_hint,
+        }
+    }
 }
 
 // ── Repo payloads ─────────────────────────────────────────────────────────────

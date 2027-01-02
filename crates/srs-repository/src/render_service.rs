@@ -18,7 +18,7 @@ use srs_core::types::view::{
     Composition, ContainerScope, DocumentSection, LabelMode, PresentationDirection, SectionSource,
     ThemeMode, ViewRow,
 };
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 pub struct RenderCompositionOptions<'a> {
     pub store: &'a dyn RepositoryStore,
@@ -73,6 +73,27 @@ pub struct RenderResult {
     #[serde(rename = "diagnosticsStructured")]
     pub diagnostics_structured: Vec<Diagnostic>,
     pub projection: Option<CompositionProjection>,
+    /// srs-rust#1553 (json only): `sectionId -> instanceId -> viewId`, the View that
+    /// drew each projected record. Beside `projection`, not in it, because the spec's
+    /// `document-view-output.json` is closed. A record drawn from its Type has no entry.
+    #[serde(rename = "recordViews", skip_serializing_if = "BTreeMap::is_empty")]
+    pub record_views: BTreeMap<String, BTreeMap<String, String>>,
+    /// srs-rust#1553 (json only): for each View named in `record_views`, its field
+    /// rows in `order`.
+    #[serde(rename = "viewFields", skip_serializing_if = "BTreeMap::is_empty")]
+    pub view_fields: BTreeMap<String, Vec<ViewFieldHint>>,
+}
+
+/// srs-rust#1553: what a View says about one of its fields. The projection carries
+/// every value; a client that shows only some (a website) decides from these.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewFieldHint {
+    /// `Field.name`, the key in `ProjectedRecord.fields`.
+    pub name: String,
+    pub visible: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub display_hint: Option<String>,
 }
 
 // ── JSON projection output types ──────────────────────────────────────────────
@@ -166,6 +187,9 @@ pub struct ProjectedRecord {
     /// sections only), so a consumer can rebuild the outline from the flat list.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub depth: Option<u32>,
+    /// The View applied to this record; reaches clients through `RenderResult::record_views`.
+    #[serde(skip)]
+    pub view_id: Option<String>,
 }
 
 #[derive(Debug, serde::Serialize)]
@@ -525,7 +549,10 @@ pub fn render_composition(
             &mut diagnostics,
         )?;
         let (diagnostics, diagnostics_structured) = diagnostics.into_parts();
+        let (record_views, view_fields) = views_of(&package, &projection.sections);
         return Ok(RenderResult {
+            record_views,
+            view_fields,
             rendered: String::new(),
             diagnostics,
             diagnostics_structured,
@@ -607,7 +634,55 @@ pub fn render_composition(
         diagnostics,
         diagnostics_structured,
         projection: None,
+        record_views: BTreeMap::new(),
+        view_fields: BTreeMap::new(),
     })
+}
+
+type RecordViews = BTreeMap<String, BTreeMap<String, String>>;
+type ViewFields = BTreeMap<String, Vec<ViewFieldHint>>;
+
+/// srs-rust#1553: the Views the projection applied, read off the finished tree so the
+/// walk itself stays the only place that dispatches.
+fn views_of(package: &Package, sections: &[ProjectedSection]) -> (RecordViews, ViewFields) {
+    fn record(r: &ProjectedRecord, into: &mut BTreeMap<String, String>) {
+        if let Some(view_id) = &r.view_id {
+            into.insert(r.instance_id.clone(), view_id.clone());
+        }
+        r.children.iter().for_each(|c| record(c, into));
+    }
+    fn section(s: &ProjectedSection, out: &mut RecordViews) {
+        let mut own = BTreeMap::new();
+        s.records.iter().for_each(|r| record(r, &mut own));
+        if !own.is_empty() {
+            out.entry(s.section_id.clone()).or_default().extend(own);
+        }
+        s.sections.iter().for_each(|n| section(n, out));
+    }
+
+    let mut record_views = BTreeMap::new();
+    sections.iter().for_each(|s| section(s, &mut record_views));
+    let view_fields = record_views
+        .values()
+        .flat_map(BTreeMap::values)
+        .filter_map(|id| {
+            let mut rows = package.resolve_view(id)?.field_views.clone();
+            rows.sort_by_key(|row| row.order());
+            let fields = rows
+                .iter()
+                .filter_map(ViewRow::as_field)
+                .filter_map(|fv| {
+                    Some(ViewFieldHint {
+                        name: package.resolve_field(&fv.field_id)?.name.clone(),
+                        visible: fv.visible != Some(false),
+                        display_hint: fv.display_hint.clone(),
+                    })
+                })
+                .collect();
+            Some((id.clone(), fields))
+        })
+        .collect();
+    (record_views, view_fields)
 }
 
 // ── JSON projection engine ─────────────────────────────────────────────────────
@@ -974,6 +1049,8 @@ fn project_record_json(
         None
     };
 
+    let view_id = use_view.as_ref().map(|v| v.id.clone());
+
     if let Some(view) = use_view {
         if let Some(export_config) = &view.export_config {
             if let Some(preamble_tmpl) = &export_config.preamble {
@@ -1130,6 +1207,7 @@ fn project_record_json(
         properties,
         children,
         depth: None,
+        view_id,
     })
 }
 
@@ -7367,6 +7445,39 @@ mod tests {
             rec.properties.is_none(),
             "properties must be None, not an empty array, when no RecordPropertyView row is declared"
         );
+    }
+
+    /// srs-rust#1553: the json render says which View drew each record and what
+    /// that View says about each field; a hidden field's value is still projected.
+    #[test]
+    fn json_render_reports_applied_view_and_field_hints() {
+        let (store, record_id, view_id) = make_lifecycle_status_store_with_relations(
+            vec![ViewRow::Field(srs_core::types::view::FieldView {
+                display_hint: Some("brief".to_string()),
+                editor_hint_override: None,
+                label_mode: None,
+                composite_renderer: None,
+                field_id: "f-title".to_string(),
+                order: 0,
+                required: None,
+                visible: Some(false),
+                display_label: None,
+            })],
+            vec![],
+            None,
+        );
+        let mut opts = RenderCompositionOptions::new(&store, &view_id);
+        opts.format = Some("json");
+        let result = render_composition(opts).unwrap();
+
+        let section = &result.projection.as_ref().unwrap().sections[0];
+        let applied = &result.record_views[&section.section_id][&record_id];
+        let json = serde_json::to_value(&result).unwrap();
+        assert_eq!(
+            json["viewFields"][applied],
+            serde_json::json!([{"name": "title", "visible": false, "displayHint": "brief"}])
+        );
+        assert!(section.records[0].fields.get("title").is_some());
     }
 
     /// srs-rust#817 / srs-rust#1013: a rendered JSON projection carrying a
