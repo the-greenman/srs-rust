@@ -1,13 +1,16 @@
 //! The spec's normative conformance fixtures that the repository crates do not load
 //! (srs-rust#1755, clean-up item C-012): `conformance/field-identity` (RFC-053 [R1]-[R6]),
 //! `conformance/relations` (I-20, I-88, I-98, I-100, mechanism `eec1e40c`) and
-//! `conformance/arrangement/storage-scenarios.json` (RFC-051 [R1]-[R14]). Together with
-//! `discovery_conformance.rs` and `arrangement_conformance.rs` (srs-repository) the engine's own
-//! tests now run every fixture set.
+//! `conformance/arrangement/storage-scenarios.json` (RFC-051 [R1]-[R14]) and
+//! `conformance/lineage-resolution` (RFC-055 [R1]-[R3], run in both fixture repositories).
+//! Together with `discovery_conformance.rs` and `arrangement_conformance.rs` (srs-repository) the
+//! engine's own tests run all five fixture sets (field-identity, relations, arrangement,
+//! discovery, lineage-resolution).
 //!
 //! These scenarios are CLI steps with expected envelopes, so each is driven through the built
 //! `srs` binary (`CARGO_BIN_EXE_srs`), the same program the spec repo's runners
-//! (`tests/field-identity`, `tests/relation-conformance`, `tests/arrangement-storage`) use against
+//! (`tests/field-identity`, `tests/relation-conformance`, `tests/arrangement-storage`,
+//! `tests/lineage-resolution`) use against
 //! the pinned build. This is a port of those runners; it never edits a fixture. A failing
 //! scenario is a finding about the engine or the fixture, never "fixed" by editing spec-owned
 //! data: list it in [`EXPECTED_FAILURES`] with the issue that tracks it.
@@ -919,5 +922,145 @@ fn rfc_051_storage_fixture_scenarios() {
         failures,
         EXPECTED_FAILURES,
         &failed_names,
+    );
+}
+
+// ---------------------------------------------------------------- RFC-055 lineage resolution
+
+/// Run every lineage-resolution case in each fixture repository (as `tests/lineage-resolution/run.mjs`
+/// does); returns `(name, problems)`. Case 6 (identity conflict) is owed by the spec and skipped.
+fn lineage_results(dir: &Path, doc: &Value) -> Vec<(String, Vec<String>)> {
+    let mut out = Vec::new();
+    let composition = doc["composition"].as_str().expect("composition id");
+    for fixture_name in strs(&doc["repos"]) {
+        let repo = dir.join(fixture_name);
+        let validated = srs(&repo, &["repo", "validate"], None).unwrap_or(Value::Null);
+        let errors: Vec<&Value> = validated["payload"]["diagnostics"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|d| d["severity"] == json!("error"))
+            .collect();
+        let at = |path: &str| -> Vec<&&Value> {
+            errors
+                .iter()
+                .filter(|d| d["path"].as_str() == Some(path))
+                .collect()
+        };
+        let rendered = srs(
+            &repo,
+            &[
+                "render",
+                "composition",
+                "--view",
+                composition,
+                "--view-format",
+                "markdown",
+            ],
+            None,
+        )
+        .unwrap_or(Value::Null);
+        for c in doc["cases"].as_array().expect("cases") {
+            let mut problems = Vec::new();
+            match c["kind"].as_str().unwrap_or("") {
+                "render" => match rendered["payload"]["rendered"].as_str() {
+                    Some(text) if rendered["ok"] == json!(true) => {
+                        for s in strs(&c["expectRenderedContains"]) {
+                            if !text.contains(s) {
+                                problems.push(format!("rendered output lacks {s:?}"));
+                            }
+                        }
+                        for s in strs(&c["expectRenderedNotContains"]) {
+                            if text.contains(s) {
+                                problems.push(format!("rendered output has {s:?}"));
+                            }
+                        }
+                    }
+                    _ => problems.push(format!("render failed: {}", rendered["diagnostics"])),
+                },
+                "record-validates" => {
+                    let got = at(c["recordPath"].as_str().unwrap_or(""));
+                    let want_error = c["expectError"] == json!(true);
+                    if want_error && got.is_empty() {
+                        problems.push(format!("{}: no error, want one", c["recordPath"]));
+                    }
+                    if !want_error && !got.is_empty() {
+                        problems.push(format!(
+                            "{}: {}",
+                            c["recordPath"],
+                            got.iter()
+                                .filter_map(|d| d["message"].as_str())
+                                .collect::<Vec<_>>()
+                                .join("; ")
+                        ));
+                    }
+                }
+                "package-validates" => {
+                    let needle = c["expectMessageContains"].as_str().unwrap_or("");
+                    let any = at(c["diagnosticPath"].as_str().unwrap_or(""))
+                        .iter()
+                        .any(|d| d["message"].as_str().is_some_and(|m| m.contains(needle)));
+                    if !any {
+                        problems.push(format!(
+                            "{}: no error containing {needle:?}",
+                            c["diagnosticPath"]
+                        ));
+                    }
+                }
+                other => problems.push(format!("unknown case kind {other:?}")),
+            }
+            out.push((
+                format!("{fixture_name} {}", c["id"].as_str().unwrap_or("?")),
+                problems,
+            ));
+        }
+        let want: BTreeSet<&str> = strs(&doc["exactErrors"]["paths"]).into_iter().collect();
+        let got: BTreeSet<&str> = errors.iter().filter_map(|d| d["path"].as_str()).collect();
+        out.push((
+            format!("{fixture_name} exactErrors"),
+            if got == want {
+                vec![]
+            } else {
+                vec![format!("errors at {got:?}; want {want:?}")]
+            },
+        ));
+    }
+    out
+}
+
+#[test]
+fn lineage_resolution_fixture_scenarios() {
+    let Some(dir) = fixture("lineage-resolution") else {
+        return;
+    };
+    let doc = read_json(&dir.join("scenarios.json"));
+    let results = lineage_results(&dir, &doc);
+    assert!(
+        results.len() >= 2 * doc["cases"].as_array().map_or(0, Vec::len),
+        "lineage-resolution ran fewer cases than the fixture lists"
+    );
+    let failed: Vec<String> = results
+        .iter()
+        .filter(|(_, p)| !p.is_empty())
+        .map(|(i, _)| i.clone())
+        .collect();
+    let failures = results
+        .iter()
+        .filter(|(_, p)| !p.is_empty())
+        .map(|(i, p)| format!("'{i}': {}", p.join("; ")))
+        .collect();
+    report("lineage-resolution", results.len(), failures, &[], &failed);
+
+    // Bite pass (as the spec runner does): altered expectations must fail, so this cannot pass vacuously.
+    let mut altered = doc.clone();
+    altered["cases"][0]["expectRenderedContains"] = json!(["**v1**: row for renderViewId"]);
+    altered["exactErrors"]["paths"] = json!([]);
+    let bitten = lineage_results(&dir, &altered)
+        .iter()
+        .filter(|(_, p)| !p.is_empty())
+        .count();
+    assert!(
+        bitten >= 2,
+        "bite: only {bitten} altered expectations failed the run"
     );
 }
